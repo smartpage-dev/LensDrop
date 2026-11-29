@@ -32,7 +32,8 @@ final class WatchLedger {
     void begin(String scope,String folder,String version){
         ensure(scope,folder);
         if(ready(scope))throw new IllegalStateException("Existing baseline must not be reset");
-        db().execSQL("DELETE FROM watch_items WHERE scope=?",new Object[]{scope});
+        // Keep every previous source's observed identities; a new baseline only adds exclusions.
+        // Old queued photo IDs, QR memberships and source history must remain immutable.
         db().execSQL("UPDATE watch_sessions SET provider_version=?,folder=?,baseline_count=0 WHERE scope=?",new Object[]{version,folder,scope});
     }
     void exclude(String scope,String uri,long size,long modified){

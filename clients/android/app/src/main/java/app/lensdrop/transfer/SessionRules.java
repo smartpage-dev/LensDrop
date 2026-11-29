@@ -8,6 +8,12 @@ final class SessionRules {
         if(currentScope.equals(nextScope)&&!currentFolder.isEmpty()&&!currentFolder.equals(nextFolder))return "The current queue is bound to its original source folder. Do not repoint it.";
         return null;
     }
+    static String rotationError(String currentScope,String currentFolder,String newFolder,boolean active,boolean checkpointBusy,boolean printActive){
+        if(currentScope==null||currentScope.isEmpty()||currentFolder==null||currentFolder.isEmpty())return "Pair an event and save the first folder before switching";
+        if(newFolder==null||newFolder.isEmpty()||newFolder.equals(currentFolder)||!newFolder.endsWith("/")||newFolder.startsWith("/")||newFolder.contains(".."))return "Choose a different valid shared photo folder ending in /";
+        if(active||checkpointBusy||printActive)return "Stop photo and print transfers, then wait for the current checkpoint";
+        return null;
+    }
     static String safeError(String value){
         if(value==null)return "unknown";
         switch(value){

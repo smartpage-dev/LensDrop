@@ -32,5 +32,5 @@ public final class RecoveryJob extends JobService {
             }
         });return true;
     }
-    @Override public boolean onStopJob(JobParameters parameters){stopped=true;if(engine!=null)engine.stopped=true;return true;}
+    @Override public boolean onStopJob(JobParameters parameters){stopped=true;if(engine!=null)engine.stopped=true;return new Config(this).active();}
 }

@@ -22,13 +22,12 @@ APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
     'tools/github/verify_android_snapshot.py', 'clients/android/app/build.gradle',
-    'clients/android/build.gradle', 'clients/android/settings.gradle',
+    'clients/android/build.gradle', 'clients/android/settings.gradle', 'clients/android/RUN_SOURCE_SWITCH_TESTS.sh',
     'clients/android/app/src/main/AndroidManifest.xml',
-    'clients/android/RUN_DIRECT_PRINT_TESTS.sh',
 }
 for name in ('MainActivity', 'SingleDeliveryActivity', 'SingleSync', 'DeliveryActivity', 'StaffSetupActivity',
              'StaffQrScannerActivity', 'RecoveryActivity', 'ArchiveStaging',
-             'PrintProfilePolicy', 'JpegStructure', 'QueueDb', 'PrintQueue', 'SinglePhotoPrint', 'SingleQuickPrintRules', 'TicketProtocol', 'TicketLedger', 'CloudApi', 'GalleryActivity', 'GalleryLedger', 'SlideshowActivity', 'SlideshowTicketProtocol', 'InstantQr', 'EventGalleryActivity'):
+             'PrintProfilePolicy', 'JpegStructure', 'TransferControls', 'TransferStopReceiver', 'QueueDb', 'PrintQueue', 'CloudApi', 'GalleryActivity', 'GalleryLedger', 'SlideshowActivity', 'SlideshowTicketProtocol', 'InstantQr', 'EventGalleryActivity'):
     REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + name + '.java')
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')

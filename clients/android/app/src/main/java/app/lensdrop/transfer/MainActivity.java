@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     private Config config;private EditText base,token,folder;private CheckBox mobile,archive;
     private String exportMode="diagnostics",loadedScope="";private int selectedPane;
-    private TextView status,headline,counts,nextHint,joinSummary;private Button primary;
+    private TextView status,headline,counts,nextHint,joinSummary,currentFolderStatus;private Button primary;
     private LinearLayout[] panes;private Button[] tabs;private volatile boolean visible;private long startGeneration;
     private final AtomicBoolean refreshBusy=new AtomicBoolean(false),baselineBusy=new AtomicBoolean(false),saveBusy=new AtomicBoolean(false);
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -61,6 +61,8 @@ public final class MainActivity extends Activity {
         LinearLayout event=LuceUi.card(this,panes[0],"Your event",null);
         headline=LuceUi.label(this,event,"Not connected yet",22,true);nextHint=LuceUi.notice(this,event,"Join an event, then choose a photo folder.");
         primary=LuceUi.action(this,event,"Join your event",true,this::primaryAction);
+        LuceUi.action(this,event,"Stop ALL background transfers",false,this::confirmStopAll);
+        LuceUi.action(this,event,"Stop transfers and close LensDrop",false,()->confirmStopAll(true));
         LinearLayout progress=LuceUi.card(this,panes[0],"Photo transfer", "Cloud storage, guest delivery and printing have separate statuses.");
         counts=LuceUi.label(this,progress,"Received  0     Verified  0\nWaiting  0     Need attention  0",19,true);
         LinearLayout gallery=LuceUi.card(this,panes[0],"Photo gallery","Three-column, live local gallery. Tap a photo for details, star, guest QR and staff print actions.");
@@ -73,6 +75,7 @@ public final class MainActivity extends Activity {
         LinearLayout join=LuceUi.card(this,panes[1],"1  Join event","Use a fresh staff QR. Manual credentials are under Advanced, not required after QR pairing.");
         joinSummary=LuceUi.label(this,join,"",15,true);LuceUi.action(this,join,"Join / manage staff pairing",true,()->open(StaffSetupActivity.class));
         LinearLayout source=LuceUi.card(this,panes[1],"2  Photo source","Save one camera test JPEG into shared phone storage before choosing its folder.");
+        currentFolderStatus=LuceUi.label(this,source,"Current watch: "+(config.get("folder").isEmpty()?"Not selected":config.get("folder")),14,true);
         folder=LuceUi.field(this,source,"Choose a shared photo folder",config.get("folder"),false);folder.setFocusable(false);folder.setOnClickListener(v->findFolders());
         LuceUi.action(this,source,"Choose photo folder",true,this::findFolders);
         mobile=LuceUi.check(this,source,"Use cellular fallback if Wi-Fi has no internet (optional)",config.cellular());
@@ -80,6 +83,8 @@ public final class MainActivity extends Activity {
         archive=LuceUi.check(this,source,"Archive all new photos privately",archiveEnabled());
         LuceUi.label(this,source,"Archive first; assign/release to guests separately. Existing excluded, skipped and retired files stay untouched. Pause transfers before changing these settings.",14,false);
         LuceUi.action(this,source,"Save photo source",true,this::start);
+        LuceUi.action(this,source,"Switch to selected folder (preserve old queue)",false,this::confirmSourceSwitch);
+        LuceUi.label(this,source,"First Stop ALL transfers. Existing files in the new folder are excluded during baseline; start camera export only after Watching is ready. Existing queued jobs, group QR and history are preserved.",14,false);
         CheckBox instantQr=LuceUi.check(this,source,"Instant local QR before photo upload",config.instantQr());
         instantQr.setOnCheckedChangeListener((view,enabled)->{config.prefs.edit().putBoolean("instant_qr_enabled",enabled).apply();say(enabled?"New eligible photos get local QR immediately. Cloud sync continues in background.":"New photos use the previous Cloud verified QR workflow. Existing tokens are preserved.");});
         LuceUi.action(this,source,"Photo / notification permissions",false,this::permissions);
@@ -96,6 +101,8 @@ public final class MainActivity extends Activity {
         status=LuceUi.label(this,diagnostics,"Waiting for status...",14,false);
         LuceUi.action(this,diagnostics,"Recovery / previous events",true,()->open(RecoveryActivity.class));
         LuceUi.action(this,diagnostics,"Pause photo uploads",false,this::pauseUploads);
+        LuceUi.action(this,diagnostics,"Stop ALL transfers & print polling",false,this::confirmStopAll);
+        LuceUi.action(this,diagnostics,"Stop transfers and close app",false,()->confirmStopAll(true));
         LuceUi.action(this,diagnostics,"Retry blocked uploads / links",false,()->{if(config.active()||UploadEngine.IN_FLIGHT.get()){say("Pause and wait for the current checkpoint first.");return;}try(QueueDb q=new QueueDb(this)){q.retryBlocked(config.get("scope"));q.retryAssignments(config.get("scope"));}say("Marked for retry. Fix the cause, then resume.");});
         LuceUi.action(this,diagnostics,"Export redacted diagnostics",false,()->export("diagnostics"));
         LinearLayout slideshow=LuceUi.card(this,panes[2],"Event slideshow QR","Share the public projector link with clients. Different from a private guest photo ticket.");
@@ -110,19 +117,73 @@ public final class MainActivity extends Activity {
             folder.setText(saved.getString("draft_folder",config.get("folder")));archive.setChecked(saved.getBoolean("draft_archive",archive.isChecked()));mobile.setChecked(saved.getBoolean("draft_mobile",mobile.isChecked()));
         }
         showPane(saved!=null?saved.getInt("pane",config.get("scope").isEmpty()?1:0):config.get("scope").isEmpty()?1:0);updateReadiness();
-        try(QueueDb q=new QueueDb(this)){if(!config.get("scope").isEmpty()&&!config.get("folder").isEmpty())q.claimSource(config.get("scope"),config.get("folder"));}catch(Exception e){say("Source binding needs attention. Do not clear the queue.");}
+        try(QueueDb q=new QueueDb(this)){
+            String scope=config.get("scope");if(!scope.isEmpty()){
+                String[] pending=q.pendingSourceSwitch(scope);
+                if(pending!=null){
+                    if(!config.get("folder").equals(pending[1])){
+                        if(!config.get("folder").equals(pending[0])||!config.prefs.edit().putString("folder",pending[1]).commit())throw new IllegalStateException("Cannot reconcile saved folder");
+                    }
+                    q.finishSourceSwitch(scope,pending[1]);folder.setText(pending[1]);
+                }
+                if(!config.get("folder").isEmpty())q.claimSource(scope,config.get("folder"));
+            }
+        }catch(Exception e){say("Source transition needs recovery. Do not clear the queue; check Support.");}
     }
     private void open(Class<?> screen){startActivity(new Intent(this,screen));}
     private boolean archiveEnabled(){try(QueueDb q=new QueueDb(this);Cursor c=q.getReadableDatabase().rawQuery("SELECT archive_all FROM watch_sessions WHERE scope=?",new String[]{config.get("scope")})){return !c.moveToFirst()||c.getInt(0)==1;}catch(Exception e){return false;}}
     private void showPane(int n){selectedPane=Math.max(0,Math.min(2,n));for(int i=0;i<3;i++){panes[i].setVisibility(i==selectedPane?View.VISIBLE:View.GONE);tabs[i].setTextColor(i==selectedPane?android.graphics.Color.WHITE:LuceUi.ACCENT);tabs[i].setBackground(LuceUi.shape(this,i==selectedPane?LuceUi.ACCENT:LuceUi.SOFT,0));} }
     private void updateReadiness(){if(config==null)return;boolean paired=!config.get("scope").isEmpty();SetupFlow.Step next=SetupFlow.next(paired,!config.get("folder").isEmpty(),permission());
         headline.setText(paired?config.get("event"):"Join your event");joinSummary.setText(paired?config.get("event")+"\n"+config.get("base"):"No event paired yet");
+        if(currentFolderStatus!=null)currentFolderStatus.setText("Current watch: "+(config.get("folder").isEmpty()?"Not selected":config.get("folder")));
         primary.setText(SetupFlow.action(next,config.active()));
         nextHint.setText(config.active()?"Transfer requested. "+config.get("status"):next==SetupFlow.Step.READY?"Source saved. Start/resume is explicit; no queued work was deleted.":SetupFlow.title(next)+" in Setup before starting. Printing is optional.");
     }
     private void primaryAction(){SetupFlow.Step next=SetupFlow.next(!config.get("scope").isEmpty(),!config.get("folder").isEmpty(),permission());if(next==SetupFlow.Step.JOIN){showPane(1);open(StaffSetupActivity.class);return;}if(next!=SetupFlow.Step.READY){showPane(1);if(next==SetupFlow.Step.PERMISSION)permissions();return;}if(config.active()){pauseUploads();return;}
         if(!folder.getText().toString().trim().equals(config.get("folder"))||archive.isChecked()!=archiveEnabled()||mobile.isChecked()!=config.cellular()){showPane(1);say("Save your changed photo-source settings first, or restore the saved values.");return;}
         config.prefs.edit().putBoolean("drain",false).putString("test_only","").commit();resume();updateReadiness();
+    }
+    private void confirmStopAll(){confirmStopAll(false);}
+    private void confirmStopAll(boolean close){
+        new AlertDialog.Builder(this).setTitle(close?"Stop transfers and close LensDrop?":"Stop all background transfer?")
+            .setMessage("Stop photo watching/upload and phone print transfer, cancel periodic recovery and dismiss service notifications. Persisted jobs, original photos, QR identities and groups stay intact. Jobs already accepted by the Windows Print Station are NOT cancelled.")
+            .setPositiveButton(close?"Stop & close":"Stop all",(d,n)->{
+                startGeneration++;
+                boolean saved=TransferControls.stopAll(this);
+                say(saved?"Background transfer stopped. Queues retained; wait for an active checkpoint to finish.":"Stop requested, but saving stop state failed. Review Support.");
+                updateReadiness();if(close&&saved)finishAndRemoveTask();
+            }).setNegativeButton("Keep running",null).show();
+    }
+    private void confirmSourceSwitch(){
+        String old=config.get("folder"),next=folder.getText().toString().trim();
+        String safety=SessionRules.rotationError(config.get("scope"),old,next,config.active(),UploadEngine.IN_FLIGHT.get()||PrintEngine.IN_FLIGHT.get(),config.prefs.getBoolean("print_active",false));
+        if(safety!=null){say(safety);return;}
+        if(!base.getText().toString().trim().replaceAll("/+$","").equals(config.get("base"))||!token.getText().toString().trim().isEmpty()){
+            say("Keep the existing event and pairing for a folder-only switch. Do not enter a new token.");return;
+        }
+        new AlertDialog.Builder(this).setTitle("Switch watch folder without losing queue?")
+            .setMessage("Old: "+old+"\nNew: "+next+"\n\nOld queued uploads and guest/QR history stay attached to the original photo IDs. New-folder EXISTING photos will be excluded by a fresh baseline. Capture/export should be paused until Watching is ready. Trusted automatic group assignment will turn OFF.")
+            .setPositiveButton("Switch source",(d,n)->switchSource(old,next)).setNegativeButton("Cancel",null).show();
+    }
+    private void switchSource(String old,String next){
+        if(!saveBusy.compareAndSet(false,true)){say("Already saving source settings");return;}
+        final boolean archiveAll=archive.isChecked(),allow=mobile.isChecked();
+        io.execute(()->{
+            try(QueueDb q=new QueueDb(this)){
+                String scope=config.get("scope");
+                String safety=SessionRules.rotationError(scope,config.get("folder"),next,config.active(),UploadEngine.IN_FLIGHT.get()||PrintEngine.IN_FLIGHT.get(),config.prefs.getBoolean("print_active",false));
+                if(safety!=null||!old.equals(config.get("folder")))throw new IllegalStateException(safety!=null?safety:"Source changed; reopen Setup");
+                if(!TransferLane.enter())throw new IllegalStateException("A transfer checkpoint is still finishing. Stop, then retry.");
+                try{
+                    if(config.active()||config.prefs.getBoolean("print_active",false)||!old.equals(config.get("folder")))throw new IllegalStateException("Transfer or source changed; retry after stopping");
+                    q.rotateSource(scope,old,next,archiveAll);
+                    if(!config.prefs.edit().putString("folder",next).putBoolean("cellular",allow).putBoolean("drain",false).putString("test_only","").remove("cooldown").commit())throw new IllegalStateException("Source was recorded, but settings could not be saved. Reopen LensDrop to reconcile; queue retained.");
+                    q.finishSourceSwitch(scope,next);
+                }finally{TransferLane.leave();}
+                runOnUiThread(()->{if(isFinishing()||isDestroyed())return;folder.setText(next);say("Source switched. Start/resume creates a fresh exclusion baseline. Old queue and QR kept.");updateReadiness();});
+            }catch(Exception e){say(e instanceof IllegalStateException?e.getMessage():"Source switch not completed. Reopen and check preserved queue; no originals deleted.");}
+            finally{saveBusy.set(false);}
+        });
     }
     private void pauseUploads(){startGeneration++;config.active(false);stopService(new Intent(this,EventService.class));RecoveryJob.cancel(this);say("Uploads paused. Saved queue retained. Accepted station jobs are NOT cancelled.");updateReadiness();}
     private void editFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setText(folder.getText());new AlertDialog.Builder(this).setTitle("Advanced: exact shared relative folder").setMessage("Ends in /. This only changes the draft; save it while paused. Existing bindings and queues are retained.").setView(e).setPositiveButton("Use draft",(d,n)->folder.setText(e.getText())).setNegativeButton("Cancel",null).show();}
@@ -150,6 +211,9 @@ public final class MainActivity extends Activity {
         if(!permission()){permissions();return;}
         String b=base.getText().toString().trim().replaceAll("/+$",""),t=token.getText().toString().trim(),f=folder.getText().toString().trim();boolean allow=mobile.isChecked(),archiveAll=archive.isChecked();
         if(f.isEmpty()||!f.endsWith("/")||f.startsWith("/")||f.contains("..")){say("Select an exact shared relative folder, ending in /.");return;}
+        if(!f.equals(config.get("folder"))&&!config.get("scope").isEmpty()&&b.equals(config.get("base"))&&t.isEmpty()){
+            confirmSourceSwitch();return;
+        }
         if(!saveBusy.compareAndSet(false,true)){say("Saving source settings. Please finish this request first.");return;}
         io.execute(()->{
             try(CloudApi api=new CloudApi(this,b,t.isEmpty()?config.token():t,allow);QueueDb q=new QueueDb(this);PrintQueue prints=new PrintQueue(this)){
