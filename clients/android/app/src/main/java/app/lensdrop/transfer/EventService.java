@@ -23,6 +23,7 @@ public final class EventService extends Service {
         @Override public void onChange(boolean selfChange){if(engine!=null)engine.dirty=true;}
     };
     @Override public int onStartCommand(Intent intent,int flags,int startId){
+        if(!new Config(this).active()){stopSelf(startId);return START_NOT_STICKY;}
         RUNNING.set(true);
         NotificationManager nm=getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Event photo transfer",NotificationManager.IMPORTANCE_LOW));
@@ -44,11 +45,16 @@ public final class EventService extends Service {
     }
     private Notification notification(String text){
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        Intent stop=new Intent(this,TransferStopReceiver.class).setAction("app.lensdrop.transfer.STOP_ALL");
+        PendingIntent stopAction=PendingIntent.getBroadcast(this,11,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("LensDrop Transfer Alpha")
-            .setContentText(text).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true).build();
+            .setContentText(text).setContentIntent(open).addAction(android.R.drawable.ic_media_pause,"Stop all transfers",stopAction)
+            .setOnlyAlertOnce(true).setOngoing(true).build();
     }
     @Override public void onTimeout(int startId,int fgsType){
-        new Config(this).status("Android stopped the background session. Open LensDrop to resume; queue retained.");
+        Config config=new Config(this);config.active(false);
+        RecoveryJob.cancel(this);
+        config.status("Android stopped the background session. Open LensDrop to resume; queue retained.");
         if(engine!=null)engine.stopped=true;
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }
@@ -56,6 +62,7 @@ public final class EventService extends Service {
         RUNNING.set(false);
         try{getContentResolver().unregisterContentObserver(observer);}catch(IllegalArgumentException ignored){}
         if(engine!=null)engine.stopped=true;
+        stopForeground(STOP_FOREGROUND_REMOVE);
         if(executor!=null){
             // Queue closure runs after any current checkpoint, never during a DB write.
             executor.execute(()->{if(engine!=null)engine.close();});executor.shutdown();

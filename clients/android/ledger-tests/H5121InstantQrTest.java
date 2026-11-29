@@ -31,7 +31,7 @@ public final class H5121InstantQrTest {
     String before=col(q,second,"early_token");q.primeInstant(S);ok(before.equals(col(q,second,"early_token")),"recovery must never regenerate token");passed++;
    }
    try(QueueDb reopened=new QueueDb(new Context(dir.toString()))){
-    try(Cursor c=reopened.getReadableDatabase().rawQuery("PRAGMA user_version",null)){c.moveToFirst();ok(c.getInt(0)==10,"schema must be 10");}passed++;
+    try(Cursor c=reopened.getReadableDatabase().rawQuery("PRAGMA user_version",null)){c.moveToFirst();ok(c.getInt(0)==11,"schema must be 11");}passed++;
     try(Cursor c=reopened.getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE early_token IS NOT NULL",null)){c.moveToFirst();ok(c.getLong(0)>=2,"durable tokens lost after restart");}passed++;
    }
    System.out.println("H5.12.1 instant local QR: "+passed+"/"+passed+" assertions PASS (SQLite bridge, not native APK)");
