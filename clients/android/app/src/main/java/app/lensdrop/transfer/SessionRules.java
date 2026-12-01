@@ -8,6 +8,15 @@ final class SessionRules {
         if(currentScope.equals(nextScope)&&!currentFolder.isEmpty()&&!currentFolder.equals(nextFolder))return "The current queue is bound to its original source folder. Do not repoint it.";
         return null;
     }
+    /** Only an already-saved source can enter the folder-rotation confirmation.
+     * First folder registration for a paired event must use the normal save path. */
+    static boolean shouldConfirmFolderSwitch(String currentScope,String currentFolder,String nextFolder,String currentBase,String enteredBase,String enteredToken){
+        return currentScope!=null&&!currentScope.isEmpty()
+            && currentFolder!=null&&!currentFolder.isEmpty()
+            && nextFolder!=null&&!currentFolder.equals(nextFolder)
+            && currentBase!=null&&currentBase.equals(enteredBase)
+            && enteredToken!=null&&enteredToken.isEmpty();
+    }
     static String rotationError(String currentScope,String currentFolder,String newFolder,boolean active,boolean checkpointBusy,boolean printActive){
         if(currentScope==null||currentScope.isEmpty()||currentFolder==null||currentFolder.isEmpty())return "Pair an event and save the first folder before switching";
         if(newFolder==null||newFolder.isEmpty()||newFolder.equals(currentFolder)||!newFolder.endsWith("/")||newFolder.startsWith("/")||newFolder.contains(".."))return "Choose a different valid shared photo folder ending in /";

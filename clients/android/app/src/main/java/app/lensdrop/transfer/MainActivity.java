@@ -211,7 +211,7 @@ public final class MainActivity extends Activity {
         if(!permission()){permissions();return;}
         String b=base.getText().toString().trim().replaceAll("/+$",""),t=token.getText().toString().trim(),f=folder.getText().toString().trim();boolean allow=mobile.isChecked(),archiveAll=archive.isChecked();
         if(f.isEmpty()||!f.endsWith("/")||f.startsWith("/")||f.contains("..")){say("Select an exact shared relative folder, ending in /.");return;}
-        if(!f.equals(config.get("folder"))&&!config.get("scope").isEmpty()&&b.equals(config.get("base"))&&t.isEmpty()){
+        if(SessionRules.shouldConfirmFolderSwitch(config.get("scope"),config.get("folder"),f,config.get("base"),b,t)){
             confirmSourceSwitch();return;
         }
         if(!saveBusy.compareAndSet(false,true)){say("Saving source settings. Please finish this request first.");return;}

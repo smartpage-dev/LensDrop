@@ -115,7 +115,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MainActivity.java": {
-      "sha256": "6c091a262472fe3a61c0803e99413909095ec9b1d61588a47edf930fae802d3d",
+      "sha256": "3941a6948abfb660133c74c73e52993c12f21fcdff897b39cc1a38926eb1ea34",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MediaScanner.java": {
@@ -163,7 +163,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/SessionRules.java": {
-      "sha256": "f1d4fa1407094a5cb1df81eeda163931c90a8d1cd5f91f07ebe0f1f1d223a791",
+      "sha256": "17707c47a1adef92902870fac93adeb3910719312ddff5ea1410c46d1b608e40",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/SetupFlow.java": {
