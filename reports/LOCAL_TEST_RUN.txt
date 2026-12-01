@@ -1,0 +1,25 @@
+test_ambiguous_guards_refused (__main__.RepairTests.test_ambiguous_guards_refused) ... ok
+test_existing_guard_refused (__main__.RepairTests.test_existing_guard_refused) ... ok
+test_first_folder_blank_skips_switch_logic (__main__.RepairTests.test_first_folder_blank_skips_switch_logic) ... ok
+test_first_folder_guard_added (__main__.RepairTests.test_first_folder_guard_added) ... ok
+test_manifest_accepts_crlf_source_encoding (__main__.RepairTests.test_manifest_accepts_crlf_source_encoding) ... ok
+test_manifest_patch_changes_only_main_sha (__main__.RepairTests.test_manifest_patch_changes_only_main_sha) ... ok
+test_manifest_refuses_version_downgrade (__main__.RepairTests.test_manifest_refuses_version_downgrade) ... ok
+test_manifest_rejects_unknown_source (__main__.RepairTests.test_manifest_rejects_unknown_source) ... ok
+test_mask_removes_brace_strings (__main__.RepairTests.test_mask_removes_brace_strings) ... ok
+test_multiline_if_and_comments_ignored (__main__.RepairTests.test_multiline_if_and_comments_ignored) ... ok
+test_other_pairing_guards_preserved (__main__.RepairTests.test_other_pairing_guards_preserved) ... ok
+test_repo_preview_and_apply_diff_and_backup (__main__.RepairTests.test_repo_preview_and_apply_diff_and_backup) ... ok
+test_snapshot_tree_rejects_other_modified_sources (__main__.RepairTests.test_snapshot_tree_rejects_other_modified_sources) ... ok
+test_snapshot_tree_rejects_path_traversal (__main__.RepairTests.test_snapshot_tree_rejects_path_traversal) ... ok
+test_unguarded_save_handler_refused (__main__.RepairTests.test_unguarded_save_handler_refused) ... ok
+test_unrecognized_ui_callback_refused (__main__.RepairTests.test_unrecognized_ui_callback_refused) ... ok
+test_unrelated_java_preserved (__main__.RepairTests.test_unrelated_java_preserved) ... ok
+test_warning_missing_refused (__main__.RepairTests.test_warning_missing_refused) ... ok
+test_wrong_version_refused (__main__.RepairTests.test_wrong_version_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 2.226s
+
+OK
+PASS 8 pure-Java source-routing contract checks (no Android APK built)
