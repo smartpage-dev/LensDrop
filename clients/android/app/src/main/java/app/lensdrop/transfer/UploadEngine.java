@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 final class UploadEngine implements AutoCloseable {
     static final AtomicBoolean IN_FLIGHT=new AtomicBoolean(false);
+    private final ThermalControl thermalControl=new ThermalControl();
     static final int CHUNK=1024*1024;
     final Config config;final QueueDb queue;
     private final String boundScope;private final Context context;private final MediaScanner scanner;private final CloudApi api;
@@ -52,7 +53,9 @@ final class UploadEngine implements AutoCloseable {
                     }
                 }
             }
-            if(!config.get("folder").isEmpty()&&!config.prefs.getBoolean("drain",false)&&config.get("test_only").isEmpty()&&((dirty&&System.currentTimeMillis()-lastScan>=5000)||System.currentTimeMillis()-lastScan>30000)){scanner.scan(config,queue);lastScan=System.currentTimeMillis();dirty=false;}
+            ThermalPolicy.Decision heat=thermalControl.decision(context,config.prefs);
+            if(heat.hard){config.status(heat.pause);return;}
+            if(!config.get("folder").isEmpty()&&!config.prefs.getBoolean("drain",false)&&config.get("test_only").isEmpty()&&((dirty&&System.currentTimeMillis()-lastScan>=heat.dirtyScanMs)||System.currentTimeMillis()-lastScan>heat.idleScanMs)){scanner.scan(config,queue);lastScan=System.currentTimeMillis();dirty=false;}
             if(!config.get("folder").isEmpty()&&config.get("test_only").isEmpty())scanner.settle(config,queue);
             if(config.get("test_only").isEmpty())queue.primeInstant(boundScope);
             if(System.currentTimeMillis()<config.prefs.getLong("cooldown",0)){config.status("Waiting before a shared network/server retry; queue retained.");return;}
@@ -88,17 +91,8 @@ final class UploadEngine implements AutoCloseable {
         lastHeartbeat=System.currentTimeMillis();
     }
     private String gate(){
-        if(stopped||!config.active())return "Paused by user";
-        PowerManager power=context.getSystemService(PowerManager.class);
-        if(power.getCurrentThermalStatus()>=PowerManager.THERMAL_STATUS_SEVERE)return "Paused: phone is too warm. Queue retained.";
-        Intent battery=context.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if(battery!=null){
-            int level=battery.getIntExtra(BatteryManager.EXTRA_LEVEL,100),scale=battery.getIntExtra(BatteryManager.EXTRA_SCALE,100);
-            boolean charging=battery.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0;
-            if(!charging&&scale>0&&level*100/scale<=15)return "Paused: battery 15% or below.";
-            if(battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,0)>=430)return "Paused: battery temperature at least 43 C.";
-        }
-        return null;
+        if(stopped||!config.active()||Thread.currentThread().isInterrupted())return "Paused by user";
+        return thermalControl.decision(context,config.prefs).pause;
     }
     private static final class Staged {
         final File file; final String sha;
@@ -151,6 +145,8 @@ final class UploadEngine implements AutoCloseable {
             try(RandomAccessFile in=new RandomAccessFile(file,"r")){
                 while(!r.getString("state").equals("complete")&&r.getLong("offset")<j.size){
                     String guard=gate();if(guard!=null)throw new CloudApi.Failure("resource_or_user_pause",true,15000);
+                    ThermalControl.pace(thermalControl.decision(context,config.prefs).chunkDelayMs);
+                    guard=gate();if(guard!=null)throw new CloudApi.Failure("resource_or_user_pause",true,15000);
                     long offset=r.getLong("offset");if(offset<0||offset%CHUNK!=0)throw new CloudApi.Failure("invalid_server_offset",false,0);
                     byte[] bytes=new byte[(int)Math.min(CHUNK,j.size-offset)];in.seek(offset);in.readFully(bytes);
                     r=api.chunk("/v1/uploads/"+uid+"/chunks?offset="+offset,bytes);

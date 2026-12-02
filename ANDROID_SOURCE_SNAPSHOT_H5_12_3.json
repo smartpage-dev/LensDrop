@@ -115,7 +115,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MainActivity.java": {
-      "sha256": "3941a6948abfb660133c74c73e52993c12f21fcdff897b39cc1a38926eb1ea34",
+      "sha256": "3ab51f7e5418a1c52dfd613288748b4344c7d69b1adf719e148aad752831c6a2",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MediaScanner.java": {
@@ -203,7 +203,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/UploadEngine.java": {
-      "sha256": "7e35fcf6013f40d398eda435dd6663df37435ed1709d1c4f7a62b3c7d4f0052d",
+      "sha256": "3511180d5f8b80a7bbb24b61a788058b7f020ac82bb0b05afbaa47cbd5c3c0f2",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/UploadRetryPolicy.java": {
@@ -480,6 +480,14 @@
     },
     "clients/android/ui-tests/check_source_switch_ui.py": {
       "sha256": "b84374eded0179b73712a00c04f1a7428ce8b77f1e656ea5a344f228699bba57",
+      "encoding": "utf8-lf"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/ThermalPolicy.java": {
+      "sha256": "f84177f66d8796419393dcca8cbb66572255fcc617884b9408142c091aa9fc93",
+      "encoding": "utf8-lf"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/ThermalControl.java": {
+      "sha256": "9a489f921b751f27d6f40334c5864160212786815e600b793a37d895d94f69cd",
       "encoding": "utf8-lf"
     }
   }

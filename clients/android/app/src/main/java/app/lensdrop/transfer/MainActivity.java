@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     private Config config;private EditText base,token,folder;private CheckBox mobile,archive;
     private String exportMode="diagnostics",loadedScope="";private int selectedPane;
-    private TextView status,headline,counts,nextHint,joinSummary,currentFolderStatus;private Button primary;
+    private TextView status,headline,counts,nextHint,joinSummary,currentFolderStatus,thermalSummary;private Button primary;
     private LinearLayout[] panes;private Button[] tabs;private volatile boolean visible;private long startGeneration;
     private final AtomicBoolean refreshBusy=new AtomicBoolean(false),baselineBusy=new AtomicBoolean(false),saveBusy=new AtomicBoolean(false);
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -46,7 +46,8 @@ public final class MainActivity extends Activity {
                 else detail.append("\nGuest visibility: not checked with cloud yet");
                 detail.append("\nIsolated test receipts: ").append(tests.optLong("uploaded")).append("\nThese are accessible received-file counts, not a camera-card audit.");
                 final String full=detail.toString();
-                runOnUiThread(()->{if(!visible||isDestroyed()||!scope.equals(config.get("scope")))return;counts.setText(brief);status.setText(full);updateReadiness();});
+                final String thermalDetail=ThermalControl.describe(MainActivity.this,config.prefs);
+                runOnUiThread(()->{if(!visible||isDestroyed()||!scope.equals(config.get("scope")))return;counts.setText(brief);status.setText(full);if(thermalSummary!=null)thermalSummary.setText(thermalDetail);updateReadiness();});
             }catch(Exception e){runOnUiThread(()->{if(visible&&!isDestroyed())nextHint.setText("Status unavailable. Saved work is retained; check Support.");});}
             finally{refreshBusy.set(false);}
         });
@@ -89,6 +90,10 @@ public final class MainActivity extends Activity {
         instantQr.setOnCheckedChangeListener((view,enabled)->{config.prefs.edit().putBoolean("instant_qr_enabled",enabled).apply();say(enabled?"New eligible photos get local QR immediately. Cloud sync continues in background.":"New photos use the previous Cloud verified QR workflow. Existing tokens are preserved.");});
         LuceUi.action(this,source,"Photo / notification permissions",false,this::permissions);
         LuceUi.notice(this,source,"First start: pause capture/export while existing files are excluded. Begin shooting only after Watching is ready.");
+        LinearLayout thermal=LuceUi.card(this,panes[1],"Photo transfer - thermal protection", "H5.12.3.2 thermal candidate. Applies to phone photo uploads, not Android system or print protection.");
+        thermalSummary=LuceUi.label(this,thermal,ThermalControl.describe(this,config.prefs),14,false);
+        LuceUi.action(this,thermal,"Change thermal protection mode",false,this::showThermalModes);
+        LuceUi.label(this,thermal,"Adaptive is the default. Keep the phone cool. Critical status, 43 C battery limit and low-battery guard cannot be disabled. A thermal pause retains the queue; an enabled transfer can resume at a safe checkpoint.",14,false);
         LinearLayout printing=LuceUi.card(this,panes[1],"3  Printing (optional)","Photo printing needs Admin permission and a prepared Windows station. QR tickets use your own Bluetooth printer.");
         LuceUi.action(this,printing,"Prepare photo Print Station",false,()->open(PrintActivity.class));
         LuceUi.action(this,printing,"Set up my QR-ticket printer",false,()->open(TicketActivity.class));
@@ -129,6 +134,25 @@ public final class MainActivity extends Activity {
                 if(!config.get("folder").isEmpty())q.claimSource(scope,config.get("folder"));
             }
         }catch(Exception e){say("Source transition needs recovery. Do not clear the queue; check Support.");}
+    }
+    private void showThermalModes(){
+        final ThermalPolicy.Mode[] modes=ThermalPolicy.Mode.values();
+        String[] labels={"Standard - original thermal pause","Adaptive - slower while warm (recommended)","Performance - limited severe-status override"};
+        new AlertDialog.Builder(this).setTitle("Photo-transfer thermal protection")
+            .setSingleChoiceItems(labels,ThermalControl.mode(config.prefs).ordinal(),(dialog,index)->{
+                dialog.dismiss();
+                if(modes[index]==ThermalPolicy.Mode.PERFORMANCE){
+                    new AlertDialog.Builder(this).setTitle("Enable limited Performance mode?")
+                        .setMessage("A severe Android thermal reading may allow slower photo uploads only with a valid battery reading below 41 C. Critical status and the 43 C battery limit always pause uploads. Heat can reduce battery life. Keep the phone ventilated; return to Adaptive if it feels hot. Android system protections stay enabled.")
+                        .setPositiveButton("Enable Performance",(d,n)->saveThermalMode(modes[index]))
+                        .setNegativeButton("Cancel",null).show();
+                }else saveThermalMode(modes[index]);
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void saveThermalMode(ThermalPolicy.Mode mode){
+        if(!config.prefs.edit().putString(ThermalPolicy.KEY,mode.name()).commit()){say("Could not save thermal mode. Previous settings retained.");return;}
+        thermalSummary.setText(ThermalControl.describe(this,config.prefs));
+        say("Photo-transfer thermal mode: "+mode.label+". Pairing and queue retained. Start/resume remains under your control.");
     }
     private void open(Class<?> screen){startActivity(new Intent(this,screen));}
     private boolean archiveEnabled(){try(QueueDb q=new QueueDb(this);Cursor c=q.getReadableDatabase().rawQuery("SELECT archive_all FROM watch_sessions WHERE scope=?",new String[]{config.get("scope")})){return !c.moveToFirst()||c.getInt(0)==1;}catch(Exception e){return false;}}
@@ -273,6 +297,8 @@ public final class MainActivity extends Activity {
             try(QueueDb q=new QueueDb(this);OutputStream out=getContentResolver().openOutputStream(data.getData())){
                 JSONObject report=mode.equals("diagnostics")?q.diagnostics(config.get("scope")):q.snapshot(config.get("scope"));
                 report.put("android_api",Build.VERSION.SDK_INT);
+                report.put("photo_thermal_mode",ThermalControl.mode(config.prefs).name());
+                report.put("photo_thermal_reading",ThermalControl.describe(this,config.prefs));
                 report.put("installed_build",LuceUi.version(this));report.put("staff_scan_result",config.get("staff_scan_result"));report.put("staff_scan_at",config.prefs.getLong("staff_scan_at",0));report.put("staff_scan_failure",config.get("staff_scan_failure"));report.put("staff_scan_failure_type",config.get("staff_scan_failure_type"));report.put("staff_scan_failure_at",config.prefs.getLong("staff_scan_failure_at",0));
                 String cached=config.get("cloud_snapshot");
                 if(!cached.isEmpty()){JSONObject cloud=new JSONObject(cached);report.put("cloud_cached_snapshot",cloud);report.put("cloud_snapshot_stale",System.currentTimeMillis()-cloud.optLong("fetched_at")>90000);}
