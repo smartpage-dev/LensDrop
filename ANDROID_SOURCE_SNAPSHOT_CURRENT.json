@@ -328,7 +328,7 @@
     },
     "clients/android/gallery-tests/check_gallery_ui.py": {
       "encoding": "utf8-lf",
-      "sha256": "dd4a43891f6c397ce250551ad94c69d13d0e29f888896b42e10e6aa63c72bd91"
+      "sha256": "0a1e365efc46e372c72b710ce2583079c013cd40747c59c5956e253a6cbd0b8c"
     },
     "clients/android/gradle.properties": {
       "sha256": "ba3dba89ebf5d6d10556c8685858ece20ed6c83f13ef2012096961042081a575",

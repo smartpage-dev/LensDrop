@@ -3,7 +3,7 @@ import re,xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 J=ROOT/'app/src/main/java/app/lensdrop/transfer'
 read=lambda n:(J/n).read_text()
-g=read('GalleryActivity.java'); l=read('GalleryLedger.java');d=read('DeliveryActivity.java');u=read('LuceUi.java');p=read('PrintActivity.java');m=read('MainActivity.java');q=read('QueueDb.java')
+g=read('GalleryActivity.java'); sf=read('DirectFolder.java'); l=read('GalleryLedger.java');d=read('DeliveryActivity.java');u=read('LuceUi.java');p=read('PrintActivity.java');m=read('MainActivity.java');q=read('QueueDb.java')
 checks={
  'partial row preserves three equal columns': 'rows.length()%3!=0' in g and '3-rows.length()%3' in g and 'row.addView(blank' in g,
  'cloud star sync uses bounded fetch': '/v1/device/photo-controls' in g and 'cloudFlags' in g and 'cloudRefreshAt' in g,
@@ -12,7 +12,19 @@ checks={
  'five-second foreground refresh': 'ui.postDelayed(this,5000)' in g and 'onPause(){active=false' in g,
  'refresh does not rebuild unchanged grid': 'next.equals(lastSignature)' in g,
  'bounded page and memory cache': 'Math.min(90,limit)' in l and 'LruCache<String,Bitmap>(12*1024*1024)' in g,
- 'off-UI thumbnail loading': 'Executors.newFixedThreadPool(2)' in g and 'getContentResolver().loadThumbnail' in g,
+ 'off-UI thumbnail loading': (
+     'Executors.newFixedThreadPool(2)' in g
+     and re.search(r'private void loadThumb\(.*?thumbs\.execute\(\(\)->\{.*?DirectFolder\.thumbnail\(this,Uri\.parse\(uri\),px\).*?ui\.post\(\(\)->\{.*?target\.setImageBitmap\(done\)', g, re.S) is not None
+     and 'getContentResolver().loadThumbnail(uri,' in sf
+ ),
+ 'direct-folder thumbnail fallback is bounded and document-scoped': (
+     'if(!document(uri))throw e;' in sf
+     and 'o.inJustDecodeBounds=true' in sf
+     and 'o.inSampleSize<1073741824' in sf
+     and 'o.inJustDecodeBounds=false' in sf
+     and sf.count('openInputStream(uri)')>=2
+     and 'BitmapFactory.decodeStream(in,null,o)' in sf
+ ),
  'archive thumb fallback': 'api.thumbnail' in g and 'getCanonicalFile().getParentFile().equals(parent)' in g,
  'photo enlargement and details': 'loadThumb(item,image,scope,generation,900)' in g and 'Photo information' in g,
  'star and reversible hide': 'gallery_marks' in l and 'Restore hidden tile' in g and 'Hide from this gallery (NO DELETE)' in g,
