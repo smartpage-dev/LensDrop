@@ -55,7 +55,7 @@ function staffScope(c,match){
 }
 function cursor(url){const n=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);need(Number.isSafeInteger(n)&&n>0,400,'invalid_cursor');return n;}
 function photoRecord(s,p){const d=s.one('SELECT d.id,d.label,d.kind,d.token,d.state,i.released FROM collection_memberships i JOIN deliveries d ON d.id=i.delivery_id WHERE i.photo_id=? AND i.active=1 ORDER BY CASE d.kind WHEN \'group\' THEN 0 ELSE 1 END',p.id);
- return {id:p.id,seq:p.seq,filename:p.filename,width:p.width,height:p.height,bytes:p.size,status:p.status,starred:!!p.starred,projector_visible:!!p.projector_visible,printed:!!s.one("SELECT 1 FROM print_photo_links l JOIN print_jobs j ON j.id=l.job_id WHERE l.photo_id=? AND j.state IN ('operator_confirmed') LIMIT 1",p.id),device_label:p.device_label||'',delivery:d?{id:d.id,label:d.label,kind:d.kind,state:d.state,released:!!d.released}:null,collections:dual.list(s,p.id)};}
+ return {id:p.id,seq:p.seq,filename:p.filename,width:p.width,height:p.height,bytes:p.size,status:p.status,starred:!!p.starred,projector_visible:!!p.projector_visible,printed:!!s.one("SELECT 1 FROM print_photo_links l JOIN print_jobs j ON j.id=l.job_id WHERE l.photo_id=? AND j.state IN ('operator_confirmed') LIMIT 1",p.id),device_id:p.device_id,device_label:p.device_label||'',delivery:d?{id:d.id,label:d.label,kind:d.kind,state:d.state,released:!!d.released}:null,collections:dual.list(s,p.id)};}
 function orders(s,event,delivery=null,stationId=null){
  return s.all(`SELECT j.*,l.photo_id,c.collected_at FROM print_jobs j JOIN print_photo_links l ON l.job_id=j.id LEFT JOIN print_collection c ON c.job_id=j.id ${delivery?'JOIN collection_memberships di ON di.photo_id=l.photo_id AND di.active=1':''} WHERE j.event_id=? ${delivery?'AND di.delivery_id=?':''} ${stationId?'AND j.station_id=?':''} ORDER BY j.created DESC LIMIT 100`,event,...(delivery?[delivery]:[]),...(stationId?[stationId]:[])).map(r=>({...OP.describeJob(r),photo_id:r.photo_id,collected_at:r.collected_at||null}));
 }
@@ -146,6 +146,13 @@ async function routeInner(c){const {store:s,p,method,url,req,res,admin,device,re
    json(res,200,dual.mutate(s,event,await readJSON(req),scope.actor));return true;
   }
  }
+ // Read-only existing QR ticket lookup, scoped to the selected photo and event.
+ m=/^\/v1\/events\/([0-9a-f-]+)\/staff\/qr-tickets\/([0-9a-f-]+)$/.exec(p);
+ if(m&&method==='GET'){admin(req);const event=s.one('SELECT name FROM events WHERE id=?',m[1]);need(event,404,'event_not_found');
+  const photo=s.one("SELECT id FROM photos WHERE event_id=? AND id=? AND is_test=0 AND status<>'hidden'",m[1],m[2]);need(photo,404,'photo_not_available');
+  const tickets=s.all("SELECT d.id,d.kind,d.label,d.token FROM collection_memberships cm JOIN deliveries d ON d.id=cm.delivery_id WHERE cm.photo_id=? AND cm.active=1 AND cm.released=1 AND d.event_id=? AND d.state='open' ORDER BY d.kind,d.label",photo.id,m[1]).map(d=>({id:d.id,kind:d.kind,label:d.label,event_name:event.name,guest_path:'/p/'+d.token}));
+  json(res,200,{photo_id:photo.id,tickets,note:'Existing released QR only; no assignment, publication or print request.'});return true;
+ }
  // Admin endpoint has an event segment; station endpoint derives its scope from the credential.
  m=/^\/v1\/(?:events\/([0-9a-f-]+)\/staff|station\/staff)\/(config|photos|photo-control|lookup|orders|assign|collect|cancel-prepared|photo\/([0-9a-f-]+)\/(thumb|delivery))$/.exec(p);
  if(!m)return false;const scope=staffScope(c,m),action=m[2];
@@ -154,8 +161,11 @@ async function routeInner(c){const {store:s,p,method,url,req,res,admin,device,re
  if(action==='photos'&&method==='GET'){
   const before=cursor(url),filter=url.searchParams.get('filter')||'all';need(['all','starred','printed','not_printed','review','public','projector','hidden','single','group'].includes(filter),400,'invalid_photo_filter');
   const clause={all:'',starred:'AND p.starred=1',printed:"AND EXISTS(SELECT 1 FROM print_photo_links l JOIN print_jobs j ON j.id=l.job_id WHERE l.photo_id=p.id AND j.state IN ('operator_confirmed'))",not_printed:"AND NOT EXISTS(SELECT 1 FROM print_photo_links l JOIN print_jobs j ON j.id=l.job_id WHERE l.photo_id=p.id AND j.state IN ('operator_confirmed'))",review:"AND p.status='review'",public:"AND p.status='live'",projector:'AND p.projector_visible=1',hidden:"AND p.status='hidden'",single:"AND EXISTS(SELECT 1 FROM collection_memberships cm WHERE cm.photo_id=p.id AND cm.kind='single' AND cm.active=1)",group:"AND EXISTS(SELECT 1 FROM collection_memberships cm WHERE cm.photo_id=p.id AND cm.kind='group' AND cm.active=1)"}[filter];
-  const rows=s.all(`SELECT p.*,d.label AS device_label FROM photos p JOIN devices d ON d.id=p.device_id WHERE p.event_id=? AND p.is_test=0 AND p.seq<? ${clause} ORDER BY p.seq DESC LIMIT 50`,scope.event,before);
-  json(res,200,{photos:rows.map(p=>photoRecord(s,p)),filter,next_before:rows.length===50?rows.at(-1).seq:null});return true;
+  const photographer=url.searchParams.get('photographer')||'';need(!photographer||P.UUID.test(photographer),400,'invalid_photographer_filter');
+  if(photographer)need(s.one('SELECT id FROM devices WHERE event_id=? AND id=?',scope.event,photographer),404,'photographer_not_found');
+  const rows=s.all(`SELECT p.*,d.label AS device_label FROM photos p JOIN devices d ON d.id=p.device_id WHERE p.event_id=? AND p.is_test=0 AND p.seq<? ${clause} ${photographer?'AND p.device_id=?':''} ORDER BY p.seq DESC LIMIT 50`,scope.event,before,...(photographer?[photographer]:[]));
+  const photographers=s.all('SELECT id,label FROM devices WHERE event_id=? AND EXISTS(SELECT 1 FROM photos p WHERE p.device_id=devices.id AND p.is_test=0) ORDER BY label COLLATE NOCASE,id',scope.event);
+  json(res,200,{photos:rows.map(p=>photoRecord(s,p)),filter,photographer,photographers,next_before:rows.length===50?rows.at(-1).seq:null});return true;
  }
  if(action==='photo-control'&&method==='POST'){const b=await readJSON(req);need(P.UUID.test(b.photo_id||'')&&typeof b.field==='string'&&typeof b.value==='boolean'&&Object.keys(b).length===3,400,'invalid_photo_control');need(['starred','gallery_visible','projector_visible'].includes(b.field),400,'invalid_photo_control');json(res,200,require('./photo-controls.cjs').setPhoto(s,b.photo_id,{[b.field]:b.value},scope.actor,scope.event));return true;}
  if(action==='lookup'&&method==='POST'){

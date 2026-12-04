@@ -256,10 +256,14 @@ public class DeliveryActivity extends Activity {
                 java.io.File f=new java.io.File(staged);if(!f.getCanonicalFile().getParentFile().equals(new java.io.File(getFilesDir(),"spool").getCanonicalFile())||!f.isFile()||f.length()!=photo.getLong("size"))throw new IllegalStateException("Staged candidate unavailable; do not select another file silently.");
                 android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();opts.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(staged,opts);if(opts.outWidth<=0||opts.outHeight<=0)throw new IllegalStateException("Staged JPEG preview unavailable");int sample=1;while(Math.max(opts.outWidth,opts.outHeight)/sample>640)sample*=2;opts.inSampleSize=sample;opts.inJustDecodeBounds=false;bitmap=android.graphics.BitmapFactory.decodeFile(staged,opts);if(bitmap==null)throw new IllegalStateException("Staged JPEG preview unavailable");
             }else{
-                try(android.database.Cursor check=getContentResolver().query(Uri.parse(uri),new String[]{"_size","date_modified","is_pending"},null,null,null)){
+                if(DirectFolder.document(Uri.parse(uri))){
+                    DirectFolder.Item item=DirectFolder.read(this,Uri.parse(uri));
+                    if(item==null||item.size!=photo.getLong("size")||item.modified!=photo.getLong("modified"))throw new IllegalStateException("Source changed or is unavailable. Selection was not made.");
+                }else try(android.database.Cursor check=getContentResolver().query(Uri.parse(uri),new String[]{"_size","date_modified","is_pending"},null,null,null)){
                     if(check==null||!check.moveToFirst()||check.getLong(0)!=photo.getLong("size")||check.getLong(1)!=photo.getLong("modified")||check.getInt(2)!=0)throw new IllegalStateException("Source changed or is still exporting. Selection was not made.");
                 }
-                bitmap=getContentResolver().loadThumbnail(Uri.parse(uri),new Size(640,640),null);
+                bitmap=DirectFolder.thumbnail(this,Uri.parse(uri),640);
+                if(bitmap==null)throw new IllegalStateException("Source preview unavailable");
             }
             final String mode=w.mode(config.get("scope"));final String target=w.active(config.get("scope"));final JSONObject targetGroup=w.group(config.get("scope"),target);final String targetLabel=targetGroup==null?"No receiving group":targetGroup.optString("label");final boolean showingOther=!java.util.Objects.equals(w.shown(config.get("scope")),target);
             runOnUiThread(()->{

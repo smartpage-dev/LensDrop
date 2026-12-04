@@ -80,6 +80,9 @@ class Store {
     require('./event-management.cjs').migrate(this);
     require('./photo-controls.cjs').migrate(this);
     require('./early-delivery.cjs').migrate(this);
+    require('./camera-inbox.cjs').migrate(this);
+    require('./guest-upload.cjs').migrate(this);
+    require('./event-audiences.cjs').migrate(this);
   }
   one(sql, ...args) { return this.db.prepare(sql).get(...args); }
   all(sql, ...args) { return this.db.prepare(sql).all(...args); }

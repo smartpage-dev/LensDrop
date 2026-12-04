@@ -1,3 +1,9 @@
+# CURRENT: LensDrop H5.13.1 cloud engineering candidate
+
+Version `0.2.0-alpha.13.1-hostinger.5.13.1`, additive SQLite schema 13, Hostinger deployment not performed. Read `../docs/current/LensDrop_Operator_Manual.md` and `../CURRENT_RELEASE.json` first. Existing H5.12.2/H5.11 instructions below are historical. Never reinitialize existing storage; back up before migration.
+
+---
+
 # Current Cloud source — H5.12.2 Ops UI + Admin Lite staging
 
 Cloud runtime version `0.2.0-alpha.12-hostinger.5.12.1`, SQLite schema11 unchanged. The H5.12.2 Ops update provides admin cards, authenticated previews and QR pairing web UI, and `/admin-lite` backed by existing Admin Key authorisation. See `RELEASE_STATUS.json`. Preserve existing event storage, environment secrets and credentials. Build/package is not a live deployment.
@@ -31,3 +37,7 @@ Node22.x >=22.13, entry server.js, build `npm run build`, package manager npm, r
 `npm test` runs the 92 cloud cases. `tools/personal-qr-rehearsal.cjs` is the new explicit-photo desktop rehearsal. See the guide for token-file, immutable state and approval instructions. It is not a folder watcher. Android source is in the complete outer bundle, not this cloud ZIP; NO APK is supplied anywhere.
 
 Private bearer QR links are secrets. Keep them out of public logs, support screenshots and analytics. Sample config files are reference only; they are not automatically loaded. Retained older docs are historical; H4 is authoritative for changed behavior.
+
+
+## H5.13.1.1 hotfix
+See `START_CURRENT_RELEASE.md` at repository root and `docs/current/HOTFIX_Operator_Guide.md`. Current version: 0.2.0-alpha.11-h5.13.1.1 (code 25) / cloud 0.2.0-alpha.13.1-hostinger.5.13.1.1. Earlier version text is historical. No new database schema. Native build and hardware verification pending.

@@ -54,3 +54,9 @@ native-job-*.json
 
 # Disposable H5.5 UI fixture and local compiler output
 .h55-ui-tests/
+# H5.13 camera gateway private credentials, media and pending jobs
+clients/camera-gateway/camera-gateway.json
+clients/camera-gateway/intake/
+clients/camera-gateway/jobs/
+clients/camera-gateway/spool/
+clients/camera-gateway/secrets/

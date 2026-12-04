@@ -54,7 +54,7 @@ public final class SingleDeliveryActivity extends Activity {
    Bitmap b;
    if(e.photo!=null&&!e.photo.isEmpty()){
     try(CloudApi api=new CloudApi(this,config.get("base"),config.token(),config.cellular())){byte[] bytes=api.thumbnail(e.photo);BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=2;b=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);}
-   }else{b=getContentResolver().loadThumbnail(android.net.Uri.parse(e.uri),new android.util.Size(480,480),null);}
+   }else{b=DirectFolder.thumbnail(this,android.net.Uri.parse(e.uri),480);}
    runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&shown.equals(config.get("base")+e.path))preview.setImageBitmap(b);else if(b!=null)b.recycle();});
   }catch(Exception ignored){}
  });}

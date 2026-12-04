@@ -66,7 +66,7 @@ function feed(s, token) {
   const photos = s.all("SELECT seq,id,width,height,created FROM photos WHERE event_id=? AND status<>'hidden' AND projector_visible=1 AND is_test=0 ORDER BY seq DESC LIMIT ?",p.event_id,config.pool_limit);
   // Never expose the guest capability unless an administrator opts into an audience QR.
   return { name:p.name, settings:config, revision:p.revision, branding:publicBrand(p,`/v1/s/${token}`),
-    gallery_path:config.show_gallery_qr ? `/g/${p.slug}` : null,
+    gallery_path:config.show_gallery_qr && require('./event-audiences.cjs').albumEnabled(s,p.event_id) ? `/g/${p.slug}` : null,
     total:s.one("SELECT count(*) n FROM photos WHERE event_id=? AND status<>'hidden' AND projector_visible=1 AND is_test=0",p.event_id).n,
     window_count:photos.length, window_scope:'latest-uploaded-live-photos',
     lease_seconds:30, generated_at:Date.now(), photos };
