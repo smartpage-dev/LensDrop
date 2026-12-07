@@ -171,7 +171,7 @@ def main() -> None:
     info = {
         'product': 'LensDrop Windows Print Station',
         'version': station_version,
-        'source_package': 'H5.7.1 Windows packaging recovery',
+        'source_package': json.loads((ROOT / 'CURRENT_RELEASE.json').read_text(encoding='utf-8'))['release'] if (ROOT / 'CURRENT_RELEASE.json').is_file() else 'LensDrop source package',
         'geometry_smoke_passed': True,
         'architecture': 'win-x64',
         'native_target': 'net10.0-windows',

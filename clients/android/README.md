@@ -1,6 +1,6 @@
-# CURRENT: LensDrop H5.13.1 Android source-only candidate
+# CURRENT: LensDrop H5.13.2 Android source-only candidate
 
-Version `0.2.0-alpha.11-h5.13.1`, versionCode **22**, app ID `app.lensdrop.transfer` unchanged, Photo QueueDb schema11 preserved. Android PrintQueue schema 3. Build with GitHub Actions (same signing key); debug APK NOT included here. See `../../docs/current/LensDrop_Operator_Manual.md`. The historical H5.12.3 description below is not the current version.
+Version `0.2.0-alpha.12-h5.13.2`, versionCode **23**, app ID `app.lensdrop.transfer` unchanged, Photo QueueDb schema11 preserved. Android PrintQueue schema 4. Build with GitHub Actions (same signing key); debug APK NOT included here. See `../../docs/current/LensDrop_Operator_Manual.md`. The historical H5.12.3 description below is not the current version.
 
 ---
 
@@ -70,5 +70,5 @@ The dataSync foreground service and deferred JobScheduler recovery remain. UIDT,
 FTP receiver, direct camera USB/PTP/SDK, camera-card reconciliation, Pixelcake/LUMIX private-library access or guaranteed auto-export, floating QR overlay, remote printing/Print Station, PIN guest access, iOS app and signed release APK. Guest pages and cloud approval controls are in the cloud package. The small Node personal-QR rehearsal tool is a desktop API aid, not a mobile substitute.
 
 
-## H5.13.1.1 hotfix
-See `START_CURRENT_RELEASE.md` at repository root and `docs/current/HOTFIX_Operator_Guide.md`. Current version: 0.2.0-alpha.11-h5.13.1.1 (code 25) / cloud 0.2.0-alpha.13.1-hostinger.5.13.1.1. Earlier version text is historical. No new database schema. Native build and hardware verification pending.
+## H5.13.2.1 hotfix
+See `START_CURRENT_RELEASE.md` at repository root and `docs/current/HOTFIX_Operator_Guide.md`. Current version: 0.2.0-alpha.12-h5.13.2.1 (code 26) / cloud 0.2.0-alpha.13.2-hostinger.5.13.2.1. Earlier version text is historical. No new database schema. Native build and hardware verification pending.

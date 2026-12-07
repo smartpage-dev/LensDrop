@@ -1,6 +1,6 @@
-# LensDrop H5.13.1.1 | Operator hotfix guide
+# LensDrop H5.13.2.1 | Operator hotfix guide
 
-**Source-tested engineering update.** Current cloud `0.2.0-alpha.13.1-hostinger.5.13.1.1` (schema 13), photographer Android `0.2.0-alpha.11-h5.13.1.1` (versionCode 25). No new database migration versus H5.13.1; existing additive migrations remain. The Android package ID is unchanged (`app.lensdrop.transfer`). Actual native APK build and phone tests are pending.
+**Source-tested engineering update.** Current cloud `0.2.0-alpha.13.2-hostinger.5.13.2.1` (schema 14), photographer Android `0.2.0-alpha.12-h5.13.2.1` (versionCode 26). No new database migration versus H5.13.2; existing additive migrations remain. The Android package ID is unchanged (`app.lensdrop.transfer`). Actual native APK build and phone tests are pending.
 
 ## 1. Update safely
 
@@ -45,3 +45,26 @@ The original watcher queries primary shared MediaStore JPEG records in the exact
 - Do not promote to production/next release if any check fails. Record exact path, Android model/version, access method and the status message; keep old data intact.
 
 The existing full operator guide and historical release reports are retained in the full source. This supplement overrides older version numbers and deployment order. Prior source-only limits remain.
+
+
+## H5.13.2.1 corrected upgrade supplement — current instructions
+
+This supersedes the older deployment notes above for the current user's verified H5.13.1.1 CI-repaired branch. Cloud is schema 13 before update and schema 14 after; Android photographer versionCode 26, same application ID. Android photo schema11 is unchanged; print schema upgrades 3 -> 4. The cloud ZIP is identical to the prior H5.13.2.1 cloud package; the corrected full source includes the successful gallery CI repair, updated Windows and Admin Lite build guards and conservative legacy print migration.
+
+### Update your existing installation
+
+1. Reconcile all unfinished/uncertain paper outputs, stop photo and print workers, stop the cloud server as needed for consistent backup, and keep private database/media/configuration and station data backups. Existing `LENSDROP_INITIALIZE_STORAGE=0`, `LENSDROP_DATA_DIR`, Admin key and storage ID stay unchanged.
+2. Upload the H5.13.2.1 Hostinger Cloud ZIP to the existing application (Node 22.x >=22.13, `server.js`, `npm run build`, `npm start`, single process). Hard refresh. Check preexisting event, photographer, photos, old personal QR and guest upload link. Do not rotate QR or re-pair just to update. A restored old source alone is not a safe DB rollback.
+3. GitHub Desktop: remain on `test/h5123-clean-apk` if that is your working branch. Back up/commit any local work. Use the included guarded patch against the exact CI-repaired H5.13.1.1 repository source: extract outside the repository, run `PREVIEW_PATCH.cmd`, enter the actual repository root, and use `APPLY_PATCH.cmd` only if no conflicts. If in doubt use the corrected full source, preserving `.git`, runtime data and signing keys and removing only known obsolete source paths. Review Changes, commit `LensDrop H5.13.2.1 corrected update`, push origin.
+4. Start a NEW **LensDrop Android APK** Actions run on that same branch, accept SDK licenses. Use the exact signing identity of the installed APK. A temporary-test build may generate a different key; a new persistent key cannot upgrade an APK signed by a different key. Do not uninstall/clear data to bypass a signature conflict. Download the APK and verify BUILD_INFO versionCode 26 and app ID `app.lensdrop.transfer`. Install in place. Native build/lint is not proven by the local JVM tests.
+5. Optional: run **LensDrop Windows Print Station** and **LensDrop Admin Lite APK** separately from the same corrected full repository. The current source integrity gates no longer check H5.12.1. Preserve `%LOCALAPPDATA%\LuceStudio\LensDropPrintStation`, install/launch the extracted built program under the same Windows user, start in simulation, then do physical acceptance tests. The standalone station source ZIP is not an EXE. Admin Lite is a separate debug APK (`app.lensdrop.adminlite`, native wrapper 0.1.0-alpha.1); its permissions are enforced by cloud. You can use `/admin-lite` in a browser without installing it. Do not use old rescue workflows.
+
+### H5.13.2.1 new feature checks
+
+Cloud Admin: select event, find **Admin Lite · limited staff permissions**. Create an expiring token for just `pairing`, `guest_review`, or `print_monitor` as needed. Copy the token once; open `/admin-lite` and enter it, never the global Admin key. Verify event isolation, deny an unauthorized action and revoke the token. Pair a test phone or use re-pair for an existing identity; approve the six-digit code and verify original photo history. Do not revoke a production photographer for testing.
+
+Staff Photo Desk: confirm photographer filter + status filter; reprint one existing released Single/Group QR using the browser print dialog, scan the physical ticket and check the original URL. QR ticket printing is separate from full-quality photo jobs. Print Integrity is observational; a receipt or submitting state does not establish physical output.
+
+**Important print migration decision:** for an unfinished pre-v4 print job, a known local-only or cloud-only mode is pinned to its original route. An old hybrid job may already exist on either route even when its recorded state is queued. Therefore it is marked `review` in the new route column; its ID, archive link, image path, remote state and other existing records remain. When the worker encounters that job it stops it for review with `legacy_hybrid_route_unknown_review_station` rather than creating a new remote request. Use the station/cloud ledgers and physical paper to reconcile; do not force another route. Use existing recovery/retirement only after verifying the outcome. For fresh jobs, the first write-capable route is pinned and cannot automatically switch after an ambiguous result. This is deliberately conservative; settle old pending jobs before upgrading where possible.
+
+Test watch-folder MediaStore and SAF separately, including a NEW JPEG in each LUMIX Lab and Pixelcake folder, restart, queue retention and old QR history. The current user's build is confirmed working, but the exact device/folder test outcomes have not been separately reported. The old H5.14.1 package does not include this latest migration and CI repair; use a corrected later build when supplied.

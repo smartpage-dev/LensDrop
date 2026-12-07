@@ -12,7 +12,18 @@
   const filter=el('select');for(const [v,t] of [['all','All private photos'],['starred','Starred'],['printed','Printed / submitted'],['not_printed','Not printed'],['review','Awaiting review'],['public','Public gallery'],['projector','Slideshow'],['hidden','Globally hidden'],['single','Single QR assigned'],['group','Group QR assigned']])filter.add(new Option(t,v));filter.onchange=()=>{photoFilter=filter.value;before=null;lastRows='';load().catch(fail);};const photographer=el('select');photographer.className='desk-photographer-filter';photographer.setAttribute('aria-label','Filter by photographer');photographer.add(new Option('All photographers / sources',''));photographer.onchange=()=>{photographerId=photographer.value;collection=null;before=null;lastRows='';load().catch(fail);};const next=button('Older photos',()=>load(true));next.hidden=true;
   tools.append(button('Refresh setup',configure),button('All event photos',async()=>{groupArea.replaceChildren();collection=null;lastRows='';reference.value='';await load();}),button('Groups / manage',loadGroups),reference,button('Lookup ticket (NO PRINT)',lookup),filter,photographer);
   reference.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup().catch(fail);}});
-  root.append(msg,configArea,tools,groupArea,pendingArea,heading,grid,next,el('h3','Print orders and collection'),button('Refresh orders',loadOrders),orderArea);
+  const routeHealth=el('section',undefined,'desk-print-health'),healthLabel=el('h3','Hybrid printing · queue integrity'),healthStatus=el('p','Not checked. Physical paper outcome is verified only at Windows.','desk-modal-status'),healthJobs=el('div');
+  routeHealth.append(healthLabel,healthStatus,button('Refresh print route / operator alerts (NO PRINT)',async()=>{
+    if(!c.integrity){healthStatus.textContent='Read-only print integrity is not available on this endpoint.';return;}
+    const h=await c.integrity();if(dead)return;
+    const flagged=h.operator_attention||[],counts=h.queue||{};
+    healthStatus.textContent=(h.print_route?'Default: '+h.print_route+' · ':'')+'Queue states: '+Object.entries(counts).map(([k,v])=>k+' '+v).join(' / ')+(h.cloud_status?' · Cloud: '+h.cloud_status:'')+' · '+flagged.length+' attention record(s).';
+    healthJobs.replaceChildren();for(const j of flagged.slice(0,20)){
+      const line=el('p',(j.id||'').slice(0,8)+' · '+j.state+' · '+(j.action||'CHECK_PAPER_FIRST')+' · '+new Date(j.updated).toLocaleString());line.className='desk-card-error';healthJobs.append(line);
+    }
+    if(!flagged.length)healthJobs.append(el('p','No uncertain print states in the returned window. This does NOT prove physical paper output.'));
+  }),healthJobs);
+  root.append(msg,configArea,tools,groupArea,pendingArea,routeHealth,heading,grid,next,el('h3','Print orders and collection'),button('Refresh orders',loadOrders),orderArea);
   function dropImages(){thumbObserver?.disconnect();thumbObserver=null;thumbQueue=[];for(const u of urls)URL.revokeObjectURL(u);urls.clear();}
   async function image(id,kind,img,ticket){const r=await c.asset('photo/'+id+'/'+kind);if(!r.ok)throw Error('Preview unavailable; refresh access or photo status.');const blob=await r.blob();if(blob.size>12*1024*1024)throw Error('Preview exceeds size limit');const u=URL.createObjectURL(blob);if(dead||ticket!==epoch){URL.revokeObjectURL(u);return;}urls.add(u);img.src=u;}
   // Only load visible cards, with at most 3 thumbnail requests in flight.

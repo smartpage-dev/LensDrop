@@ -1,10 +1,10 @@
 {
   "schema": "luce.android.source-snapshot/1",
-  "release": "lensdrop-android-h5.13.1.1-code25",
-  "version_name": "0.2.0-alpha.11-h5.13.1.1",
-  "version_code": 25,
+  "release": "lensdrop-android-h5.13.2.1-code26",
+  "version_name": "0.2.0-alpha.12-h5.13.2.1",
+  "version_code": 26,
   "source_baseline_sha256": "6ea9e14d924fb8d3aed9af8f8aa906fe67b85adc9f6709d701e2375a8a388057",
-  "purpose": "H5.13.1.1 complete Android source integrity guard; not native compile or signing proof",
+  "purpose": "H5.13.2.1 complete Android source integrity guard; not native compile or signing proof",
   "files": {
     ".github/workflows/android-debug.yml": {
       "sha256": "4075e672f3e14b03928dd1329261daea031c7fef663de2cd920e0177d6120b2f",
@@ -19,7 +19,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/README.md": {
-      "sha256": "60724726b8221bec73f71ddcba1cd1f913d00140feb7fe180b6da57eb3d26f19",
+      "sha256": "f6173ba8dcf0090f05d16e18b71a71c64cf483876c34de39c44eb01cf14beaf7",
       "encoding": "utf8-lf"
     },
     "clients/android/RUN_BUILD_INTEGRITY_TESTS.sh": {
@@ -87,7 +87,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/build.gradle": {
-      "sha256": "bb308c465f66860f23bdd628e287ea3adf7329cfc5ebe5ca0cd3427e9a22f3ea",
+      "sha256": "c4c4689335fca7545520afd1322f57d66d43632876f085b5decbff5eacddeb58",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/AndroidManifest.xml": {
@@ -179,11 +179,11 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/PrintActivity.java": {
-      "sha256": "fc15ba9932bca87ec5a575e1cda50cfbb837387ac311d96033dfe09cf5e570d9",
+      "sha256": "494bedc71413120cc479ca7a242c10c7ec187c10ad21c894e7c6f1cf284e49bd",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/PrintEngine.java": {
-      "sha256": "3159521863cfc1fa291ec9b2b69b3963793a904f27abcf9ebca81942ae3404cc",
+      "sha256": "fa0a1f39a02cb6bf384d55fe05372ff3dcf2bc69f33191666f351218f04dd96e",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/PrintProfilePolicy.java": {
@@ -191,7 +191,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/PrintQueue.java": {
-      "sha256": "226314ec4e7a9d1b5dc9615f43c9958f31a7886321c3e402c981c29f1cff2528",
+      "sha256": "3732828a2e583a0c6f26de5f18eca1dd669b107a73ba061ed7ab568fc40baa12",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/PrintRules.java": {
@@ -402,6 +402,10 @@
       "sha256": "420aa1cab9a15e667bbbea67ba67a5d3c670a66528b232af493051049e65a837",
       "encoding": "utf8-lf"
     },
+    "clients/android/reliability-tests/FrozenH5131PrintQueue.java": {
+      "encoding": "utf8-lf",
+      "sha256": "cf91a29c944dc3651805666dd49605a42e062cdc9f6d289374069d0800f4bd1d"
+    },
     "clients/android/reliability-tests/FrozenH53QueueDb.java": {
       "sha256": "74ecb75aea6eb1651d06e736071fadbcc027a686ec683bc884e6a8c7697bcf48",
       "encoding": "utf8-lf"
@@ -411,7 +415,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/reliability-tests/RecoveryReliabilityTest.java": {
-      "sha256": "b943d763f4345d62283f046fac9aa5ddaedee6dfcf946bf2cd02cb92f1194951",
+      "sha256": "623e39c848b889c928961505304cfd6d61ab991157e7df5e0ffc1d29415f8024",
       "encoding": "utf8-lf"
     },
     "clients/android/reviewfix-tests/H5122P1RegressionTest.java": {
@@ -503,7 +507,7 @@
       "encoding": "utf8-lf"
     },
     "tools/github/android_ci.py": {
-      "sha256": "81d3c20a892d5e73296cd6153b61443ce183e3f8bcd52c5c094453fbdb2ad243",
+      "sha256": "1a018d227466a4808d846dad44e28a30c0927a1520457f1c50c737d8f99a02e2",
       "encoding": "utf8-lf"
     },
     "tools/github/test_android_snapshot.py": {
@@ -511,7 +515,7 @@
       "encoding": "utf8-lf"
     },
     "tools/github/verify_android_snapshot.py": {
-      "sha256": "e3540ca75f73f5db6a9f92aa3dcbfb48d5a9b5d216973adc0603a776a8cb2d9a",
+      "sha256": "eaededd263aa1056c467ec5dbc38a6501375d93761cdba4909b8d30db2943023",
       "encoding": "utf8-lf"
     }
   }

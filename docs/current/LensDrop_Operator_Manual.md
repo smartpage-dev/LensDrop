@@ -1,8 +1,8 @@
-# H5.13.1.1 current release notice
+# H5.13.2.1 current release notice
 
-Read the [hotfix operator supplement](HOTFIX_Operator_Guide.md) first. The material below is the historical H5.13.1 manual and its version/upgrade/test facts are superseded.
+Read the [hotfix operator supplement](HOTFIX_Operator_Guide.md) first. The material below is the historical H5.13.2 manual and its version/upgrade/test facts are superseded.
 
-# LensDrop H5.13.1 · Operator & deployment manual
+# LensDrop H5.13.2 · Operator & deployment manual
 
 **Engineering pilot / source only.** This is a release-specific supplement to the preserved detailed user guide in `docs/user-guide/LensDrop_Full_User_and_Setup_Guide_v0.2-alpha_r1.html`. Current behavior and deployment instructions here override older H5.12.x status text. It does **not** certify a physical camera, native Android APK, Hostinger live deployment, Bluetooth thermal ticket printer, or Windows photo driver.
 
@@ -10,14 +10,14 @@ Read the [hotfix operator supplement](HOTFIX_Operator_Guide.md) first. The mater
 
 | Item | Value |
 |---|---|
-| Current stage | **H5.13.1** |
+| Current stage | **H5.13.2** |
 | Source baseline | User-confirmed working **H5.12.3.2**, SHA-256 `6ea9e14d924fb8d3aed9af8f8aa906fe67b85adc9f6709d701e2375a8a388057` |
-| Photographer Android app | `app.lensdrop.transfer`, versionCode **22**; native source only |
+| Photographer Android app | `app.lensdrop.transfer`, versionCode **23**; native source only |
 | Android Photo QueueDb | schema11, unchanged and additive migration history preserved |
-| Android PrintQueue | schema **3**; unchanged |
-| Hostinger Cloud | SQLite schema **13**, sequential migration from schema11 |
-| Cloud tests | **185/185** passed (local process using available native `sharp` test dependency) |
-| Windows station tests | **57/57** passed (Node core; no driver output) |
+| Android PrintQueue | schema **4**; additive `route_locked` column, no destructive reset |
+| Hostinger Cloud | SQLite schema **14**, sequential migration from schema11 |
+| Cloud tests | **187/187** passed (local process using available native `sharp` test dependency) |
+| Windows station tests | **58/58** passed (Node core; no driver output) |
 | Camera gateway core tests | **2/2** passed (credential matching + spool retry/isolation; FTP listener hardware not tested) |
 
 ## Compatibility and data safety — do first
@@ -50,6 +50,10 @@ A dedicated Windows FTPS gateway signs in with per-camera credentials and upload
 
 Guests visit an event-specific upload QR and submit JPEGs to private review. Admin approves for Event Album, Slideshow, both, or rejects. Album, Slideshow and guest-upload acceptance have independent controls.
 
+### H5.13.2 — Scoped Admin Lite + staff desk + print safety
+
+Event-bound staff bearer tokens grant pairing, guest review or read-only print monitoring independently; operators can observe potentially ambiguous physical print results. Android pins print routing once a LAN or cloud job is submitted, preventing automatic cross-route duplicates.
+
 ### H5.13 Camera FTP/FTPS setup (available in this release and later)
 
 1. In Cloud Admin, pair the **photographer phone** to the intended event using the existing staff QR and approval. Confirm event and exact photographer identity; do not create a second photographer record solely for the camera.
@@ -67,9 +71,9 @@ The working H5.12.3.2 app retains its watch-folder first-folder exclusion and th
 
 In Cloud Admin, configure a guest-upload link with an expiry and per-link submission limit, then enable and display its guest QR. Guests submit JPEGs (up to 12 MiB) and receive a private review receipt, not a public guest page. Staff review each submission: approve for Album, Slideshow, both, or reject. The Event Album switch independently determines whether the public album route exposes content; the Slideshow switch independently controls projection. Turning the album off must not turn off slideshow or guest uploads. Personal Group/Single delivery remains independent of public album settings. Do not confuse "Upload QR" with guest **delivery** QR.
 
-### H5.13.2 Admin Lite, Desk and printing (planned for next stage, not included)
+### H5.13.2 Admin Lite, Desk and printing (available)
 
-Not in this release. Staff Admin Lite still requires a full Admin Key; do not hand that key to an untrusted staff member. Current printer queue safety is retained from H5.12.3.2 only.
+Use Cloud Admin to issue a **revocable, event-scoped Staff Access Token**, and select the minimum permission: pairing, guest_review, or print_monitor. On Admin Lite Android, open the Cloud `/admin-lite` route and enter only this staff token (not the full cloud Admin Key). Pair by staff QR and six-digit admin approval; re-pairing should preserve photographer identity and history. At Staff Desk, inspect the read-only Print Integrity panel and reconcile ambiguous physical outcomes **before** any manual reprint. A photo-print request commits to one route: LAN or Cloud. Do not change route to force a retry after a potentially successful physical submission. Thermal QR-ticket transport remains a **separate** one-tap/manual verification path: require a real prepared guest link before printing, do not assume printer acceptance is paper output, and manually inspect cutter/paper and ticket scan.
 
 ### H5.14 Unified event operations (planned for next stage, not included)
 

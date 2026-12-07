@@ -38,4 +38,4 @@ action('phoneInvite',async()=>{const invite=await api('/api/phone-invite',{label
 // Polling is coordinated by operations-shell.js; never overlap status requests.
 window.LensDropStationRefresh=refresh;
 
-window.LuceStaffDesk.mount(document.getElementById('staffDesk'),{scope:'local-station',admin:false,api:(p,b)=>api('/api/staff/'+p,b),asset:p=>fetch('/api/staff/'+p,{headers:{'X-Station-UI':secret}})});
+window.LuceStaffDesk.mount(document.getElementById('staffDesk'),{scope:'local-station',admin:false,api:(p,b)=>api('/api/staff/'+p,b),asset:p=>fetch('/api/staff/'+p,{headers:{'X-Station-UI':secret}}),integrity:()=>api('/api/print-integrity')});

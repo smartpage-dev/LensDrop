@@ -1,5 +1,5 @@
-# LensDrop H5.13.1.1
+# LensDrop H5.13.2.1 - corrected upgrade-ready source
 
-Read `docs/current/HOTFIX_Operator_Guide.md` and `docs/current/HOTFIX_Verification.md` first.
+Current verified predecessor: H5.13.1.1 with the Gallery CI repair (Android versionCode 25). New photographer versionCode **26**. Cloud schema **13 -> 14**; Android print schema **3 -> 4**, photo schema11 unchanged. This package supersedes the earlier H5.13.2.1 bundle, not the working H5.13.1.1 build.
 
-Cloud `0.2.0-alpha.13.1-hostinger.5.13.1.1`, schema 13; Android `0.2.0-alpha.11-h5.13.1.1`, code 25. Source-only hotfix. Current user upgrade path H5.13.1 → H5.13.1.1 → H5.13.2.1 → H5.14.1. Use same signing key, no uninstall, no data reset. Historical docs/workflows are retained for reference; do not use old restore workflow.
+Read `docs/current/HOTFIX_Operator_Guide.md`, `docs/current/HOTFIX_Verification.md` and `docs/current/HOTFIX_Visual_Quick_Guide.html`. Back up live data, reconcile unfinished print jobs and stop transfers. Cloud first, then GitHub on your existing test branch, then Android in-place using the identical signing certificate. Print Station and Admin Lite native builds are optional and require their own workflow. Keep same private paths, credentials and event identities. Do not use the old H5.12.2 restore or rescue workflows. Wait for a corrected future H5.14 release; do not overwrite these fixes with the previously supplied H5.14.1 source.

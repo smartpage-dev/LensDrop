@@ -21,6 +21,7 @@ const eventManagement = require('./event-management.cjs');
 const cameraInbox = require('./camera-inbox.cjs');
 const guestUpload = require('./guest-upload.cjs');
 const audiences = require('./event-audiences.cjs');
+const adminLiteScoped = require('./admin-lite-scoped.cjs');
 sharp.cache({ memory: 16, files: 0, items: 16 });
 sharp.concurrency(1);
 const CHUNK = 1024 * 1024;
@@ -147,11 +148,12 @@ function createApp(options = {}) {
           incomplete_uploads: store.one("SELECT COUNT(*) AS n FROM uploads WHERE state='receiving'").n },
         note: 'A successful health check or write probe does not establish persistence across host redeployments or backup durability.' });
     }
-    if (method === 'GET' && ['/', '/admin', '/app.js', '/style.css', '/presentation-admin.js', '/qr.js', '/slideshow.js', '/slideshow.css', '/slideshow-model.js', '/personal.js', '/personal-admin.js', '/onboarding-admin.js', '/pair.js', '/staff-desk.js', '/staff-desk.css', '/operations-shell.js', '/photo-controls-admin.js', '/camera-admin.js', '/guest-upload.js', '/guest-upload.css', '/guest-admin.js', '/photo-ticket-admin.js', '/hotfix.css', '/admin-lite', '/admin-lite.html', '/admin-lite.css', '/admin-lite.js'].includes(p)) {
+    if (method === 'GET' && ['/', '/admin', '/app.js', '/style.css', '/presentation-admin.js', '/qr.js', '/slideshow.js', '/slideshow.css', '/slideshow-model.js', '/personal.js', '/personal-admin.js', '/onboarding-admin.js', '/pair.js', '/staff-desk.js', '/staff-desk.css', '/operations-shell.js', '/photo-controls-admin.js', '/camera-admin.js', '/guest-upload.js', '/guest-upload.css', '/guest-admin.js', '/photo-ticket-admin.js', '/hotfix.css', '/admin-lite-admin.js', '/admin-lite', '/admin-lite.html', '/admin-lite.css', '/admin-lite.js'].includes(p)) {
       const name = p === '/' || p === '/admin' ? 'index.html' : p === '/admin-lite' ? 'admin-lite.html' : p.slice(1);
       return serveFile(res, path.join(publicDir, name), name.endsWith('.js') ? 'text/javascript' : name.endsWith('.css') ? 'text/css' : 'text/html');
     }
     if (method === 'GET' && p === '/pair') return serveFile(res,path.join(publicDir,'pair.html'),'text/html');
+    if (await adminLiteScoped.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,locked})) return;
     if (await workflow.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,locked})) return;
     if (await onboarding.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,locked})) return;
     if (method === 'GET' && /^\/p\/[a-f0-9]{32}$/.test(p)) return serveFile(res, path.join(publicDir, 'personal.html'), 'text/html');
@@ -166,6 +168,8 @@ function createApp(options = {}) {
     if(guest&&method==='GET')return json(res,200,guestUpload.publicConfig(store,guest[1]));
     guest=/^\/v1\/u\/([a-f0-9]{32})\/photos$/.exec(p);
     if(guest&&method==='POST')return json(res,201,await guestUpload.submit({s:store,token:guest[1],req,checkSpace,locked,maxEventBytes}));
+    const integrity=/^\/v1\/events\/([0-9a-f-]+)\/print-integrity$/.exec(p);
+    if(integrity&&method==='GET'){admin(req);return json(res,200,require('./print-reliability.cjs').describe(store,integrity[1]));}
     let guests=/^\/v1\/events\/([0-9a-f-]+)\/guest-upload$/.exec(p);
     if(guests&&method==='GET'){admin(req);return json(res,200,guestUpload.describe(store,guests[1]));}
     if(guests&&method==='POST'){admin(req);return json(res,200,guestUpload.configure(store,guests[1],await readJSON(req)));}

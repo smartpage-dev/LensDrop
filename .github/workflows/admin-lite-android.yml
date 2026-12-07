@@ -31,9 +31,9 @@ jobs:
               'clients/admin-lite/app/src/main/AndroidManifest.xml',
               'clients/admin-lite/app/src/main/java/app/lensdrop/adminlite/MainActivity.java',
           ]
-          manifest_path = pathlib.Path('CLOUD_STATION_SOURCE_SNAPSHOT_H5_12_1.json')
+          manifest_path = pathlib.Path('CLOUD_STATION_SOURCE_SNAPSHOT_CURRENT.json')
           if not manifest_path.is_file():
-              print('::error::H5.12.1 source manifest missing from checkout')
+              print('::error::Current source manifest missing from checkout')
               sys.exit(1)
           hashes = json.loads(manifest_path.read_text())['files']
           issues = []

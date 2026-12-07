@@ -23,3 +23,5 @@
 .staff-desk .desk-print-setup{background:#f3f8f5;border:1px solid #d9e9e1;border-radius:12px;padding:12px;margin-top:5px}.staff-desk .desk-print-setup summary{cursor:pointer;font-weight:700;color:#205548}.staff-desk .desk-print-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px}
 .staff-desk .desk-print-fields label{font-size:12px;color:#48695e}.staff-desk .desk-print-fields select{display:block;width:100%;margin:5px 0}
 @media(max-width:570px){.staff-desk .desk-titlebar{padding:15px}.staff-desk .desk-pill{display:none}.staff-desk .desk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.staff-desk .desk-photo-image{height:145px}.staff-desk .desk-photo-body{padding:9px}.staff-desk .desk-card-actions{padding:0 8px 10px}.staff-desk .desk-print-fields{grid-template-columns:1fr}}
+
+.staff-desk .desk-print-health{border:1px solid #d6e6df;background:#f8fbf9;padding:13px;border-radius:14px;margin:10px 0}.staff-desk .desk-print-health h3{margin:0 0 7px;font-size:15px}.staff-desk .desk-print-health .desk-card-error{max-width:100%;overflow-wrap:anywhere;margin:6px 0}

@@ -1,10 +1,31 @@
-# LensDrop H5.13.1.1 | Verification
+# LensDrop H5.13.2.1 corrected upgrade - verification report
 
-- Original corresponding source archive: `LensDrop_H5_13_1_Full_GitHub_Source.zip`, SHA-256 `4dafdf773220da9f63e345ac5facac6e0513b1fd4ce67b88555976e3a121f0b1`; archive CRC verified. Based on the previously delivered H5.13.1 release; current live user reports H5.13.1 guest upload works. No runtime data read or changed.
-- Cloud Node suite: **186/186 passed** including new event-scoped QR lookup and photographer filtering. Tested before final metadata bump and print-selection lock/REF refinement; final cloud build and instrumented browser QA rerun after those edits.
-- Cloud build: PASS (Node 22.16, SQLite, sharp JPEG, source syntax and QR checks). Windows Print Station: **57/57 passed**; native driver and Windows app not run.
-- Chromium: **10/10** targeted interactions passed using actual production scripts with a synthetic event and real local Node backend over a Python fetch bridge (environment blocks localhost browser navigation). Includes failed guest settings load, retry, generated QR, large display, PNG, ticket selection and revalidation, photographer filter, desk ticket, event switch, uncaught JS errors. Does not establish live Hostinger, real-origin browser CSP, clipboard, printer, physical output, or phone success. Print dialog was intercepted in the harness. Screenshots show synthetic data.
-- Java: full production Java syntax parse passed; **16/16** pure-JVM direct folder rules checks (including Unicode paths, exact folder scope, extension and metadata). Android source manifest integrity checked in package QA. No native Gradle compile/lint, APK signing, Android instrumentation, SAF permission or device validation. Polling, persisted permission, JPEG metadata, baseline transitions, upload, manual assignment and restart need phone tests; not claimed fixed on your specific phone.
-- No new DB schema relative to H5.13.1. Existing migrations and queue/print ledgers kept. No live DB upgrade/rollback test. Manual browser QR reprint is read-only and does not enqueue physical/RAW printing. Older app stress-test gaps remain.
-- Security: existing event-admin key required for ticket lookup, active released existing memberships only, selected event checked again on print. Photographer filter queries server before paging and enforces event scope. Direct read-only grant restricted to exact primary shared folder, explicit operator action and baseline transaction; no automatic migration of folder access.
-- Scope: Guest QR panel, admin/staff action feedback, cloud existing QR ticket, photographer filter, Android source/watcher, diagnostics, preview. Not a redesign of every historical Admin button or new native ticket integration.
+## Exact inputs
+- H5.13.1.1 CI-repaired source SHA256: `2d4d11978edd2809451de3ac7c288247de8632a99063e2ef72d6a29ec7c40331`; archive CRC passed.
+- H5.13.2.1 complete source extracted from original hotfix package; archive CRC passed. Cloud deployment and Windows station source payloads retained byte-identically. No live database, credentials, repository or device accessed.
+
+## Fresh local results
+| Test | Result |
+|---|---|
+| Cloud full Node suite (Node 22.16, local sharp 0.34.1 link) | 188/188 |
+| Windows station Node core | 58/58 |
+| Exact predecessor cloud migration (synthetic fixture, schema13 ->14) | PASS; 9 retained tables and guest JPEG bytes, existing guest upload and personal QR, restart |
+| Browser interactions (instrumented Chromium + real local backend) | 10/10 |
+| Android source snapshot | 128/128 |
+| Android source-integrity regression | 23/23 |
+| Android gallery UI source contracts | 27/27 |
+| Direct folder rules | 16/16 |
+| WatchLedger/QueueDb | 24/24 |
+| Archive / selection / print correlation | 28/28 |
+| Recovery / identity / ledger | 26/26 (including exact predecessor print schema3 -> 4, legacy route guard and fresh route lock) |
+| JPEG/retry | 22/22 |
+| QR-ticket ledger | 28/28 |
+| Source switch | 28/28 |
+| Windows packaging contracts | 8/8 (simulated native tooling) |
+| Current cloud/station source guard | 151 files |
+| Other Android workflow source/policy scripts | All invoked successfully, evidence included |
+
+Initial cloud rerun was 185/188 because three isolated fixture tests deliberately remove NODE_PATH. Retested with local installed dependency link and all 188 passed; dependency is not bundled. Initial schema1 recovery fixture failed because it incorrectly retained the schema4 column; corrected fixture and added exact frozen H5.13.1.1 source migration. Earlier interrupted stress-test run was rerun to completion. The gallery repair is unchanged from the user's successful build. No test gates disabled. Current Windows/Admin Lite manifests replace stale H5.12.1 check; old historical manifests remain. Source package has versionCode26, cloud schema14, photo schema11, print schema4. Native Admin Lite wrapper is 0.1.0-alpha.1, not a newly compiled 0.1.0-alpha.2 APK.
+
+## Safety decisions and limits
+Existing hybrid jobs with unknown previous routes are held for operator review, not automatically replayed. Existing job records and photos preserved in tested migration. Browser QA was instrumented using a real local backend (not true-origin production CSP, clipboard or physical printing). No Android SDK compile/lint, native Windows EXE/DPAPI run, signed APK, live Hostinger upgrade, actual SAF permission grant, camera FTPS connection, or physical print was verified here. User's live data may differ from synthetic fixtures. The build artifacts and live acceptance tests must be completed before field use. Keep stopped-server backups. Use the corrected next-stage bundle rather than old H5.14.1, which lacks the latest fixes.

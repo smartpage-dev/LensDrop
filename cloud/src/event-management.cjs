@@ -33,6 +33,7 @@ function deleteEmpty(s,id,name){
   for(const table of tables)requireValue(s.one(`SELECT COUNT(*) n FROM ${table} WHERE event_id=?`,id).n===0,409,'event_has_records_archive_instead');
   const logo=s.one('SELECT logo_key FROM event_presentation WHERE event_id=?',id);requireValue(!logo?.logo_key,409,'remove_event_logo_first');
   s.tx(()=>{
+    s.run('DELETE FROM admin_lite_grants WHERE event_id=?',id);
     s.run('DELETE FROM event_guest_links WHERE event_id=?',id);
     s.run('DELETE FROM event_audience_controls WHERE event_id=?',id);
     s.run('DELETE FROM event_presentation WHERE event_id=?',id);
