@@ -1,3 +1,15 @@
+# Current: H5.13.2.3 operations workspace
+
+See the H5.13.2.3 operator guide. Earlier instructions are historical. Retain runtime data, pairing and credentials.
+
+---
+
+# H5.13.2.2 Print Station
+
+Built-in PDF output, simulation and generic Windows printer profiles added; R2 pairing retained. See the current operator guide. All older notes below are historical.
+
+---
+
 # H5.2 Windows Print Station
 
 New station version: 0.1.1-alpha.h5.2. Read ../../docs/h5_2/CP9550DW_SETUP.html in the repository, or START_HERE.html in the built portable package. Three CP9550DW profiles replace the old single-profile limitation for new setup; existing configurations are preserved. Capture the exact driver's settings for each mode while paused, sync, then refresh Android permissions. One pair-copy means two strips. The software does not guarantee the cutter or Windows 11 compatibility. Full native rebuild and physical acceptance tests are required.

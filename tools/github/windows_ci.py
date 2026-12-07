@@ -164,6 +164,26 @@ def main() -> None:
     phase('validate bundled Node entrypoint')
     run([str(runtime / 'node.exe'), '--check', str(staging / 'src' / 'main.cjs')],
         'node-entry-check.log')
+    phase('bundled Node to native DPAPI pairing JSON smoke test')
+    # Exercise the station's exact subprocess options with synthetic credentials.
+    run([str(runtime / 'node.exe'), '-e',
+         "const {execFileSync}=require('node:child_process'),c=require('node:crypto');"
+         "const exe=process.argv[1],v=JSON.stringify({id:c.randomUUID(),secret:c.randomBytes(32).toString('hex'),claim_secret:c.randomBytes(32).toString('hex'),credential:c.randomBytes(32).toString('hex'),client_id:c.randomUUID()});"
+         "function transform(mode,input){return execFileSync(exe,[mode],{input,encoding:'utf8',timeout:20000,windowsHide:true,stdio:['pipe','pipe','pipe']}).trim()}"
+         "try{const p=transform('--protect',v);if(!/^[A-Za-z0-9+/]+={0,2}$/.test(p)||transform('--unprotect',p)!==v)throw Error('roundtrip');console.log('PASS: bundled Node native pairing JSON round trip')}catch{console.error('Bundled Node native pairing JSON round trip failed');process.exitCode=1}", str(exe)],
+        'node-dpapi-pairing-smoke.log')
+    phase('bundled Node atomic settings write and replace smoke test')
+    # Exercise the actual saveFile implementation on native Windows, not a POSIX simulation.
+    run([str(runtime / 'node.exe'), '-e',
+         "const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');"
+         "const {saveFile}=require(process.argv[1]),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ld-win-save-')),f=path.join(dir,'settings.json');"
+         "try{const a={protected_pairing:'synthetic',profiles:[]},b={protected_token:'synthetic',profiles:[{id:'fixture'}]};saveFile(f,a);assert.deepEqual(JSON.parse(fs.readFileSync(f)),a);saveFile(f,b);assert.deepEqual(JSON.parse(fs.readFileSync(f)),b);assert.equal(fs.existsSync(f+'.new'),false);console.log('PASS: native Windows atomic settings write and replace')}finally{fs.rmSync(dir,{recursive:true,force:true})}", str(staging / 'src' / 'station.cjs')],
+        'node-settings-write-smoke.log')
+    phase('bundled Node built-in PDF no-overwrite smoke test')
+    run([str(runtime / 'node.exe'), '-e',
+         "const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');"
+         "const P=require(process.argv[1]),b=fs.readFileSync(process.argv[2]),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ld-pdf-')),id=crypto.randomUUID(),p={id:'pdf-'+ 'a'.repeat(24),revision:1,label:'PDF test - 4x6',fit:'contain',width_hundredths:400,height_hundredths:600};"
+         "try{const f=P.writePDF(dir,id,b,p,2);assert.ok(fs.readFileSync(f).subarray(0,8).toString()==='%PDF-1.4');assert.equal(P.writePDF(dir,id,b,p,2),f);assert.throws(()=>P.writePDF(dir,id,b,p,1),/pdf_output_conflict/);console.log('PASS: Windows PDF creation and no-overwrite replay')}finally{fs.rmSync(dir,{recursive:true,force:true})}", str(staging / 'src' / 'pdf-output.cjs'), str(staging / 'src' / 'pdf-test.jpg')], 'node-pdf-smoke.log')
     phase('collect build provenance')
     node_version = subprocess.check_output([str(node), '--version'], text=True).strip()
     dotnet_version = subprocess.check_output(['dotnet', '--version'], text=True).strip()
@@ -182,6 +202,8 @@ def main() -> None:
         'run_id': os.environ.get('GITHUB_RUN_ID'),
         'native_compiled': True,
         'dpapi_roundtrip_passed': True,
+        'node_dpapi_pairing_roundtrip_passed': True,
+        'node_atomic_settings_write_passed': True,
         'hardware_print_tested': False,
         'signed_windows_binary': False,
         'production_approved': False,

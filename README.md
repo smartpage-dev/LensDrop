@@ -1,3 +1,15 @@
+# Current: H5.13.2.3 operations workspace
+
+See `docs/current/H5_13_2_3_Operator_Guide.md`. Earlier instructions are historical. Retain runtime data, pairing and credentials.
+
+---
+
+# LensDrop H5.13.2.2 — current release
+
+See `START_CURRENT_RELEASE.md` and `docs/current/H5_13_2_2_Operator_Guide.md`. All previous notes below are historical.
+
+---
+
 # LensDrop current staged source — H5.12.2 Ops UI + Admin Lite
 
 Current version summary: see `CURRENT_RELEASE.json`. Android photographer app remains code19 / QueueDb10; Cloud remains H5.12.1 / schema11; Windows native print station unchanged.

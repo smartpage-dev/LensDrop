@@ -1,3 +1,15 @@
+# Current: H5.13.2.3 operations workspace
+
+See `H5_13_2_3_Operator_Guide.md`. Earlier instructions are historical. Retain runtime data, pairing and credentials.
+
+---
+
+# H5.13.2.2 Cloud
+
+Schema 14 unchanged; updated Photo Desk configuration refresh. See H5_13_2_2_Operator_Guide.md. Existing storage and credentials must be retained. Earlier notes below are historical.
+
+---
+
 # CURRENT: LensDrop H5.13.2 cloud engineering candidate
 
 Version `0.2.0-alpha.13.2-hostinger.5.13.2`, additive SQLite schema 14, Hostinger deployment not performed. Read `../docs/current/LensDrop_Operator_Manual.md` and `../CURRENT_RELEASE.json` first. Existing H5.12.2/H5.11 instructions below are historical. Never reinitialize existing storage; back up before migration.

@@ -31,7 +31,7 @@ function authenticate(accounts,username,password){const a=accounts.find(x=>x.use
 function privateDir(root,segment){check(/^[a-zA-Z0-9_-]+$/.test(segment),'unsafe_directory');return path.join(root,segment);}
 function stableId(username,fileSha,deviceId='',eventId=''){const b=hash(JSON.stringify([username,deviceId,eventId,fileSha]));return `${b.slice(0,8)}-${b.slice(8,12)}-5${b.slice(13,16)}-a${b.slice(17,20)}-${b.slice(20,32)}`;}
 async function atomicJSON(filename,obj){const temp=filename+'.'+crypto.randomUUID()+'.part';await fsp.writeFile(temp,JSON.stringify(obj,null,2)+'\n',{flag:'wx',mode:0o600});
- const f=await fsp.open(temp,'r');try{await f.sync();}finally{await f.close();}await fsp.rename(temp,filename);}
+ try{const f=await fsp.open(temp,'r+');try{await f.sync();}finally{await f.close();}await fsp.rename(temp,filename);}finally{await fsp.rm(temp,{force:true});}}
 async function stage(root,a,file){
  const base=await fsp.realpath(privateDir(path.join(root,'intake'),a.username));const source=await fsp.realpath(file);
  check(path.dirname(source)===base,'outside_account_root');check(/\.jpe?g$/i.test(path.basename(source)),'jpeg_only');
@@ -47,7 +47,7 @@ async function stage(root,a,file){
  if(fs.existsSync(record))return JSON.parse(await fsp.readFile(record,'utf8'));
  const tmp=spool+'.'+crypto.randomUUID()+'.part';try{await fsp.copyFile(source,tmp,fs.constants.COPYFILE_EXCL);
   const afterCopy=await fsp.stat(source);check(afterCopy.size===size&&afterCopy.mtimeMs===st.mtimeMs,'source_changed');
-  const h=await fsp.open(tmp,'r');try{await h.sync();}finally{await h.close();}
+  const h=await fsp.open(tmp,'r+');try{await h.sync();}finally{await h.close();}
   await fsp.rename(tmp,spool);
  }finally{await fsp.rm(tmp,{force:true});}
  const job={schema:1,id,username:a.username,device_id:a.device_id,event_id:a.event_id,filename:path.basename(source),

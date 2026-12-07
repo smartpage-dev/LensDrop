@@ -1,3 +1,9 @@
+# H5.13.2.2 Gateway
+
+Windows writable-file flush repair; camera/FTPS field testing remains required. Earlier notes below are historical.
+
+---
+
 # LensDrop H5.13 Camera FTPS Gateway — engineering pilot
 
 Use a **dedicated Windows computer** reachable by camera over the isolated event LAN. The Hostinger Node application does not run an FTP server. Cameras use implicit FTPS (camera must support it); this gateway verifies username/password, isolates each photographer's FTP root, retains original inbound JPEG files, and uploads to the associated photographer's event over HTTPS using existing 1 MiB resumable cloud protocol.

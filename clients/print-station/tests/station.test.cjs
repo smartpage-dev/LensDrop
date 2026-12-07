@@ -117,3 +117,39 @@ t('H5.13.2 read-only local print integrity requires loopback authentication and 
  assert.equal(status.body.operator_attention.length,1);assert.equal(status.body.operator_attention[0].state,'outcome_unknown');
  assert.match(status.body.warning,/No automatic/);assert.equal(f.station.ledger.count(),before);
 });
+
+test('H5.13.2.2 PDF profile publishes, creates real PDF via cloud and LAN, and reports only simulated',async()=>{
+ const f=await setup();try{
+ const body={action:'save',kind:'pdf',label:'4x6',width_hundredths:400,height_hundredths:600};
+ assert.equal((await f.ui('/api/profiles/manager',body)).status,409);
+ f.station.config.paused=true;
+ const saved=await f.ui('/api/profiles/manager',body);assert.equal(saved.status,200,JSON.stringify(saved));const p=f.station.config.profiles.find(p=>p.id===saved.body.profile_id);assert.equal(p.label,'PDF test - 4x6');
+ assert.equal((await f.ui('/api/profiles/test',{id:p.id})).body.state,'pdf_generated');
+ const stale=await f.ui('/api/settings',{paused:true,simulation:true,endpoint:'https://192.168.1.25:54173',profiles:f.station.config.profiles.filter(x=>x.id!==p.id)});assert.equal(stale.body.error,'refresh_printer_manager_first');assert.ok(f.station.config.profiles.some(x=>x.id===p.id));
+ const bad=await f.ui('/api/profiles/manager',{...body,kind:'windows',printer:'Microsoft Print to PDF'});assert.equal(bad.body.error,'virtual_queue_use_builtin_pdf');
+ const other=await f.ui('/api/profiles/manager',{...body,kind:'simulation'});assert.equal(other.status,200);
+ const sim=f.station.config.profiles.find(x=>x.id===other.body.profile_id);assert.equal((await f.ui('/api/profiles/test',{id:sim.id})).body.state,'simulated');
+ assert.equal((await f.ui('/api/profiles/manager',{...body,label:'Edited',id:p.id})).status,200);const profile=f.station.config.profiles.find(x=>x.id===p.id);assert.equal(profile.revision,2);
+ assert.equal((await f.ui('/api/profiles/manager',{...body,id:p.id,kind:'simulation'})).status,400);
+ f.station.config.paused=false;await f.station.sync();
+ const info=(await f.cloud.call('/v1/station/config',undefined,f.st.token)).body;assert.ok(info.station.profiles.some(x=>x.id===p.id&&x.revision===2));assert.ok(!JSON.stringify(info.station.profiles).includes('LENSDROP_PDF'));
+ const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b,{profile_id:p.id,profile_revision:2,copies:2});await f.cloud.uploadPrint(j,b,f.dev);await f.station.sync();assert.equal(f.station.ledger.get(j.id).state,'ready');await f.station.spool();const row=f.station.ledger.get(j.id);assert.equal(row.state,'simulated');assert.equal(row.attention,'pdf_generated_no_paper');const out=path.join(f.root,'pdf-output',j.id+'.pdf');const bytes=fs.readFileSync(out);assert.ok(bytes.toString('latin1').includes('/MediaBox [0 0 288 432]'));assert.ok(bytes.toString('latin1').includes('/Count 2'));
+ await f.station.sync();assert.equal((await f.cloud.call('/v1/device/print-jobs/'+j.id,undefined,f.dev.token)).body.state,'simulated');assert.equal((await f.ui('/api/job-action',{id:j.id,action:'confirm'})).status,409);
+ const base='http://127.0.0.1:'+f.station.ui.address().port;assert.equal((await fetch(base+'/api/pdf/'+j.id)).status,401);const r=await fetch(base+'/api/pdf/'+j.id,{headers:{'X-Station-UI':f.station.uiSecret}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
+ // Renew the LAN grant to authorize the newly published profile.
+ const grant=(await f.cloud.call('/v1/device/print-grant',{station_id:f.st.id,auth_hash:P.hash(f.secret)},f.dev.token)).body.grant;
+ const l=f.cloud.job(f.st,f.dev,b,{profile_id:p.id,profile_revision:2});const head={'X-LensDrop-Grant':grant};assert.equal((await f.local('/v1/print/jobs',l,head)).status,201);assert.equal((await f.local('/v1/print/jobs/'+l.id+'/chunks?offset=0',b,{...head,'X-Chunk-SHA256':P.hash(b)})).status,200);assert.equal((await f.local('/v1/print/jobs/'+l.id+'/complete',{},head)).status,200);await f.station.spool();assert.equal(f.station.ledger.get(l.id).attention,'pdf_generated_no_paper');
+ // A lost ledger acknowledgement cannot create another PDF or overwrite an existing one.
+ f.station.ledger.state(l.id,'ready');await f.station.spool();assert.equal(f.station.ledger.get(l.id).state,'simulated');assert.equal(fs.readdirSync(path.join(f.root,'pdf-output')).filter(n=>n===l.id+'.pdf').length,1);
+ }finally{await f.close();}
+});
+
+// H5.13.2.3 metadata-only visibility and guided safe rehearsal.
+t('paused cloud jobs are visible without receipt, download, or spool; quick resume keeps the same PDF job',async f=>{
+ await f.ui('/api/queue-mode',{mode:'pause'});const saved=await f.ui('/api/profiles/manager',{action:'save',kind:'pdf',label:'4x6',width_hundredths:400,height_hundredths:600});assert.equal(saved.status,200);const p=f.station.config.profiles.find(x=>x.id===saved.body.profile_id);await f.station.sync();
+ const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b,{profile_id:p.id,profile_revision:p.revision});await f.cloud.uploadPrint(j,b,f.dev);await f.station.sync();const before=(await f.ui('/api/status')).body;assert.equal(before.paused,true);assert.ok(before.published_profiles.some(x=>x.id===p.id));assert.equal(before.cloud_queue.waiting[0].id,j.id);assert.equal(before.cloud_queue.waiting[0].reason,'queue_paused');assert.equal(f.station.ledger.get(j.id),undefined);assert.equal(fs.existsSync(f.station.ledger.asset(j.id)),false);assert.equal((await f.ui('/api/status',undefined,'bad')).status,401);
+ assert.equal((await f.ui('/api/queue-mode',{mode:'rehearsal'})).status,200);assert.equal(f.station.config.simulation,true);await f.station.sync();await f.station.spool();await f.station.sync();assert.equal(f.station.ledger.get(j.id).attention,'pdf_generated_no_paper');assert.equal(f.station.ledger.count(),1);assert.deepEqual((await f.ui('/api/status')).body.cloud_queue.waiting,[]);
+});
+t('safe resume refuses existing non-test cloud job, and network save preserves all profiles and identity',async f=>{
+ await f.ui('/api/queue-mode',{mode:'pause'});const saved=await f.ui('/api/profiles/manager',{action:'save',kind:'pdf',label:'4x6',width_hundredths:400,height_hundredths:600});assert.equal(saved.status,200);await f.station.sync();const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b);await f.cloud.uploadPrint(j,b,f.dev);await f.station.sync();assert.equal((await f.ui('/api/queue-mode',{mode:'rehearsal'})).body.error,'resolve_non_test_jobs_first');assert.equal(f.station.config.paused,true);const old=JSON.stringify(f.station.config.profiles),id=f.station.config.station_id;assert.equal((await f.ui('/api/network',{endpoint:'https://192.168.10.21:54173'})).status,200);assert.equal(JSON.stringify(f.station.config.profiles),old);assert.equal(f.station.config.station_id,id);assert.equal((await f.ui('/api/network',{endpoint:'https://192.168.evil.invalid:54173'})).status,400);assert.equal(f.station.ledger.count(),0);
+});
