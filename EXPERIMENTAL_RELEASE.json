@@ -1,13 +1,13 @@
 {
-  "release": "H6.1 Alpha 1.1 Camera Probe - USB receiver lint fix",
+  "release": "H6.1 Alpha 1.2 - S9 USB PTP lab",
   "branch": "experimental/h6.1-alpha1",
   "stable_base": "H6 RC2",
+  "predecessor": "H6.1 Alpha 1.1 Windows EOL R2",
   "android_package": "app.lensdrop.cameraprobe",
-  "version_code": 2,
+  "version_code": 3,
+  "version_name": "0.1.0-alpha.1.2-h6.1",
   "native_apk_built": false,
-  "hardware_acceptance": "NOT_RUN",
+  "hardware_acceptance": "Alpha 1.1 S9 discovery and standard session observed; Alpha 1.2 not tested",
   "production_approved": false,
-  "stable_photographer_changed": false,
-  "version_name": "0.1.0-alpha.1.1-h6.1",
-  "build_status": "Alpha 1 assembly completed; lint failed in user GitHub run; Alpha 1.1 assembly/lint NOT RUN"
+  "stable_photographer_changed": false
 }
