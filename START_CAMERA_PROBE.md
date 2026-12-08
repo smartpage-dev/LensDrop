@@ -1,0 +1,2 @@
+# H6.1 Alpha 1 — separate experimental branch
+Start from stable/h6-rc2 and create `experimental/h6.1-alpha1`. Apply the Alpha 1 small patch with preview/apply, or import the full experimental source. Do not merge this candidate back to the stable branch. Read `clients/camera-probe/README.md` and `Visual_Quick_Guide.html`. Trigger only the Camera Probe workflow; install only its distinct package. No APK has been compiled here. The Photographer app and all current intake methods remain unchanged. No cloud or Windows deployment changes are needed for this experimental overlay.

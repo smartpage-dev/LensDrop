@@ -1,0 +1,16 @@
+{
+  ".github/workflows/camera-probe-android.yml": "feaf611cbb92b54383413be01fbbb2e756b71f55b89f0e3b4f5c4d0f1b3cc173",
+  "EXPERIMENTAL_RELEASE.json": "7f4657281d82a84d50f590772fbad5ee303ece1182a1509ef914ca43625e8846",
+  "START_CAMERA_PROBE.md": "67e237da946d12dcd6925be80a812ec89e3102f65491a4e4150803193fc45dec",
+  "clients/camera-probe/README.md": "cb824ba7308719ccbfd396c3bcb14bc96974978a2deaf0dad26f884943aa08a0",
+  "clients/camera-probe/Verification.md": "3d6a16257c7003be0d5eda585fc9458c8cbd068b7da6d6704e43d239460d43c4",
+  "clients/camera-probe/Visual_Quick_Guide.html": "483c56ba2d5a066407e5d92be543a57ec3ca452ebc247d77be57874f7b723dbd",
+  "clients/camera-probe/app/build.gradle": "3ec19d500e7c86ef6b396931f83f8f6e72bf872d3494975f9f7c32bc8811dc23",
+  "clients/camera-probe/app/src/main/AndroidManifest.xml": "33d24dec95990e2a1c8a198b9ed4e839917888180f8535502c5df91b4ec96d99",
+  "clients/camera-probe/app/src/main/java/app/lensdrop/cameraprobe/CopyVerifier.java": "44a5e135890b70bb8c55b445e4863122ea8a8b7eb5f347b1afeb77a4d040c672",
+  "clients/camera-probe/app/src/main/java/app/lensdrop/cameraprobe/MainActivity.java": "dc7416b59eb25ed220826d6afe88ddc04335ced201f4b845e6a51c1190fa4b30",
+  "clients/camera-probe/build.gradle": "7c2248fd2eddd20ccc0da72abb80cfb4beab12b2ec71cc022b36746df856290a",
+  "clients/camera-probe/settings.gradle": "b4dd62136341d285ec792b053d437d43df2c27613b82832644e36add1f3dbd9a",
+  "clients/camera-probe/tests/CopyVerifierTest.java": "aa04c1ab67b8b465384a6741aeab92f4e5061bd7abbbdf881e6845bedda7085e",
+  "clients/camera-probe/verify_source.py": "64442ebcf23579947637110b3353990a25f886c2755ecca62857671873870959"
+}

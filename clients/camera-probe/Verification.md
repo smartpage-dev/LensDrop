@@ -1,0 +1,3 @@
+# H6.1 Alpha 1 verification
+
+Pure Java CopyVerifier test passed using JDK 21 with `--release 17`: synthetic JPEG boundary/size/hash, bounded copy, repeat byte identity, invalid JPEG rejection. Source manifest checked. The test is not a decoder, actual Android USB test, or full MainActivity compilation. No Android SDK or Gradle was available; APK build/lint, permission behavior, Android PTP API, SAF provider behavior, reconnect, physical shutter event, power and thermal measurements remain unverified. All six target models are NOT RUN. No cloud, print or Photographer changes. Official manual documents PC(Storage) and computer PC(Tether), not guaranteed Android PTP support. Probe is a manual feasibility tool only. No native binary is supplied.
