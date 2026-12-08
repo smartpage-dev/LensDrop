@@ -1,0 +1,58 @@
+name: LensDrop Camera Probe - H6.1 Alpha 1
+on:
+  workflow_dispatch:
+    inputs:
+      accept_android_sdk_licenses:
+        type: boolean
+        required: true
+        default: false
+        description: 'Accept Android SDK licenses for isolated experimental APK build'
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ inputs.accept_android_sdk_licenses && startsWith(github.ref_name, 'experimental/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify experimental source and retained stable base
+        run: |
+          python tools/github/verify_h57_cloud_station_snapshot.py
+          python tools/github/verify_android_snapshot.py
+          python clients/camera-probe/verify_source.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Local copy integrity tests
+        working-directory: clients/camera-probe
+        run: |
+          mkdir -p /tmp/probe-tests
+          javac --release 17 -d /tmp/probe-tests app/src/main/java/app/lensdrop/cameraprobe/CopyVerifier.java tests/CopyVerifierTest.java
+          java -cp /tmp/probe-tests app.lensdrop.cameraprobe.CopyVerifierTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and lint separate debug APK
+        working-directory: clients/camera-probe
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: APK hash and source commit
+        run: |
+          sha256sum clients/camera-probe/app/build/outputs/apk/debug/*.apk > CAMERA_PROBE_APK_SHA256.txt
+          git rev-parse HEAD > CAMERA_PROBE_COMMIT.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LensDrop-H6.1-Alpha1-CameraProbe-DEBUG
+          path: |
+            clients/camera-probe/app/build/outputs/apk/debug/*.apk
+            clients/camera-probe/app/build/reports/lint-results-debug.html
+            CAMERA_PROBE_APK_SHA256.txt
+            CAMERA_PROBE_COMMIT.txt
+          if-no-files-found: error
