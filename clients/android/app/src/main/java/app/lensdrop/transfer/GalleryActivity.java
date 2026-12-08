@@ -113,7 +113,7 @@ public final class GalleryActivity extends Activity {
             Bitmap bitmap=null;
             try{
                 String uri=p.optString("uri");
-                if(uri.startsWith("content://"))bitmap=getContentResolver().loadThumbnail(Uri.parse(uri),new Size(px,px),null);
+                if(uri.startsWith("content://"))bitmap=DirectFolder.thumbnail(this,Uri.parse(uri),px);
             }catch(Exception ignored){}
             if(bitmap==null){try{
                 String path=p.optString("spool");if(!path.isEmpty()){

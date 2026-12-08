@@ -1,21 +1,4 @@
 {
-<<<<<<< Updated upstream
-  "release": "H5.11 Dual Single/Group QR + Staff Desk",
-  "version": "0.2.0-alpha.11-hostinger.5.11",
-  "cloud_schema": 10,
-  "android_required_for_dual_qr": "0.2.0-alpha.6-h5.11 / code17",
-  "windows_staff_desk": "0.1.4-alpha.h5.11",
-  "deployment": "engineering candidate; not deployed",
-  "migration": "backup schema9 DB/WAL/assets first; initialize_storage=0",
-  "android_apk_included": false,
-  "windows_executable_included": false,
-  "github_workflow_executed": false,
-  "live_hostinger_deployed_by_assistant": false,
-  "hardware_print_tested": false,
-  "production_approved": false,
-  "cloud_regression_passed": 175,
-  "station_regression_passed": 57
-=======
   "release": "H6 Engineering RC1",
   "basis": "H5.15 Event Scale and Recovery",
   "cloud_version": "0.3.0-rc.1-hostinger.h6",
@@ -38,5 +21,4 @@
   "field_acceptance_status": "NOT_RUN / not production approved",
   "release_candidate": "H6 RC1",
   "field_acceptance_checklist": "docs/current/H6_FIELD_ACCEPTANCE.md"
->>>>>>> Stashed changes
 }

@@ -1,0 +1,29 @@
+{
+  "project": "LensDrop",
+  "release": "H5.12.3.1-first-folder-routing-review",
+  "source_integrated": false,
+  "android_apk_built": false,
+  "hostinger_deployed": false,
+  "git_source_pinned": false,
+  "real_device_tested": false,
+  "python_tests_passed": 19,
+  "java_pure_policy_tests_passed": 8,
+  "source_changes_when_applied": [
+    "clients/android/app/src/main/java/app/lensdrop/transfer/MainActivity.java",
+    "ANDROID_SOURCE_SNAPSHOT_H5_12_3.json"
+  ],
+  "required_source": "Full H5.12.3 versionCode20 GitHub checkout",
+  "packaged_files": [
+    "APPLY_FIX_WINDOWS.cmd",
+    "PREVIEW_FIX_WINDOWS.cmd",
+    "RUN_TESTS.cmd",
+    "RUN_TESTS.sh",
+    "START_HERE.md",
+    "reports/LOCAL_TEST_RUN.txt",
+    "reports/TEST_AND_LIMITATIONS.md",
+    "tools/h51231/FirstFolderRouteContractTest.java",
+    "tools/h51231/__pycache__/fix_first_folder.cpython-313.pyc",
+    "tools/h51231/fix_first_folder.py",
+    "tools/h51231/test_first_folder.py"
+  ]
+}

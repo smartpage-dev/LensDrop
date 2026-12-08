@@ -10,7 +10,7 @@ import java.util.UUID;
 
 final class QueueDb extends SQLiteOpenHelper {
     private final Context context;
-    QueueDb(Context context) { super(context,"lensdrop-queue.sqlite",null,10);this.context=context.getApplicationContext();setWriteAheadLoggingEnabled(true); }
+    QueueDb(Context context) { super(context,"lensdrop-queue.sqlite",null,11);this.context=context.getApplicationContext();setWriteAheadLoggingEnabled(true); }
     boolean instant(){return new Config(context).instantQr();}
     @Override public void onConfigure(SQLiteDatabase db) { db.execSQL("PRAGMA synchronous=FULL"); }
     @Override public void onCreate(SQLiteDatabase db) {
@@ -26,9 +26,10 @@ final class QueueDb extends SQLiteOpenHelper {
         createH59(db);
         createH511(db);
         createH512(db);
+        createH513(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
-        if(oldVersion<1||newVersion!=10)throw new IllegalStateException("Unsupported queue version. Preserve app data.");
+        if(oldVersion<1||newVersion!=11)throw new IllegalStateException("Unsupported queue version. Preserve app data.");
         if(oldVersion<2){
             db.execSQL("ALTER TABLE jobs ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE jobs ADD COLUMN last_progress INTEGER NOT NULL DEFAULT 0");
@@ -42,6 +43,13 @@ final class QueueDb extends SQLiteOpenHelper {
         if(oldVersion<8)createH59(db);
         if(oldVersion<9)createH511(db);
         if(oldVersion<10)createH512(db);
+        if(oldVersion<11)createH513(db);
+    }
+    /** Additive watch-folder rotation history; never re-key existing photo or print jobs. */
+    private static void createH513(SQLiteDatabase db){
+        db.execSQL("CREATE TABLE IF NOT EXISTS source_history(folder TEXT PRIMARY KEY, scope TEXT NOT NULL, changed INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("INSERT OR IGNORE INTO source_history(folder,scope,changed) SELECT folder,scope,0 FROM sources");
+        db.execSQL("CREATE TABLE IF NOT EXISTS source_switch_pending(scope TEXT PRIMARY KEY, old_folder TEXT NOT NULL, new_folder TEXT NOT NULL, created INTEGER NOT NULL)");
     }
     private static void createH512(SQLiteDatabase db){
         db.execSQL("ALTER TABLE jobs ADD COLUMN early_token TEXT");
@@ -173,14 +181,61 @@ final class QueueDb extends SQLiteOpenHelper {
     void claimSource(String scope,String folder){
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{
-            try(Cursor c=db.rawQuery("SELECT scope FROM sources WHERE folder=?",new String[]{folder})){
+            try(Cursor c=db.rawQuery("SELECT scope FROM source_history WHERE folder=?",new String[]{folder})){
                 if(c.moveToFirst()&&!c.getString(0).equals(scope))throw new IllegalStateException("This folder belongs to another event/device. Select a different shared folder; old files must not be reassigned.");
             }
             try(Cursor c=db.rawQuery("SELECT folder FROM sources WHERE scope=?",new String[]{scope})){
                 if(c.moveToFirst()&&!c.getString(0).equals(folder))throw new IllegalStateException("This session is bound to another folder. Preserve it and create a separate event source.");
             }
-            ContentValues v=new ContentValues();v.put("scope",scope);v.put("folder",folder);db.insertWithOnConflict("sources",null,v,SQLiteDatabase.CONFLICT_IGNORE);db.setTransactionSuccessful();
+            ContentValues v=new ContentValues();v.put("scope",scope);v.put("folder",folder);db.insertWithOnConflict("sources",null,v,SQLiteDatabase.CONFLICT_IGNORE);
+            db.execSQL("INSERT OR IGNORE INTO source_history(folder,scope,changed) VALUES(?,?,?)",new Object[]{folder,scope,System.currentTimeMillis()});
+            db.setTransactionSuccessful();
         }finally{db.endTransaction();}
+    }
+    /** Background work must already be stopped and the shared TransferLane held by the caller.
+     * Old jobs, QR identities, histories, observations, and MediaStore originals are unchanged.
+     * A durable transition record lets the UI finish a crash-interrupted preference write.
+     */
+    void rotateSource(String scope,String oldFolder,String nextFolder,boolean archiveAll){
+        if(scope==null||scope.isEmpty()||oldFolder==null||oldFolder.isEmpty()||nextFolder==null||nextFolder.isEmpty()||oldFolder.equals(nextFolder))throw new IllegalArgumentException("Valid distinct source folders required");
+        SQLiteDatabase d=getWritableDatabase();d.beginTransaction();
+        try{
+            try(Cursor c=d.rawQuery("SELECT new_folder FROM source_switch_pending WHERE scope=?",new String[]{scope})){
+                if(c.moveToFirst())throw new IllegalStateException("Finish the previous folder transition before starting another");
+            }
+            try(Cursor c=d.rawQuery("SELECT folder FROM sources WHERE scope=?",new String[]{scope})){
+                if(!c.moveToFirst()||!oldFolder.equals(c.getString(0)))throw new IllegalStateException("Original watch-source binding changed; reopen and reconcile before switching");
+            }
+            try(Cursor c=d.rawQuery("SELECT scope FROM source_history WHERE folder=?",new String[]{nextFolder})){
+                if(c.moveToFirst()&&!scope.equals(c.getString(0)))throw new IllegalStateException("Chosen folder was used by another event/device. Select a different folder.");
+            }
+            try(Cursor c=d.rawQuery("SELECT count(*) FROM watch_items WHERE scope=? AND disposition='pending'",new String[]{scope})){
+                if(c.moveToFirst()&&c.getLong(0)>0)throw new IllegalStateException("Old folder has unfinished image discoveries. Keep the old folder until they settle; nothing changed.");
+            }
+            try(Cursor c=d.rawQuery("SELECT folder FROM watch_sessions WHERE scope=?",new String[]{scope})){
+                if(!c.moveToFirst()||!oldFolder.equals(c.getString(0)))throw new IllegalStateException("Watch session differs from the saved source; no data changed");
+            }
+            d.execSQL("INSERT INTO source_switch_pending(scope,old_folder,new_folder,created) VALUES(?,?,?,?)",new Object[]{scope,oldFolder,nextFolder,System.currentTimeMillis()});
+            d.execSQL("UPDATE sources SET folder=? WHERE scope=?",new Object[]{nextFolder,scope});
+            d.execSQL("INSERT OR IGNORE INTO source_history(folder,scope,changed) VALUES(?,?,?)",new Object[]{nextFolder,scope,System.currentTimeMillis()});
+            // Historical candidates and queued jobs must not be promoted by an archive-policy change.
+            d.execSQL("UPDATE watch_sessions SET folder=?,provider_version='',baseline_ready=0,baseline_count=0,last_scan=0,archive_all=?,auto_assign=0,active_group=NULL,previous_group=NULL,undo_until=0 WHERE scope=?",new Object[]{nextFolder,archiveAll?1:0,scope});
+            d.setTransactionSuccessful();
+        }finally{d.endTransaction();}
+    }
+    String[] pendingSourceSwitch(String scope){
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT old_folder,new_folder FROM source_switch_pending WHERE scope=?",new String[]{scope})){
+            return c.moveToFirst()?new String[]{c.getString(0),c.getString(1)}:null;
+        }
+    }
+    void finishSourceSwitch(String scope,String savedFolder){
+        SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{
+            try(Cursor c=d.rawQuery("SELECT new_folder FROM source_switch_pending WHERE scope=?",new String[]{scope})){
+                if(!c.moveToFirst())return;
+                if(!savedFolder.equals(c.getString(0)))throw new IllegalStateException("Saved photo source not yet reconciled");
+            }
+            d.execSQL("DELETE FROM source_switch_pending WHERE scope=?",new Object[]{scope});d.setTransactionSuccessful();
+        }finally{d.endTransaction();}
     }
     String addTest(String scope,String uri,String name,long size,long modified){
         SQLiteDatabase db=getWritableDatabase();
@@ -196,7 +251,7 @@ final class QueueDb extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT state FROM jobs WHERE scope=? AND id=?",new String[]{scope,id})){return c.moveToFirst()?c.getString(0):"missing";}
     }
     JSONObject snapshot(String scope)throws Exception{
-        JSONObject result=new JSONObject();result.put("version","0.2.0-alpha.8-h5.12.2");result.put("generated_at",System.currentTimeMillis());result.put("scope","files-observed-by-this-client-only");result.put("camera_card_complete",false);result.put("source_originals_may_be_deleted",false);
+        JSONObject result=new JSONObject();result.put("version","0.2.0-alpha.9-h5.12.3");result.put("generated_at",System.currentTimeMillis());result.put("scope","files-observed-by-this-client-only");result.put("camera_card_complete",false);result.put("source_originals_may_be_deleted",false);
         for(int flag=0;flag<=1;flag++){
             JSONObject group=new JSONObject();long received=0,uploaded=0,queued=0,blocked=0,candidates=0,skipped=0,retired=0;
             try(Cursor c=getReadableDatabase().rawQuery("SELECT state,count(*) FROM jobs WHERE scope=? AND is_test=? GROUP BY state",new String[]{scope,Integer.toString(flag)})){

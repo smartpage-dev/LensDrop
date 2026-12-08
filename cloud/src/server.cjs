@@ -18,15 +18,12 @@ const photoControls = require('./photo-controls.cjs');
 const onboarding = require('./onboarding-print.cjs');
 const workflow = require('./event-workflow.cjs');
 const eventManagement = require('./event-management.cjs');
-<<<<<<< Updated upstream
-=======
 const cameraInbox = require('./camera-inbox.cjs');
 const guestUpload = require('./guest-upload.cjs');
 const audiences = require('./event-audiences.cjs');
 const adminLiteScoped = require('./admin-lite-scoped.cjs');
 const capacity = require('./capacity.cjs');
 const monitor = require('./ops-monitor.cjs');
->>>>>>> Stashed changes
 sharp.cache({ memory: 16, files: 0, items: 16 });
 sharp.concurrency(1);
 const CHUNK = 1024 * 1024;
@@ -97,8 +94,19 @@ function createApp(options = {}) {
   function token(req) { return /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1] || ''; }
   function admin(req) { requireValue(safeEqual(token(req), adminKey), 401, 'admin_auth_required'); }
   function device(req) {
-    const dev = store.one('SELECT * FROM devices WHERE token_hash=? AND revoked=0 AND is_service=0', digest(token(req)));
-    requireValue(dev, 401, 'device_token_invalid_or_revoked');
+    const tokenHash=digest(token(req));
+    let dev = store.one('SELECT * FROM devices WHERE token_hash=? AND revoked=0 AND is_service=0',tokenHash);
+    if(!dev){
+      const grant=cameraInbox.gatewayAuth(store,tokenHash);
+      requireValue(grant,401,'device_token_invalid_or_revoked');
+      // A delegated gateway token cannot make QR/delivery/printing changes.
+      const cameraUploadRoute=/^\/v1\/uploads(?:\/[0-9a-f-]+(?:\/(?:chunks|complete))?)?$/;
+      requireValue(cameraUploadRoute.test(new URL(req.url,'http://localhost').pathname),403,'camera_token_upload_only');
+      dev=store.one('SELECT * FROM devices WHERE id=? AND event_id=? AND revoked=0 AND is_service=0',grant.device_id,grant.event_id);
+      requireValue(dev,401,'photographer_revoked');
+      store.run('UPDATE camera_gateway_tokens SET last_seen=? WHERE id=?',now(),grant.id);
+      req.isCameraGateway=true;
+    }
     store.run('UPDATE devices SET last_seen=? WHERE id=?', now(), dev.id);
     return dev;
   }
@@ -144,27 +152,20 @@ function createApp(options = {}) {
           incomplete_uploads: store.one("SELECT COUNT(*) AS n FROM uploads WHERE state='receiving'").n },
         note: 'A successful health check or write probe does not establish persistence across host redeployments or backup durability.' });
     }
-<<<<<<< Updated upstream
-    if (method === 'GET' && ['/', '/admin', '/app.js', '/style.css', '/presentation-admin.js', '/qr.js', '/slideshow.js', '/slideshow.css', '/slideshow-model.js', '/personal.js', '/personal-admin.js', '/onboarding-admin.js', '/pair.js', '/staff-desk.js', '/staff-desk.css', '/operations-shell.js', '/photo-controls-admin.js'].includes(p)) {
-      const name = p === '/' || p === '/admin' ? 'index.html' : p.slice(1);
-=======
     // Admin R1 uses fresh filenames as well as no-store headers; never expose other files.
     const adminR1Assets = ["/ld-h51323r1-admin-lite-admin.js", "/ld-h51323r1-app.js", "/ld-h51323r1-camera-admin.js", "/ld-h51323r1-guest-admin.js", "/ld-h51323r1-hotfix.css", "/ld-h51323r1-onboarding-admin.js", "/ld-h51323r1-operations-shell.js", "/ld-h51323r1-personal-admin.js", "/ld-h51323r1-photo-controls-admin.js", "/ld-h51323r1-photo-thumbs.js", "/ld-h51323r1-photo-ticket-admin.js", "/ld-h51323r1-presentation-admin.js", "/ld-h51323r1-qr.js", "/ld-h51323r1-staff-desk.css", "/ld-h51323r1-staff-desk.js", "/ld-h51323r1-style.css", "/ld-h5133-admin-lite-admin.js", "/ld-h5133-app.js", "/ld-h5133-camera-admin.js", "/ld-h5133-guest-admin.js", "/ld-h5133-hotfix.css", "/ld-h5133-onboarding-admin.js", "/ld-h5133-operations-shell.js", "/ld-h5133-personal-admin.js", "/ld-h5133-photo-controls-admin.js", "/ld-h5133-photo-thumbs.js", "/ld-h5133-photo-ticket-admin.js", "/ld-h5133-presentation-admin.js", "/ld-h5133-qr.js", "/ld-h5133-staff-desk.css", "/ld-h5133-staff-desk.js", "/ld-h5133-style.css", "/ld-h5134-admin-lite-admin.js", "/ld-h5134-app.js", "/ld-h5134-camera-admin.js", "/ld-h5134-guest-admin.js", "/ld-h5134-hotfix.css", "/ld-h5134-onboarding-admin.js", "/ld-h5134-operations-shell.js", "/ld-h5134-personal-admin.js", "/ld-h5134-photo-controls-admin.js", "/ld-h5134-photo-thumbs.js", "/ld-h5134-photo-ticket-admin.js", "/ld-h5134-presentation-admin.js", "/ld-h5134-qr.js", "/ld-h5134-staff-desk.css", "/ld-h5134-staff-desk.js", "/ld-h5134-style.css", "/ld-h5135-admin-lite-admin.js", "/ld-h5135-app.js", "/ld-h5135-camera-admin.js", "/ld-h5135-guest-admin.js", "/ld-h5135-hotfix.css", "/ld-h5135-onboarding-admin.js", "/ld-h5135-operations-shell.js", "/ld-h5135-personal-admin.js", "/ld-h5135-photo-controls-admin.js", "/ld-h5135-photo-thumbs.js", "/ld-h5135-photo-ticket-admin.js", "/ld-h5135-presentation-admin.js", "/ld-h5135-qr.js", "/ld-h5135-staff-desk.css", "/ld-h5135-staff-desk.js", "/ld-h5135-style.css", "/ld-h514-admin-lite-admin.js", "/ld-h514-app.js", "/ld-h514-camera-admin.js", "/ld-h514-guest-admin.js", "/ld-h514-hotfix.css", "/ld-h514-onboarding-admin.js", "/ld-h514-operations-shell.js", "/ld-h514-ops-monitor.css", "/ld-h514-ops-monitor.js", "/ld-h514-personal-admin.js", "/ld-h514-photo-controls-admin.js", "/ld-h514-photo-thumbs.js", "/ld-h514-photo-ticket-admin.js", "/ld-h514-presentation-admin.js", "/ld-h514-qr.js", "/ld-h514-staff-desk.css", "/ld-h514-staff-desk.js", "/ld-h514-style.css", "/ld-h515-admin-lite-admin.js", "/ld-h515-app.js", "/ld-h515-camera-admin.js", "/ld-h515-guest-admin.js", "/ld-h515-hotfix.css", "/ld-h515-onboarding-admin.js", "/ld-h515-operations-shell.js", "/ld-h515-ops-monitor.css", "/ld-h515-ops-monitor.js", "/ld-h515-personal-admin.js", "/ld-h515-photo-controls-admin.js", "/ld-h515-photo-thumbs.js", "/ld-h515-photo-ticket-admin.js", "/ld-h515-presentation-admin.js", "/ld-h515-qr.js", "/ld-h515-staff-desk.css", "/ld-h515-staff-desk.js", "/ld-h515-style.css", "/ld-h6rc1-admin-lite-admin.js", "/ld-h6rc1-app.js", "/ld-h6rc1-camera-admin.js", "/ld-h6rc1-guest-admin.js", "/ld-h6rc1-hotfix.css", "/ld-h6rc1-onboarding-admin.js", "/ld-h6rc1-operations-shell.js", "/ld-h6rc1-ops-monitor.css", "/ld-h6rc1-ops-monitor.js", "/ld-h6rc1-personal-admin.js", "/ld-h6rc1-photo-controls-admin.js", "/ld-h6rc1-photo-thumbs.js", "/ld-h6rc1-photo-ticket-admin.js", "/ld-h6rc1-presentation-admin.js", "/ld-h6rc1-qr.js", "/ld-h6rc1-staff-desk.css", "/ld-h6rc1-staff-desk.js", "/ld-h6rc1-style.css"];
     if (method === 'GET' && ["/admin-h51323-r1", "/admin-h51323-r1.html", "/admin-h5133", "/admin-h5133.html", "/admin-h5134", "/admin-h5134.html", "/admin-h5135", "/admin-h5135.html", "/admin-h514", "/admin-h514.html", "/admin-h515", "/admin-h515.html", "/admin-h6rc1", "/admin-h6rc1.html"].includes(p)) return serveFile(res,path.join(publicDir,'index.html'),'text/html');
     if (method === 'GET' && (adminR1Assets.includes(p))) return serveFile(res,path.join(publicDir,p.slice(1)),p.endsWith('.js')?'text/javascript':'text/css');
     if (method === 'GET' && ['/', '/admin', '/app.js', '/style.css', '/presentation-admin.js', '/qr.js', '/slideshow.js', '/slideshow.css', '/slideshow-model.js', '/personal.js', '/personal-admin.js', '/onboarding-admin.js', '/pair.js', '/staff-desk.js', '/staff-desk.css', '/operations-shell.js', '/photo-controls-admin.js', '/camera-admin.js', '/guest-upload.js', '/guest-upload.css', '/guest-admin.js', '/photo-ticket-admin.js', '/hotfix.css', '/admin-lite-admin.js', '/admin-lite', '/admin-lite.html', '/admin-lite.css', '/admin-lite.js'].includes(p)) {
       const name = p === '/' || p === '/admin' ? 'index.html' : p === '/admin-lite' ? 'admin-lite.html' : p.slice(1);
->>>>>>> Stashed changes
       return serveFile(res, path.join(publicDir, name), name.endsWith('.js') ? 'text/javascript' : name.endsWith('.css') ? 'text/css' : 'text/html');
     }
     if (method === 'GET' && p === '/pair') return serveFile(res,path.join(publicDir,'pair.html'),'text/html');
+    if (await adminLiteScoped.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,locked})) return;
     if (await workflow.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,locked})) return;
     if (await onboarding.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,locked})) return;
     if (method === 'GET' && /^\/p\/[a-f0-9]{32}$/.test(p)) return serveFile(res, path.join(publicDir, 'personal.html'), 'text/html');
     if (method === 'GET' && /^\/s\/[a-f0-9]{32}$/.test(p)) return serveFile(res, path.join(publicDir, 'slideshow.html'), 'text/html');
-<<<<<<< Updated upstream
-    if (method === 'GET' && /^\/g\/[a-f0-9]{32}$/.test(p)) return serveFile(res, path.join(publicDir, 'gallery.html'), 'text/html');
-=======
     if (method === 'GET' && /^\/g\/[a-f0-9]{32}$/.test(p)) {
       const e=store.one('SELECT id FROM events WHERE slug=?',p.split('/')[2]);requireValue(e,404,'gallery_not_found');audiences.requireAlbum(store,e.id);
       return serveFile(res, path.join(publicDir, 'gallery.html'), 'text/html');
@@ -190,14 +191,27 @@ function createApp(options = {}) {
     guests=/^\/v1\/events\/([0-9a-f-]+)\/audiences$/.exec(p);
     if(guests&&method==='GET'){admin(req);return json(res,200,audiences.describe(store,guests[1]));}
     if(guests&&method==='POST'){admin(req);return json(res,200,audiences.set(store,guests[1],await readJSON(req)));}
->>>>>>> Stashed changes
     if (method === 'GET' && p === '/gallery.js') return serveFile(res, path.join(publicDir, 'gallery.js'), 'text/javascript');
     if (method === 'GET' && p === '/v1/device') {
       const dev = device(req), event = store.one('SELECT id,name,policy FROM events WHERE id=?', dev.event_id);
-      return json(res, 200, { device_id: dev.id, label: dev.label, event, capabilities: {isolated_preflight:true,operations_summary:true,personal_delivery_v1:true,qr_pairing_v1:true,dual_print_v1:true,archive_delivery_v1:true,staff_print_desk_v1:true,dual_collections_v1:true,early_guest_qr_v1:true}, chunk_size: CHUNK, max_file_size: MAX_FILE });
+      return json(res, 200, { device_id: dev.id, label: dev.label, event, capabilities: {isolated_preflight:true,operations_summary:true,personal_delivery_v1:true,qr_pairing_v1:true,dual_print_v1:true,archive_delivery_v1:true,staff_print_desk_v1:true,dual_collections_v1:true,early_guest_qr_v1:true,camera_inbox_v1:true}, chunk_size: CHUNK, max_file_size: MAX_FILE });
     }
     if (await deliveries.route({method,p,url,req,res,store,device,admin,readJSON,json,serveFile,presentation})) return;
     if (await earlyDelivery.route({method,p,url,req,res,store,device,admin,readJSON,json})) return;
+    let gt=/^\/v1\/devices\/([0-9a-f-]+)\/camera-gateway-tokens$/.exec(p);
+    if(gt&&method==='GET'){admin(req);return json(res,200,{tokens:cameraInbox.tokens(store,gt[1])});}
+    if(gt&&method==='POST'){admin(req);return json(res,201,cameraInbox.createToken(store,gt[1],await readJSON(req)));}
+    gt=/^\/v1\/camera-gateway-tokens\/([0-9a-f-]+)\/revoke$/.exec(p);
+    if(gt&&method==='POST'){admin(req);await readJSON(req);return json(res,200,cameraInbox.revoke(store,gt[1]));}
+    if(method==='GET'&&p==='/v1/device/camera-inbox'){
+      const dev=device(req);return json(res,200,cameraInbox.list(store,dev.event_id,dev.id));
+    }
+    let ci=/^\/v1\/events\/([0-9a-f-]+)\/camera-inbox$/.exec(p);
+    if(ci&&method==='GET'){admin(req);eventManagement.event(store,ci[1]);return json(res,200,cameraInbox.list(store,ci[1],null));}
+    ci=/^\/v1\/device\/camera-inbox\/([0-9a-f-]+)\/ack$/.exec(p);
+    if(ci&&method==='POST'){const dev=device(req);await readJSON(req);return json(res,200,cameraInbox.acknowledge(store,ci[1],dev));}
+    ci=/^\/v1\/events\/([0-9a-f-]+)\/camera-inbox\/([0-9a-f-]+)\/ack$/.exec(p);
+    if(ci&&method==='POST'){admin(req);await readJSON(req);return json(res,200,cameraInbox.acknowledge(store,ci[2],{admin:true,event_id:ci[1]}));}
     if (method === 'GET' && p === '/v1/device/gallery') {
       const dev=device(req),event=eventManagement.event(store,dev.event_id);
       return json(res,200,{event_id:event.id,event_name:event.name,gallery_path:'/g/'+event.slug,public_gallery:eventManagement.counts(store,event.id).public_gallery});
@@ -362,7 +376,7 @@ function createApp(options = {}) {
     if(pm&&method==='GET'){
       let config;
       if(pm[1]==='s')config=presentation.byToken(store,pm[2]);
-      else{const event=store.one('SELECT id FROM events WHERE slug=?',pm[2]);requireValue(event,404,'gallery_not_found');config=presentation.ensure(store,event.id);}
+      else{const event=store.one('SELECT id FROM events WHERE slug=?',pm[2]);requireValue(event,404,'gallery_not_found');audiences.requireAlbum(store,event.id);config=presentation.ensure(store,event.id);}
       requireValue(config.logo_key,404,'logo_not_found');return serveFile(res,store.file('branding',config.logo_key),'image/png');
     }
     pm = /^\/v1\/s\/([a-f0-9]{32})\/photos\/([0-9a-f-]+)\/delivery$/.exec(p);
@@ -413,17 +427,14 @@ function createApp(options = {}) {
       requireValue(b.archive_private===undefined||typeof b.archive_private==='boolean',400,'invalid_archive_flag');
       const archivePrivate=b.archive_private===true?1:0;
       requireValue(!archivePrivate||!isTest&&!b.delivery_id,400,'private_archive_must_bind_after_upload');
+      const ingestSource=cameraInbox.source(b);
+      if(req.isCameraGateway)requireValue(ingestSource==='camera_gateway',403,'camera_token_requires_camera_source');
       const filename = text(b.filename, 240);
       requireValue(/\.jpe?g$/i.test(filename) && !/[\\/]/.test(filename), 415, 'jpeg_only_in_alpha');
       const old = store.one('SELECT * FROM uploads WHERE event_id=? AND device_id=? AND client_id=?', dev.event_id, dev.id, b.client_id);
       if (old) {
-<<<<<<< Updated upstream
-        requireValue(old.size === b.size && old.sha256 === b.sha256 && old.filename === filename && old.is_test === isTest && old.archive_private === archivePrivate && (old.delivery_id || null) === (b.delivery_id || null), 409, 'client_id_reused_for_different_content');
-        return json(res, 200, response(old));
-=======
         requireValue(old.size === b.size && old.sha256 === b.sha256 && old.filename === filename && old.is_test === isTest && old.archive_private === archivePrivate && old.ingest_source === ingestSource && (old.delivery_id || null) === (b.delivery_id || null), 409, 'client_id_reused_for_different_content');
         return json(res, 200, response(capacity.renew(store,old,maxEventBytes,deviceReservationCap,now(),reservationTTL)));
->>>>>>> Stashed changes
       }
       deliveries.validateUpload(store,dev,b,isTest);
       const conflict = store.one('SELECT id FROM uploads WHERE event_id=? AND device_id=? AND sha256=? AND is_test<>? LIMIT 1',dev.event_id,dev.id,b.sha256,isTest);
@@ -431,8 +442,8 @@ function createApp(options = {}) {
       capacity.reserve(store,dev.event_id,dev.id,b.size,maxEventBytes,deviceReservationCap,now(),reservationTTL);
       checkSpace(b.size * 2);
       const uploadId = id(), t = now();
-      store.run('INSERT INTO uploads(id,event_id,device_id,client_id,filename,size,sha256,created,updated,is_test,delivery_id,archive_private) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-        uploadId, dev.event_id, dev.id, b.client_id, filename, b.size, b.sha256, t, t, isTest, b.delivery_id || null,archivePrivate);
+      store.run('INSERT INTO uploads(id,event_id,device_id,client_id,filename,size,sha256,created,updated,is_test,delivery_id,archive_private,ingest_source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        uploadId, dev.event_id, dev.id, b.client_id, filename, b.size, b.sha256, t, t, isTest, b.delivery_id || null,archivePrivate,ingestSource);
       return json(res, 201, response(ownedUpload(dev, uploadId)));
     }
     m = /^\/v1\/uploads\/([0-9a-f-]+)$/.exec(p);
@@ -541,6 +552,7 @@ function createApp(options = {}) {
             if(!mismatch)deliveries.bindPhoto(store,u,photoId);
             earlyDelivery.claim(store,u,photoId);
             workflow.linkPrintsForPhoto(store,photoId);
+            cameraInbox.record(store,u,photoId);
             photoControls.audit(store,dev.event_id,photoId,'system','cloud_verified');
             store.run("UPDATE uploads SET state='complete',photo_id=?,updated=? WHERE id=?", photoId, now(), uploadId);
           });
@@ -576,7 +588,7 @@ function createApp(options = {}) {
     m = /^\/v1\/g\/([a-f0-9]{32})$/.exec(p);
     if (m && method === 'GET') {
       const event = store.one('SELECT id,name FROM events WHERE slug=?', m[1]);
-      requireValue(event, 404, 'gallery_not_found');
+      requireValue(event, 404, 'gallery_not_found');audiences.requireAlbum(store,event.id);
       const before = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
       requireValue(Number.isSafeInteger(before) && before > 0, 400, 'invalid_cursor');
       const photos = store.all("SELECT seq,id,width,height,created FROM photos WHERE event_id=? AND status='live' AND is_test=0 AND seq<? ORDER BY seq DESC LIMIT 100", event.id, before);
@@ -585,7 +597,7 @@ function createApp(options = {}) {
     m = /^\/v1\/g\/([a-f0-9]{32})\/visible$/.exec(p);
     if (m && method === 'POST') {
       const e = store.one('SELECT id FROM events WHERE slug=?',m[1]);
-      requireValue(e,404,'gallery_not_found');
+      requireValue(e,404,'gallery_not_found');audiences.requireAlbum(store,e.id);
       const b = await readJSON(req);
       requireValue(Array.isArray(b.ids) && b.ids.length <= 500 && b.ids.every(x => typeof x === 'string' && VALID_ID.test(x)),400,'invalid_photo_ids');
       const visible = b.ids.length ? store.all(`SELECT id FROM photos WHERE event_id=? AND status='live' AND is_test=0 AND id IN (${b.ids.map(() => '?').join(',')})`,e.id,...b.ids).map(x => x.id) : [];
@@ -594,13 +606,8 @@ function createApp(options = {}) {
     m = /^\/v1\/g\/([a-f0-9]{32})\/photos\/([0-9a-f-]+)\/(thumb|delivery)$/.exec(p);
     if (m && method === 'GET') {
       const photo = store.one("SELECT p.* FROM photos p JOIN events e ON e.id=p.event_id WHERE e.slug=? AND p.id=? AND p.status='live' AND p.is_test=0", m[1], m[2]);
-<<<<<<< Updated upstream
-      requireValue(photo, 404, 'photo_not_found');
-      return serveFile(res, store.file(m[3] === 'thumb' ? 'thumbs' : 'delivery', `${photo.id}.jpg`), 'image/jpeg', url.searchParams.has('download') ? photo.filename : undefined);
-=======
       requireValue(photo, 404, 'photo_not_found');audiences.requireAlbum(store,photo.event_id);
       return serveFile(res, store.file(m[3] === 'thumb' ? 'thumbs' : 'delivery', `${photo.id}.jpg`), 'image/jpeg', url.searchParams.has('download') ? 'LensDrop-'+photo.id+'.jpg' : undefined);
->>>>>>> Stashed changes
     }
     fail(404, 'not_found');
   }

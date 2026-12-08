@@ -1,3 +1,29 @@
+# Current: H5.13.2.3 operations workspace
+
+See `H5_13_2_3_Operator_Guide.md`. Earlier instructions are historical. Retain runtime data, pairing and credentials.
+
+---
+
+# H5.13.2.2 Cloud
+
+Schema 14 unchanged; updated Photo Desk configuration refresh. See H5_13_2_2_Operator_Guide.md. Existing storage and credentials must be retained. Earlier notes below are historical.
+
+---
+
+# CURRENT: LensDrop H5.13.2 cloud engineering candidate
+
+Version `0.2.0-alpha.13.2-hostinger.5.13.2`, additive SQLite schema 14, Hostinger deployment not performed. Read `../docs/current/LensDrop_Operator_Manual.md` and `../CURRENT_RELEASE.json` first. Existing H5.12.2/H5.11 instructions below are historical. Never reinitialize existing storage; back up before migration.
+
+---
+
+# Current Cloud source — H5.12.2 Ops UI + Admin Lite staging
+
+Cloud runtime version `0.2.0-alpha.12-hostinger.5.12.1`, SQLite schema11 unchanged. The H5.12.2 Ops update provides admin cards, authenticated previews and QR pairing web UI, and `/admin-lite` backed by existing Admin Key authorisation. See `RELEASE_STATUS.json`. Preserve existing event storage, environment secrets and credentials. Build/package is not a live deployment.
+
+Historical documentation follows.
+
+---
+
 # CURRENT RELEASE: H5.11 engineering candidate (schema 10)
 
 Read `START_H5_11.md` and `RELEASE_STATUS.json` first. Older instructions below are historical and must not override H5.11 upgrade requirements. Do not deploy without a stopped-data backup and verified client builds.
@@ -23,3 +49,7 @@ Node22.x >=22.13, entry server.js, build `npm run build`, package manager npm, r
 `npm test` runs the 92 cloud cases. `tools/personal-qr-rehearsal.cjs` is the new explicit-photo desktop rehearsal. See the guide for token-file, immutable state and approval instructions. It is not a folder watcher. Android source is in the complete outer bundle, not this cloud ZIP; NO APK is supplied anywhere.
 
 Private bearer QR links are secrets. Keep them out of public logs, support screenshots and analytics. Sample config files are reference only; they are not automatically loaded. Retained older docs are historical; H4 is authoritative for changed behavior.
+
+
+## H5.13.2.1 hotfix
+See `START_CURRENT_RELEASE.md` at repository root and `docs/current/HOTFIX_Operator_Guide.md`. Current version: 0.2.0-alpha.12-h5.13.2.1 (code 26) / cloud 0.2.0-alpha.13.2-hostinger.5.13.2.1. Earlier version text is historical. No new database schema. Native build and hardware verification pending.

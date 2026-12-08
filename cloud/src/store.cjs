@@ -67,8 +67,6 @@ class Store {
     require('./event-management.cjs').migrate(this);
     require('./photo-controls.cjs').migrate(this);
     require('./early-delivery.cjs').migrate(this);
-<<<<<<< Updated upstream
-=======
     require('./camera-inbox.cjs').migrate(this);
     require('./guest-upload.cjs').migrate(this);
     require('./event-audiences.cjs').migrate(this);
@@ -76,7 +74,6 @@ class Store {
     require('./ops-monitor.cjs').migrate(this);
     if(this.one('PRAGMA user_version').user_version<17)this.db.exec('PRAGMA user_version=17');
     }catch(e){try{this.db?.close();}finally{this.owner.close();}throw e;}
->>>>>>> Stashed changes
   }
   one(sql, ...args) { return this.db.prepare(sql).get(...args); }
   all(sql, ...args) { return this.db.prepare(sql).all(...args); }

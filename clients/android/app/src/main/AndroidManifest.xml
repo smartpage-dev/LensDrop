@@ -28,6 +28,8 @@
         <activity android:name=".SingleDeliveryActivity" android:exported="false"/>
         <activity android:name=".DeliveryActivity" android:exported="false"/>
         <activity android:name=".GalleryActivity" android:exported="false"/>
+        <activity android:name=".CameraInboxActivity" android:exported="false"/>
+        <receiver android:name=".TransferStopReceiver" android:exported="false"/>
         <service android:name=".EventService" android:exported="false" android:foregroundServiceType="dataSync"/>
         <service android:name=".RecoveryJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
     </application>

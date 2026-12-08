@@ -82,9 +82,12 @@ jobs:
           set -o pipefail
           bash clients/android/RUN_BUILD_INTEGRITY_TESTS.sh 2>&1 | tee ci-output/source-regression-tests.log
           bash clients/android/RUN_POLICY_TESTS.sh 2>&1 | tee ci-output/policy-tests.log
+          bash clients/android/RUN_DIRECT_FOLDER_TESTS.sh 2>&1 | tee ci-output/direct-folder-tests.log
           bash clients/android/RUN_PRINT_POLICY_TESTS.sh 2>&1 | tee ci-output/print-policy-tests.log
           bash clients/android/RUN_PRINT_PROFILE_TESTS.sh 2>&1 | tee ci-output/print-profile-tests.log
           bash clients/android/RUN_LEDGER_TESTS.sh 2>&1 | tee ci-output/ledger-tests.log
+          bash clients/android/RUN_SOURCE_SWITCH_TESTS.sh 2>&1 | tee ci-output/source-switch-tests.log
+          python3 clients/android/ui-tests/check_source_switch_ui.py 2>&1 | tee ci-output/source-switch-contracts.log
           bash clients/android/RUN_INSTANT_QR_TESTS.sh 2>&1 | tee ci-output/instant-qr-tests.log
           bash clients/android/RUN_TICKET_TESTS.sh 2>&1 | tee ci-output/ticket-tests.log
           bash clients/android/RUN_CLAUDE_P1_TESTS.sh 2>&1 | tee ci-output/claude-p1-regression.log

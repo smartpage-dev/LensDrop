@@ -6,8 +6,8 @@ android {
         applicationId 'app.lensdrop.transfer'
         minSdk 29
         targetSdk 35
-        versionCode 19
-        versionName '0.2.0-alpha.8-h5.12.2'
+        versionCode 26
+        versionName '0.2.0-alpha.12-h5.13.2.1'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildTypes { release { minifyEnabled false } }

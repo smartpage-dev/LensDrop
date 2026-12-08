@@ -1,3 +1,21 @@
+# CURRENT: LensDrop H5.13.2 Android source-only candidate
+
+Version `0.2.0-alpha.12-h5.13.2`, versionCode **23**, app ID `app.lensdrop.transfer` unchanged, Photo QueueDb schema11 preserved. Android PrintQueue schema 4. Build with GitHub Actions (same signing key); debug APK NOT included here. See `../../docs/current/LensDrop_Operator_Manual.md`. The historical H5.12.3 description below is not the current version.
+
+---
+
+# H5.12.3 Android watch-folder turnover & explicit stop — engineering staging
+
+Application ID unchanged `app.lensdrop.transfer`; versionCode **20**, versionName `0.2.0-alpha.9-h5.12.3`, local QueueDb schema **11** (additive), PrintQueue schema unchanged. Cloud/Windows runtime unchanged. Source-only: the native APK build, real camera, Android background-policy behavior and hardware printing remain field validation gates.
+
+New: **Stop ALL background transfers** (including print polling and periodic recovery), **Stop transfers and close LensDrop**, Foreground Service notification stop action, and a **Switch to selected folder** operation. Pause the source export and stop all workers first, choose another shared JPEG folder and confirm. The switch preserves queued jobs, group / Single QR identities and previous source observations; it resets only the active watch baseline and trusted auto-assignment. Old jobs may still upload when you resume if their original MediaStore URI remains accessible. Fresh baseline excludes ALL pre-existing files in the new folder; do not resume camera export before the baseline says Watching is ready.
+
+A switch is rejected if any image is still being discovered (unstable `watch_items.pending`). Wait for it to finish in the old folder; do not clear app data. A durable pending transition record recovers after app restart if configuration write was interrupted. `source_history` prevents reusing a folder across unrelated events/device scopes. Source migration is one-way; do not install code19 against the upgraded queue database. Production hardware and migration testing required.
+
+Previous historical source notes below.
+
+---
+
 # H5.2 Android update
 
 Version 0.2.0-alpha.6-h5.2 / code7, application ID app.lensdrop.transfer. New authorized-profile picker, strip source validation, two-up nominal preview and explicit sheet/strip copy counts. Read ../../docs/h5_2/CP9550DW_SETUP.html. Compile through the existing manual LensDrop Android APK workflow with the SAME signing identity. No APK supplied; no runtime or printer test of H5.2 has been completed here. The older instructions below are historical. Existing H5 cloud remains compatible.
@@ -50,3 +68,7 @@ The dataSync foreground service and deferred JobScheduler recovery remain. UIDT,
 ## Not implemented
 
 FTP receiver, direct camera USB/PTP/SDK, camera-card reconciliation, Pixelcake/LUMIX private-library access or guaranteed auto-export, floating QR overlay, remote printing/Print Station, PIN guest access, iOS app and signed release APK. Guest pages and cloud approval controls are in the cloud package. The small Node personal-QR rehearsal tool is a desktop API aid, not a mobile substitute.
+
+
+## H5.13.2.1 hotfix
+See `START_CURRENT_RELEASE.md` at repository root and `docs/current/HOTFIX_Operator_Guide.md`. Current version: 0.2.0-alpha.12-h5.13.2.1 (code 26) / cloud 0.2.0-alpha.13.2-hostinger.5.13.2.1. Earlier version text is historical. No new database schema. Native build and hardware verification pending.

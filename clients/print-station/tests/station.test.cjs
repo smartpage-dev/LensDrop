@@ -109,8 +109,6 @@ t('H5.5 staff order reaches the SAME native ledger via cloud and simulates once'
 t('H5.5 staff lookup returns its guest without starting any job',async f=>{const x=await staffPhoto(f);await enableStaff(f);const g=(await f.cloud.call('/v1/device/deliveries',{id:crypto.randomUUID(),kind:'group',label:'Guest only'},f.dev.token)).body;await f.cloud.call('/v1/device/photos/'+x.photo+'/delivery',{delivery_id:g.id},f.dev.token);const r=await f.ui('/api/staff/lookup',{reference:'https://test.example.invalid'+g.guest_path});assert.equal(r.body.photos.length,1);assert.equal(f.station.ledger.count(),0);assert.equal(f.cloud.app.store.one('SELECT count(*) n FROM print_jobs').n,0);});
 t('H5.5 station streams protected photo previews only to authenticated staff',async f=>{const x=await staffPhoto(f);await enableStaff(f);const target='http://127.0.0.1:'+f.station.ui.address().port+'/api/staff/photo/'+x.photo+'/delivery';let r=await fetch(target,{headers:{'X-Station-UI':f.station.uiSecret}});const bytes=Buffer.from(await r.arrayBuffer());assert.equal(r.status,200);assert.ok(bytes.length>20);r=await fetch(target);await r.arrayBuffer();assert.equal(r.status,401);});
 t('H5.5 losing cloud access does not fabricate a station-local event library',async f=>{await staffPhoto(f);await enableStaff(f);f.station.config.token='bad-token';assert.equal((await f.ui('/api/staff/photos')).status,401);assert.equal(f.station.ledger.count(),0);});
-<<<<<<< Updated upstream
-=======
 t('H5.13.2 read-only local print integrity requires loopback authentication and exposes unknown states without resend',async f=>{
  assert.equal((await f.ui('/api/print-integrity',undefined,'incorrect')).status,401);
  const bytes=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,bytes);await f.upload(j,bytes);
@@ -211,4 +209,3 @@ test('H5.13.3 physical hold does not prevent a later explicit PDF request',async
  for(let i=0;i<21;i++)await f.cloud.uploadPrint(f.cloud.job(f.st,f.dev,b),b,f.dev);
  const pdf=f.cloud.job(f.st,f.dev,b,{profile_id:p.id,profile_revision:p.revision});await f.cloud.uploadPrint(pdf,b,f.dev);await f.station.sync();await f.station.spool();assert.equal(f.station.ledger.get(physical.id).state,'ready');assert.equal(f.station.ledger.get(pdf.id).attention,'pdf_generated_no_paper');
  }finally{await f.close();}});
->>>>>>> Stashed changes

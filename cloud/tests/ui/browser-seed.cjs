@@ -1,0 +1,9 @@
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path'),sharp=require('sharp');
+const root=process.argv[2],{fixture,P,adminKey}=require(path.join(root,'cloud/tests/h5-fixture.cjs'));
+(async()=>{const f=await fixture(),a=await f.enroll(),b=await f.enroll(),other=(await f.call('/v1/events',{name:'Second event',policy:'review'})).body,s=f.app.store;
+s.run('UPDATE events SET created=0 WHERE id=?',other.id);s.run('UPDATE devices SET label=? WHERE id=?','Camera Alpha',a.id);s.run('UPDATE devices SET label=? WHERE id=?','Camera Beta',b.id);
+async function photo(dev,tag){const id=crypto.randomUUID(),jpg=await sharp({create:{width:640,height:480,channels:3,background:tag==='alpha'?'#738a98':'#8a9373'}}).jpeg().toBuffer();s.run('INSERT INTO photos(id,event_id,device_id,filename,size,sha256,status,width,height,created,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,0)',id,f.event.id,dev.id,tag+'.jpg',jpg.length,P.hash(jpg),'review',640,480,Date.now());for(const dir of ['originals','delivery','thumbs'])fs.writeFileSync(s.file(dir,id+'.jpg'),jpg);return id;}
+const p=await photo(a,'alpha'),p2=await photo(b,'beta');for(const kind of ['single','group']){const id=crypto.randomUUID(),token=crypto.randomBytes(16).toString('hex');s.run('INSERT INTO deliveries(id,event_id,device_id,kind,label,token,state,created) VALUES(?,?,?,?,?,?,?,?)',id,f.event.id,a.id,kind,kind==='single'?'S0001':'G0001',token,'open',Date.now());s.run('INSERT INTO collection_memberships(photo_id,delivery_id,kind,released,created,updated) VALUES(?,?,?,?,?,?)',p,id,kind,1,Date.now(),Date.now());}
+console.log(JSON.stringify({base:f.base,key:adminKey,event:f.event,other,alpha:a.id,beta:b.id,p,p2}));
+process.on('SIGTERM',async()=>{await f.close();process.exit(0);});setInterval(()=>{},60000);})().catch(e=>{console.error(e);process.exit(1);});

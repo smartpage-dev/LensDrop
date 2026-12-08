@@ -1,18 +1,4 @@
 {
-<<<<<<< Updated upstream
-  "release": "H5.12.2 Claude P1 Reliability Patch (Android-only)",
-  "cloud_version": "0.2.0-alpha.12-hostinger.5.12.1",
-  "cloud_schema": 11,
-  "android_version": "0.2.0-alpha.8-h5.12.2",
-  "android_code": 19,
-  "android_photo_schema": 10,
-  "windows_station": "0.1.4-alpha.h5.11 (unchanged)",
-  "status": "Engineering staging candidate; native APK/lint and physical ticket printing not verified",
-  "changes": "LD-001/LD-002/LD-003 fixes and local JVM/SQLite regression suite",
-  "cloud_redeploy_required": false,
-  "live_hostinger_deployed_by_assistant": false,
-  "production_approved": false
-=======
   "release": "H6 Engineering RC1",
   "basis": "H5.15 Event Scale and Recovery",
   "cloud_version": "0.3.0-rc.1-hostinger.h6",
@@ -35,5 +21,4 @@
   "field_acceptance_status": "NOT_RUN / not production approved",
   "release_candidate": "H6 RC1",
   "field_acceptance_checklist": "docs/current/H6_FIELD_ACCEPTANCE.md"
->>>>>>> Stashed changes
 }
