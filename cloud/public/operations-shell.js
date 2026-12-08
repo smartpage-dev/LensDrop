@@ -84,5 +84,5 @@
  $('language').addEventListener('click',translate);
  window.LensDropOperations={updatePhotographers,updateStations,updateCloud,select:selectTab};
  selectTab('overview');translate();
- const build=$('adminWorkspaceBuild');if(build)build.textContent='Admin workspace H6 · 11 sections loaded';document.documentElement.dataset.workspaceBuild='h6rc1';
+ const build=$('adminWorkspaceBuild');if(build)build.textContent='Admin workspace H6 RC2 · 11 sections loaded';document.documentElement.dataset.workspaceBuild='h6rc2';
 })();

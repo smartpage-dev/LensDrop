@@ -72,7 +72,8 @@ class Store {
     require('./event-audiences.cjs').migrate(this);
     require('./admin-lite-scoped.cjs').migrate(this);
     require('./ops-monitor.cjs').migrate(this);
-    if(this.one('PRAGMA user_version').user_version<17)this.db.exec('PRAGMA user_version=17');
+    require('./queue-control.cjs').migrate(this);
+    if(this.one('PRAGMA user_version').user_version<18)this.db.exec('PRAGMA user_version=18');
     }catch(e){try{this.db?.close();}finally{this.owner.close();}throw e;}
   }
   one(sql, ...args) { return this.db.prepare(sql).get(...args); }

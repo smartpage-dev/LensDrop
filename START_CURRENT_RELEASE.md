@@ -1,3 +1,3 @@
-# Current LensDrop release: H6 Engineering RC1
+# LensDrop H6 Engineering RC2 — start here
 
-Read docs/current/H6.md. Engineering candidate. Do not deploy retired H5.14/H5.14.1 packages. Preserve persistent data.
+Engineering candidate only, not field accepted. Branch `stable/h6-rc2`. Read `docs/current/H6_RC2_Operator_Update.md` and the existing `docs/current/LensDrop_Operator_Manual.md`. Follow `docs/current/H6_RC2_FIELD_ACCEPTANCE.md`. Cloud schema 18 is additive; preserve existing data, do not downgrade. Use the current guarded patch or exact full source. Old H5 recovery packages/workflows are historical, not current deployment instructions.

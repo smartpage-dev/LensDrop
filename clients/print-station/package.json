@@ -1,6 +1,6 @@
 {
   "name": "lensdrop-print-station",
-  "version": "0.2.0-rc.1.h6",
+  "version": "0.2.0-rc.2.h6",
   "private": true,
   "engines": {
     "node": "^22.13.0 || ^24.0.0"

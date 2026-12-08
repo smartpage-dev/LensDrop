@@ -23,7 +23,7 @@ test('H5.14 unifies multi-photographer receipts, status staleness, guest moderat
  const history=await f.call('/v1/events/'+f.event.id+'/ops-checkpoints');assert.equal(history.status,200);assert.equal(history.body.checkpoints.length,1);
  assert.equal(history.body.checkpoints[0].note,'Initial staging');
  assert.ok(!JSON.stringify(history.body).includes(secret));
- await f.restart();assert.equal(f.app.store.one('PRAGMA user_version').user_version,17);
+ await f.restart();assert.equal(f.app.store.one('PRAGMA user_version').user_version,18);
  assert.equal((await f.call('/v1/events/'+f.event.id+'/ops-checkpoints')).body.checkpoints[0].id,cp.body.id);
  assert.equal((await f.call('/v1/device/summary',undefined,a.token)).status,200,'existing phone auth and queues survive migration');
  assert.equal((await f.call('/v1/devices/'+b.id+'/camera-gateway-tokens')).body.tokens[0].id,token.body.token_id);

@@ -20,7 +20,7 @@ const root = path.join(__dirname, '..');
   const adminAssets = ["style.css", "staff-desk.css", "hotfix.css", "qr.js", "staff-desk.js", "app.js", "photo-thumbs.js", "presentation-admin.js", "personal-admin.js", "onboarding-admin.js", "operations-shell.js", "photo-controls-admin.js", "camera-admin.js", "guest-admin.js", "photo-ticket-admin.js", "admin-lite-admin.js", "ops-monitor.css", "ops-monitor.js"];
   const adminHtml=fs.readFileSync(path.join(root,'public','index.html'));
   for(const name of fs.readdirSync(path.join(root,'public')).filter(x=>/^admin-h.*\.html$/.test(x)))if(!adminHtml.equals(fs.readFileSync(path.join(root,'public',name))))throw new Error('Mixed Admin HTML: '+name);
-  for(const asset of adminAssets){ const alias='ld-h6rc1-'+asset; if(!adminHtml.toString().includes('/'+alias+'"')||!fs.readFileSync(path.join(root,'public',asset)).equals(fs.readFileSync(path.join(root,'public',alias)))) throw new Error('Mixed Admin R1 asset: '+asset); }
+  for(const asset of adminAssets){ const alias='ld-h6rc2-'+asset; if(!adminHtml.toString().includes('/'+alias+'"')||!fs.readFileSync(path.join(root,'public',asset)).equals(fs.readFileSync(path.join(root,'public',alias)))) throw new Error('Mixed Admin R1 asset: '+asset); }
   const db = new DatabaseSync(':memory:');
   try { db.exec('CREATE TABLE check_build(x INTEGER); INSERT INTO check_build VALUES(1)');
     if (db.prepare('SELECT x FROM check_build').get().x !== 1) throw new Error('SQLite check failed');

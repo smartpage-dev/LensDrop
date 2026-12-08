@@ -209,3 +209,33 @@ test('H5.13.3 physical hold does not prevent a later explicit PDF request',async
  for(let i=0;i<21;i++)await f.cloud.uploadPrint(f.cloud.job(f.st,f.dev,b),b,f.dev);
  const pdf=f.cloud.job(f.st,f.dev,b,{profile_id:p.id,profile_revision:p.revision});await f.cloud.uploadPrint(pdf,b,f.dev);await f.station.sync();await f.station.spool();assert.equal(f.station.ledger.get(physical.id).state,'ready');assert.equal(f.station.ledger.get(pdf.id).attention,'pdf_generated_no_paper');
  }finally{await f.close();}});
+
+const controlPath=f=>'/v1/events/'+f.cloud.event.id+'/queue-control';
+t('RC2 cancel cloud-only before transfer; durable tombstone suppresses LAN replay',async f=>{
+ const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b);await f.cloud.uploadPrint(j,b,f.dev);
+ const cmd=(await f.cloud.call(controlPath(f),{kind:'cancel',station_id:f.st.id,job_id:j.id})).body;assert.equal(cmd.state,'pending');
+ assert.equal((await f.cloud.call('/v1/device/print-jobs/'+j.id,undefined,f.dev.token)).body.state,'ready');
+ assert.equal((await f.cloud.call('/v1/station/jobs',undefined,f.st.token)).body.jobs.length,0);
+ await f.station.sync();assert.equal(f.station.ledger.get(j.id).state,'cancelled');assert.equal((await f.cloud.call(controlPath(f))).body.commands[0].state,'acknowledged');
+ await f.restart();assert.equal((await f.local('/v1/print/jobs',j)).body.state,'cancelled');await f.station.spool();assert.equal(f.station.ledger.count(),1);
+});
+t('RC2 pause waits for acknowledgement, holds across station restart; release never resumes',async f=>{
+ const route=controlPath(f);assert.equal((await f.cloud.call(route,{kind:'pause',station_id:f.st.id})).body.state,'pending');
+ await f.station.sync();assert.equal(f.station.config.paused,true);assert.equal((await f.ui('/api/status')).body.remote_hold,true);
+ await f.restart();assert.equal((await f.ui('/api/queue-mode',{mode:'rehearsal'})).body.error,'remote_hold_active');
+ assert.equal((await f.cloud.call(route,{kind:'release_hold',station_id:f.st.id})).body.state,'pending');await f.station.sync();
+ const status=(await f.ui('/api/status')).body;assert.equal(status.remote_hold,false);assert.equal(status.paused,true);assert.equal(status.simulation,true);
+});
+t('RC2 known LAN job cancellation and idempotent acknowledgement',async f=>{
+ const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b);await f.upload(j,b);await f.station.sync();const route=controlPath(f);
+ const cmd=(await f.cloud.call(route,{kind:'cancel',station_id:f.st.id,job_id:j.id})).body;await f.station.sync();const r=f.station.ledger.get(j.id);assert.equal(r.state,'cancelled');
+ const ack={id:cmd.id,result:'cancelled',revision:r.revision};assert.equal((await f.cloud.call('/v1/station/controls/ack',ack,f.st.token)).body.state,'acknowledged');assert.equal((await f.cloud.call('/v1/device/print-jobs/'+j.id,undefined,f.dev.token)).body.state,'cancelled');
+});
+t('RC2 offline submission wins; later remote cancel rejected, never reprints',async f=>{
+ const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b);await f.upload(j,b);await f.station.sync();const route=controlPath(f);await f.cloud.call(route,{kind:'cancel',station_id:f.st.id,job_id:j.id});
+ await f.station.spool();await f.station.sync();assert.equal(f.station.ledger.get(j.id).state,'simulated');const cmd=(await f.cloud.call(route)).body.commands[0];assert.equal(cmd.state,'rejected');assert.equal(cmd.result,'too_late');
+});
+t('RC2 missing local history holds station and prevents LAN replay even after release',async f=>{
+ const b=await f.cloud.jpeg(),j=f.cloud.job(f.st,f.dev,b);await f.upload(j,b);await f.station.sync();assert.equal(f.station.ledger.get(j.id).state,'ready');f.station.ledger.db.prepare('DELETE FROM jobs WHERE id=?').run(j.id); // synthetic missing ledger only
+ const route=controlPath(f);await f.cloud.call(route,{kind:'cancel',station_id:f.st.id,job_id:j.id});await f.station.sync();const cmd=(await f.cloud.call(route)).body.commands[0];assert.equal(cmd.result,'local_history_missing');assert.equal((await f.ui('/api/status')).body.remote_hold,true);assert.equal(f.station.config.paused,true);await f.restart();assert.equal((await f.ui('/api/status')).body.remote_hold,true);assert.equal((await f.cloud.call(route,{kind:'release_hold',station_id:f.st.id})).status,201);await f.station.sync();assert.equal((await f.ui('/api/status')).body.remote_hold,false);assert.equal(f.station.config.paused,true);assert.equal((await f.local('/v1/print/jobs',j)).body.error,'remote_job_quarantined');await f.station.spool();assert.equal(f.station.ledger.get(j.id),undefined);
+});

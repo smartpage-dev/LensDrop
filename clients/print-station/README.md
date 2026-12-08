@@ -1,3 +1,5 @@
+> H6 RC2: see the repository docs/current/H6_RC2_Operator_Update.md for acknowledged remote queue controls and local resume requirements.
+
 # Current: H5.13.2.3 operations workspace
 
 See the H5.13.2.3 operator guide. Earlier instructions are historical. Retain runtime data, pairing and credentials.

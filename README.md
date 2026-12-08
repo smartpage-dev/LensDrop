@@ -1,3 +1,5 @@
+> **Current stable candidate: H6 RC2.** Start with [START_CURRENT_RELEASE.md](START_CURRENT_RELEASE.md). Historical release instructions below are retained as history only.
+
 # LensDrop — current release
 
 Use `CURRENT_RELEASE.json` and `START_CURRENT_RELEASE.md` as the authoritative current release reference.

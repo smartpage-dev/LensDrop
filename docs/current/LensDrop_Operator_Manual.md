@@ -1,3 +1,5 @@
+> **H6 RC2 update:** Read [RC2 operator and deployment update](H6_RC2_Operator_Update.md) first. The original manual below remains the functional reference; version-specific historical recovery/deployment instructions are superseded.
+
 # H5.13.2.1 current release notice
 
 Read the [hotfix operator supplement](HOTFIX_Operator_Guide.md) first. The material below is the historical H5.13.2 manual and its version/upgrade/test facts are superseded.

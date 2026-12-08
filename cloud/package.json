@@ -1,6 +1,6 @@
 {
   "name": "lensdrop-reliability-core",
-  "version": "0.3.0-rc.1-hostinger.h6",
+  "version": "0.3.0-rc.2-hostinger.h6",
   "private": true,
   "description": "LensDrop single-instance, recovery-first upload engineering alpha",
   "engines": {
