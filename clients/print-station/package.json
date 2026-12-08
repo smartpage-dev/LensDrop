@@ -1,6 +1,10 @@
 {
   "name": "lensdrop-print-station",
+<<<<<<< Updated upstream
   "version": "0.1.4-alpha.h5.11",
+=======
+  "version": "0.2.0-rc.1.h6",
+>>>>>>> Stashed changes
   "private": true,
   "engines": {
     "node": "^22.13.0 || ^24.0.0"

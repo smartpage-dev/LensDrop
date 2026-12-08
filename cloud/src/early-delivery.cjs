@@ -15,10 +15,11 @@ function migrate(s){s.tx(()=>{
     CREATE INDEX IF NOT EXISTS preissued_photo ON preissued_singles(photo_id);`);
   if(s.one('PRAGMA user_version').user_version<11)s.db.exec('PRAGMA user_version=11');
 });}
+function identityConflict(s,u){const pre=s.one('SELECT filename,size FROM preissued_singles WHERE event_id=? AND device_id=? AND client_id=?',u.event_id,u.device_id,u.client_id);return !!pre&&(pre.filename!==u.filename||pre.size!==u.size||!!u.is_test);}
 function claim(s,u,photoId){
   const pre=s.one('SELECT * FROM preissued_singles WHERE event_id=? AND device_id=? AND client_id=?',u.event_id,u.device_id,u.client_id);
   if(!pre)return null;
-  need(pre.filename===u.filename && pre.size===u.size && !u.is_test,409,'preissued_upload_identity_mismatch');
+  if(identityConflict(s,u)){s.run('UPDATE preissued_singles SET conflict=1 WHERE event_id=? AND device_id=? AND client_id=?',u.event_id,u.device_id,u.client_id);return null;}
   const other=s.one("SELECT delivery_id FROM collection_memberships WHERE photo_id=? AND kind='single' AND active=1",photoId);
   if(other && other.delivery_id!==pre.delivery_id){s.run('UPDATE preissued_singles SET conflict=1 WHERE event_id=? AND device_id=? AND client_id=?',u.event_id,u.device_id,u.client_id);return null;}
   if(!other){
@@ -57,4 +58,4 @@ async function route(c){
   const dev=c.device(c.req);require('./event-management.cjs').active(c.store,dev.event_id);
   const b=await c.readJSON(c.req);c.json(c.res,200,ensure(c.store,dev,b));return true;
 }
-module.exports={migrate,claim,ensure,route};
+module.exports={migrate,claim,ensure,route,identityConflict};

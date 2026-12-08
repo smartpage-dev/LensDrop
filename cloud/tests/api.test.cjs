@@ -97,5 +97,5 @@ test('invalid JPEG, wrong file checksum and incomplete completion never publish'
   }finally{await f.close();}
 });
 test('one process per data directory enforced',async()=>{
-  const f=await fixture();try{assert.throws(()=>createApp({dataDir:f.app.store.root,adminKey:key}),/already using/);}finally{await f.close();}
+  const f=await fixture();try{assert.throws(()=>createApp({dataDir:f.app.store.root,adminKey:key}),/data_directory_writer_locked/);}finally{await f.close();}
 });

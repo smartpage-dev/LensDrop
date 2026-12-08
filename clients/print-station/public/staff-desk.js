@@ -7,10 +7,17 @@
   const msg=el('p','','desk-message'),configArea=el('div'),tools=el('div',undefined,'desk-actions'),reference=el('input'),heading=el('h3','All event photos'),grid=el('div',undefined,'desk-grid'),orderArea=el('div'),pendingArea=el('div'),groupArea=el('section',undefined,'desk-groups');
   reference.placeholder='Staff: scan / paste guest QR, full collection ID or 8-character REF';reference.setAttribute('aria-label','Guest ticket reference');reference.autocomplete='off';
   const say=t=>{if(!dead)msg.textContent=t;};
+<<<<<<< Updated upstream
   function button(label,fn){const b=el('button',label);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn();}catch(e){fail(e);}finally{b.disabled=false;}};return b;}
   function fail(e){say(e.message);if(/staff_desk_not_enabled|station_.*(?:revoked|invalid)|admin_auth_required|local_ui_auth_required/.test(e.message)){epoch++;dropImages();preview?.close();grid.replaceChildren();orderArea.replaceChildren();configuration=null;}}
   const filter=el('select');for(const [v,t] of [['all','All private photos'],['starred','Starred'],['printed','Printed / submitted'],['not_printed','Not printed'],['review','Awaiting review'],['public','Public gallery'],['projector','Slideshow'],['hidden','Globally hidden'],['single','Single QR assigned'],['group','Group QR assigned']])filter.add(new Option(t,v));filter.onchange=()=>{photoFilter=filter.value;before=null;lastRows='';load().catch(fail);};const next=button('Older photos',()=>load(true));next.hidden=true;
   tools.append(button('Refresh setup',configure),button('All event photos',async()=>{groupArea.replaceChildren();collection=null;lastRows='';reference.value='';await load();}),button('Groups / manage',loadGroups),reference,button('Lookup ticket (NO PRINT)',lookup),filter);
+=======
+  function button(label,fn){const b=el('button',label);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.setAttribute('aria-busy','true');say(label+'…');try{await fn();if(msg.textContent===label+'…')say(label+' — ready.');}catch(e){fail(e);}finally{b.disabled=false;b.removeAttribute('aria-busy');}};return b;}
+  function fail(e){say(!c.admin&&e.message==='staff_desk_not_enabled'?'Local Staff Photo Desk is disabled for this station. Optional: enable its staff permission in Cloud Admin, then click Refresh setup. Cloud print delivery does not require this permission.':e.message);if(/staff_desk_not_enabled|station_.*(?:revoked|invalid)|admin_auth_required|local_ui_auth_required/.test(e.message)){epoch++;dropImages();preview?.close();grid.replaceChildren();orderArea.replaceChildren();configuration=null;}}
+  const filter=el('select');for(const [v,t] of [['all','All private photos'],['starred','Starred'],['printed','Printed / submitted'],['not_printed','Not printed'],['review','Awaiting review'],['public','Public gallery'],['projector','Slideshow'],['hidden','Globally hidden'],['single','Single QR assigned'],['group','Group QR assigned']])filter.add(new Option(t,v));filter.onchange=()=>{photoFilter=filter.value;before=null;lastRows='';load().catch(fail);};const photographer=el('select');photographer.className='desk-photographer-filter';photographer.setAttribute('aria-label','Filter by photographer');photographer.add(new Option('All photographers / sources',''));photographer.onchange=()=>{photographerId=photographer.value;collection=null;before=null;lastRows='';load().catch(fail);};const next=button('Older photos',()=>load(true));next.hidden=true;
+  tools.append(button('Refresh setup',configure),button('All event photos',async()=>{groupArea.replaceChildren();collection=null;lastRows='';reference.value='';await load();}),button('Groups / manage',loadGroups),reference,button('Lookup ticket (NO PRINT)',lookup),filter,photographer);
+>>>>>>> Stashed changes
   reference.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup().catch(fail);}});
   root.append(msg,configArea,tools,groupArea,pendingArea,heading,grid,next,el('h3','Print orders and collection'),button('Refresh orders',loadOrders),orderArea);
   function dropImages(){for(const u of urls)URL.revokeObjectURL(u);urls.clear();}
@@ -46,6 +53,7 @@
    const dialog=el('dialog');dialog.append(panel,button('Close',()=>dialog.close()));root.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
   }
   function specBody(p,station,profile,copies,reprint,selectedDelivery){return {id:crypto.randomUUID(),photo_id:p.id,station_id:station.id,profile_id:profile.id,profile_revision:profile.revision,copies,delivery_id:selectedDelivery||null,reprint_of:reprint||null};}
+<<<<<<< Updated upstream
   async function openPreview(p){if(!configuration)await configure();if(preview){preview.close();preview.remove();}const dialog=el('dialog'),wrap=el('div',undefined,'desk-preview'),img=el('img'),title=el('h3','Confirm exact photo: '+p.filename),station=el('select'),profile=el('select'),copies=el('select'),delivery=el('select'),detail=el('p');
    delivery.add(new Option('Unassigned (only if no collection)', ''));for(const col of p.collections||[])delivery.add(new Option(col.label+' / '+col.kind,col.id));if((p.collections||[]).length)delivery.value=p.collections[0].id;if((p.collections||[]).length)delivery.remove(0);
    for(const s of configuration.stations)station.add(new Option(s.label+(s.paused?' (paused)':''),s.id));if(!station.options.length)throw Error('No authorized station is available.');for(let i=1;i<=configuration.max_copies;i++)copies.add(new Option(String(i),String(i)));
@@ -56,6 +64,43 @@
     const request=specBody(p,selectedStation(),pr,Number(copies.value),null,delivery.value);localStorage.setItem(pendingKey,JSON.stringify(request));dialog.close();showPending();await submit(request);
    });
    send.disabled=true;wrap.append(title,img,el('label','Destination station'),station,el('label','Validated station profile'),profile,el('label','Sheet copies'),copies,el('label','Guest collection for this order'),delivery,detail,send,button('Cancel preview',()=>dialog.close()));dialog.append(wrap);root.append(dialog);preview=dialog;dialog.addEventListener('close',()=>{dialog.remove();if(preview===dialog)preview=null;});dialog.showModal();await image(p.id,'delivery',img,epoch);if(dialog.isConnected&&img.src)send.disabled=false;
+=======
+  async function openPreview(p){
+   if(preview){preview.close();preview.remove();}
+   const dialog=el('dialog');dialog.className='desk-preview-dialog';
+   const wrap=el('div',undefined,'desk-preview'),header=el('div',undefined,'desk-preview-header'),title=el('h3',p.filename),close=button('Close',()=>dialog.close()),status=el('p','Loading authorized photo...','desk-modal-status');
+   close.className='desk-secondary';header.append(title,close);const img=el('img');img.alt='Large authorized preview of '+p.filename;
+   const meta=el('p',p.device_label+' · '+p.status+' · Photo ID: '+p.id,'desk-photo-meta');
+   const printBox=el('details',undefined,'desk-print-setup'),summary=el('summary','Prepare photo print · review first');printBox.append(summary);
+   wrap.append(header,meta,img,status,printBox);dialog.append(wrap);root.append(dialog);preview=dialog;
+   dialog.addEventListener('close',()=>{dialog.remove();if(preview===dialog)preview=null;});dialog.showModal();
+   // Preview opens BEFORE checking station configuration so an absent/stale print
+   // station cannot make the Preview button appear inert.
+   const photoTicket=epoch;
+   try{await image(p.id,'delivery',img,photoTicket);if(dialog.open&&img.src)status.textContent='Private preview ready. Previewing never publishes or prints.';else status.textContent='Preview changed during refresh; reopen if needed.';}
+   catch(e){if(dialog.open)status.textContent='Image unavailable: '+e.message+' (refresh access or check archive)';}
+   let conf;
+   try{conf=await c.api('config');if(!dead&&epoch===photoTicket&&dialog.open)configuration=conf;}catch(e){if(dialog.open)printBox.append(el('p','Printing unavailable: '+e.message,'desk-card-error'));return;}
+   if(!dialog.open||dead||epoch!==photoTicket)return;
+   if(!conf?.stations?.length){printBox.open=true;printBox.append(el('p','No accessible Print Station for this event. Pair and sync a station, check staff permissions, then reopen the preview. Photo preview is still available.','desk-card-error'));return;}
+   const station=el('select'),profile=el('select'),copies=el('select'),delivery=el('select'),detail=el('p');
+   for(const st of conf.stations)station.add(new Option(st.label+(!st.profiles?.length?' (no profiles)':st.paused?' (paused)':st.queue_mode==='rehearsal'?' (safe test)':!st.last_seen||Date.now()-Number(st.last_seen)>90000?' (stale/offline)':''),st.id));
+   delivery.add(new Option('Unassigned (only if no collection)',''));for(const col of p.collections||[])delivery.add(new Option(col.label+' / '+col.kind,col.id));if((p.collections||[]).length){delivery.value=p.collections[0].id;delivery.remove(0);}
+   for(let i=1;i<=conf.max_copies;i++)copies.add(new Option(String(i),String(i)));
+   const selectedStation=()=>conf.stations.find(st=>st.id===station.value),selectedProfile=()=>selectedStation()?.profiles?.find(x=>x.id===profile.value);
+   const send=button('Confirm ONE print request',async()=>{
+    const pr=selectedProfile();if(!pr)throw Error('Station has no published print profiles.');if(selectedStation()?.paused)throw Error('Station queue paused. Resume it and reopen this preview.');if(selectedStation()?.queue_mode==='rehearsal'&&!/^(pdf|sim)-[0-9a-f]{24}$/.test(pr.id))throw Error('Physical printing is held during safe test mode. Select a PDF/simulation profile or use the station physical review.');if(p.bytes>32*1024*1024)throw Error('Photo exceeds the 32 MiB print limit.');if(localStorage.getItem(pendingKey))throw Error('Resolve your saved pending request first.');
+    const pair=pr.id.startsWith('cp9550-strip-pair-');if(pair&&Math.abs(Math.max(p.width,p.height)/Math.min(p.width,p.height)-3)>0.04)throw Error('Pair profile requires a 1:3 finished strip JPEG.');
+    const request=specBody(p,selectedStation(),pr,Number(copies.value),null,delivery.value);
+    if(!confirm('Submit ONE print request for '+p.filename+' / '+copies.value+' sheet(s) to '+selectedStation().label+'?'))return;
+    localStorage.setItem(pendingKey,JSON.stringify(request));dialog.close();showPending();await submit(request);
+   });send.className='desk-primary';
+   function quantity(){const pr=selectedProfile(),pair=pr&&pr.id.startsWith('cp9550-strip-pair-');detail.textContent=(pair?'One strip image duplicated: '+Number(copies.value)*2+' strips.':'Full photo: '+copies.value+' sheet(s).')+' Guest: '+((p.collections||[]).find(x=>x.id===delivery.value)?.label||'unassigned')+'. Output is not proof of physical printing.';img.className=pair?'desk-strip':'';if(pr?.id.startsWith('pdf-'))detail.textContent='PDF test: one file with '+copies.value+' page(s). No physical paper or guest handover.';else if(pr?.id.startsWith('sim-'))detail.textContent='Simulation only: no file or paper.';if(selectedStation()?.paused)detail.textContent+=' Station queue is paused; resume it and reopen the preview.';else if(!selectedStation()?.last_seen||Date.now()-Number(selectedStation()?.last_seen)>90000)detail.textContent+=' Station heartbeat is stale; cloud delivery waits for reconnection.';const held=pr&&selectedStation()?.queue_mode==='rehearsal'&&!/^(pdf|sim)-[0-9a-f]{24}$/.test(pr.id);if(held)detail.textContent+=' Physical printing is held during safe test mode.';send.disabled=!pr||!!selectedStation()?.paused||!!held;send.title=selectedStation()?.paused?'Resume the station queue, then reopen this preview.':!pr?'Choose a published printer profile.':'';}
+   function profiles(){const list=selectedStation()?.profiles||[];profile.replaceChildren(...(list.length>1?[new Option('Choose output profile…','')]:[]),...list.map(x=>new Option(x.label+(x.id.startsWith('pdf-')?' · PDF FILE':x.id.startsWith('sim-')?' · NO FILE / NO PAPER':' · PRINTER')+' [revision '+x.revision+']',x.id)));quantity();if(!list.length)detail.textContent='Selected station has no published profiles. Configure it in Windows Station first.';}
+   station.onchange=profiles;profile.onchange=quantity;copies.onchange=quantity;delivery.onchange=quantity;
+   const fields=el('div',undefined,'desk-print-fields');for(const [text,field] of [['Destination station',station],['Validated station profile',profile],['Sheet copies',copies],['Guest collection for this order',delivery]]){const label=el('label',text);label.append(field);fields.append(label);}
+   printBox.append(fields,detail,send,el('p','If the request succeeds, check Print orders below or Print management in Cloud Admin. A queued request is not a local receipt. Do not submit it twice.','desk-modal-status'));profiles();
+>>>>>>> Stashed changes
   }
   async function submit(request){const result=await c.api('orders',request);if(result.job.id!==request.id)throw Error('Order identity mismatch; keep pending record.');localStorage.removeItem(pendingKey);showPending();say('Order '+result.job.id+' is '+result.job.state+'. Same request ID retained on retries. Windows operator must verify paper.');await loadOrders();}
   function showPending(){pendingArea.replaceChildren();const raw=localStorage.getItem(pendingKey);if(!raw)return;let p;try{p=JSON.parse(raw);}catch{say('Saved request record damaged; inspect before clearing.');return;}pendingArea.append(el('strong','Saved request '+p.id+' — outcome not yet reconciled'),button('Check / retry the SAME request',()=>submit(p)),el('p','Do not create another request to work around an uncertain response. Refresh orders first. No auto reprint.'));
@@ -64,7 +109,11 @@
   }
   async function loadOrders(){const data=collection?await c.api('lookup',{reference:collection.id}):await c.api('orders');if(!dead)renderOrders(data.orders);}
   function renderOrders(rows){orderArea.replaceChildren();for(const r of rows||[]){const item=el('article'),txt=el('p',r.id+' / '+r.state+' / '+r.copies+' sheet copies / '+(r.collected_at?'COLLECTED':'not collected'));item.append(txt);if(r.state==='operator_confirmed'&&!r.collected_at)item.append(button('Confirm handover / collected (NO PRINT)',async()=>{if(!confirm('Confirm the guest physically received this order? No new print will be sent.'))return;await c.api('collect',{job_id:r.id});await loadOrders();}));orderArea.append(item);}if(!rows?.length)orderArea.append(el('p','No linked print orders in this view. Local receipts / cloud archives may still be pending.'));}
+<<<<<<< Updated upstream
   const timer=setInterval(()=>{if(dead||document.hidden||collection||preview||document.activeElement===reference||document.activeElement===filter)return;load().catch(fail);},10000);configure().catch(fail);
+=======
+  const timer=setInterval(()=>{if(dead||document.hidden||(!c.admin&&(!configuration||root.closest('.ops-pane')?.hidden))||collection||preview||document.activeElement===reference||document.activeElement===filter||document.activeElement===photographer||document.querySelector('.qr-ticket-dialog[open]'))return;load().catch(fail);},10000);configure().catch(fail);
+>>>>>>> Stashed changes
   return {scope:c.scope,destroy(){dead=true;clearInterval(timer);epoch++;dropImages();preview?.close();root.replaceChildren();}};
  }
  window.LuceStaffDesk={mount};

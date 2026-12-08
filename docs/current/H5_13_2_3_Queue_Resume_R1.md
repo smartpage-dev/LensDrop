@@ -1,0 +1,25 @@
+# H5.13.2.3 Queue Resume R1 — Station-only repair
+
+## Evidence and cause
+The user supplied three cloud exports. The event snapshot has two station registrations with the same name: the older revoked station and a replacement active station, both paused. Three jobs remain ready. The cloud version is 0.2.0-alpha.13.2-hostinger.5.13.2.3.r1. These are cloud snapshots, not local process logs. The screenshot reports `Station is busy; refresh and retry`, which the shipped UI maps to `wait_for_station_activity`. Source inspection shows that a background synchronization can start during the two awaited cloud validations and cause this refusal, or the initial check can encounter a currently running sync. Exact timing on the MSI laptop remains unverified.
+
+## Changes
+- Reserve the queue transition before awaiting cloud or existing activity. New automatic sync/spool work cannot start during it. Existing activity may drain for up to 15 seconds; if it does not, leave paused and return a specific timeout. Reserve is released on success or failure.
+- Recheck the current station scope, cloud signing identity, paused and simulation state, local unresolved physical jobs, profile revisions, and authoritative queue before resuming. Do not weaken existing non-test or full-queue guards. Concurrent configuration changes are refused while the transition is active; explicit pause invalidates an in-flight resume. No forced unpause or automatic resubmission.
+- Display the transition phase and add Download station diagnostics under Print queue. Diagnostics are a bounded in-memory snapshot (last 80 relevant events in this process), with no tokens, identities, URLs, filenames, photo bytes or local paths. Download before restarting if a problem occurs.
+- Explain optional local Staff Photo Desk permission denial; do not repeatedly poll an unconfigured/denied or hidden local desk. Existing explicit Refresh setup remains available. Cloud print delivery is independent of local desk permission.
+- Cloud Admin R1, Photographer APK, Admin Lite APK, database schema, pairing credentials, existing profiles and print ledger are unchanged.
+
+## Apply and test (Windows)
+1. Keep the station paused and stop new requests. Review all three known waiting jobs, plus any additional jobs in Cloud Admin Print management. The two PDF jobs create files; the Simulation job produces no file. Current release does not have general cancellation of cloud-ready jobs. If any pending test job is unwanted or there are unreviewed/physical jobs, stay paused.
+2. Exit the Windows tray application completely. Back up both the portable program folder and `%LOCALAPPDATA%\LuceStudio\LensDropPrintStation` (or the configured private data folder). Do not delete or edit the private data.
+3. Extract the cumulative portable ZIP into the existing folder containing `LensDropStation.exe`, replacing the program files. This ZIP is for the H5.13.2.3 portable station, not the GitHub repo or the data directory. The existing EXE and bundled runtime are unchanged.
+4. Restart under the same Windows account and Ctrl+F5 in the local dashboard. Footer must show `H5.13.2.3 Print Station · Queue Resume R1`.
+5. In Print queue, Sync & refresh, verify the PDF profile is published and the replacement station is paired. Keep Simulation safety enabled. If all waiting jobs are reviewed and wanted, click Resume safe test queue once, then confirm. It may display waiting/checking while validation runs; do not click repeatedly. If refused, keep the queue paused and download station diagnostics before restarting. No need to re-pair or create additional jobs.
+6. If running, let the original requests process; click Sync & refresh if needed. Download generated PDFs from the local queue. Do not expect a PDF for Simulation. Cloud outcomes must be simulated/nonphysical, not collected. Review any failures before submitting another request.
+
+## Verification
+- Node 22.16.0, Linux: full station suite 84/84, including four new tests that exercise HTTP endpoints with controlled concurrent cloud requests. Covers sync during validation, draining existing sync, explicit pause invalidation, bounded wait/ retry, original PDF identity and diagnostic redaction/access control. Existing physical-job refusal tests retained.
+- Browser-assisted Chromium workflow: 13/13 checks, instrumented bridge to real local cloud R1 and station backends, including setup, PDF profile editing/publication, safe-resume, redacted diagnostic download, actual cloud-selected PDF output, correct dimensions, one simulated/non-collected order, and paused submission block. No uncaught browser errors. This is not live Hostinger/native Windows testing.
+- Windows packaging and source integrity checks, ZIP CRC and source patch verification recorded in package verification.
+- Actual Windows/DPAPI, live Hostinger resume timing and physical printer execution not tested by this repair. No cloud deployment needed for the current R1 installation. Full GitHub source carries the already-deployed cloud R1; guarded source patch is for exact Admin R1 source only.

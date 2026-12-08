@@ -1,0 +1,115 @@
+{
+  "schema": "lensdrop-h6-field-acceptance/1",
+  "candidate": "H6 RC1",
+  "candidate_sha256": "",
+  "reviewer": "",
+  "environment": "",
+  "gates": {
+    "HOSTINGER": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "BACKUP_RESTORE": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "WINDOWS_NATIVE": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "WINDOWS_CRASH": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "PDF": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "PHYSICAL": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "PRINT_INTERRUPTION": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "ANDROID_BUILD": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "ANDROID_INTAKE": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "ANDROID_SOAK": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "CAMERA_FTPS": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "EVENT_BURST": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "GUEST_PRIVACY": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "STAFF_SCOPE": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    },
+    "UI_ACCEPTANCE": {
+      "status": "not_run",
+      "date": "",
+      "evidence_file": "",
+      "evidence_sha256": "",
+      "notes": ""
+    }
+  },
+  "production_approved": false
+}

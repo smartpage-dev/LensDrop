@@ -1,0 +1,17 @@
+.ops-monitor{background:#f8fbf9;border:1px solid #cce2da;border-radius:17px;padding:17px;color:#213c35}
+.ops-monitor .ops-header h2{margin:0 0 5px;font-weight:750}.ops-monitor .ops-header p{margin:0 0 12px;color:#557065}
+.ops-monitor .ops-buttons{display:flex;flex-wrap:wrap;gap:8px}.ops-monitor .ops-buttons button{margin:0}
+.ops-monitor .ops-message{font-size:12px;color:#597167;margin:10px 0}
+.ops-monitor .ops-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:15px 0}
+.ops-monitor .ops-card{background:#fff;border:1px solid #dce7e1;padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.ops-monitor .ops-title{font-size:10px;letter-spacing:.07em;font-weight:700;color:#507064}.ops-monitor .ops-value{font-size:21px;overflow-wrap:anywhere}
+.ops-monitor .ops-note{font-size:10px;color:#63796e}
+.ops-monitor .ops-warnings{margin:10px 0 20px}.ops-monitor h3{font-size:15px;margin:15px 0 9px}
+.ops-monitor .ops-alert{padding:9px 11px;border:1px solid #d8e4dd;border-radius:9px;background:#fff;margin:7px 0;display:flex;gap:9px;flex-wrap:wrap;font-size:12px}
+.ops-monitor .ops-alert.critical{border-left:4px solid #a33239}.ops-monitor .ops-alert.warning{border-left:4px solid #b37b28}
+.ops-monitor .ops-alert.notice{border-left:4px solid #447f74}
+.ops-monitor .ops-device-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.ops-monitor .ops-device{border:1px solid #d7e5df;background:#fff;padding:12px;border-radius:12px}
+.ops-monitor .ops-device p{font-size:12px;line-height:1.45;margin:7px 0;color:#3f5b50}.ops-monitor .ops-device small{font-size:11px;color:#76877f}
+.ops-monitor .ops-state{display:block;font-size:10px;letter-spacing:.08em;color:#446d5f;font-weight:800;margin-top:5px}
+@media(max-width:500px){.ops-monitor{padding:10px}.ops-monitor .ops-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}

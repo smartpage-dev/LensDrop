@@ -135,7 +135,7 @@ async function routeInner(c){const {store:s,p,method,url,req,res,admin,device,re
   const event=scope.event;need(s.one('SELECT id FROM events WHERE id=?',event),404,'event_not_found');
   if(!m[2]&&method==='GET'){
    const rows=s.all("SELECT d.id,d.label,d.state,d.created,d.token,count(m.photo_id) AS count FROM deliveries d LEFT JOIN collection_memberships m ON m.delivery_id=d.id AND m.active=1 WHERE d.event_id=? AND d.kind='group' GROUP BY d.id ORDER BY d.created DESC LIMIT 100",event);
-   json(res,200,{groups:rows.map(g=>({id:g.id,label:g.label,state:g.state,created:g.created,count:g.count,guest_path:'/p/'+g.token}))});return true;
+   json(res,200,{groups:rows.filter(g=>m[1]||g.state==='open').map(g=>({id:g.id,label:g.label,state:g.state,created:g.created,count:g.count,...(m[1]&&g.state==='open'?{guest_path:'/p/'+g.token}:{})}))});return true;
   }
   if(m[2]&&method==='GET'){
    const d=s.one("SELECT id,label,kind,state FROM deliveries WHERE id=? AND event_id=? AND kind='group'",m[2],event);need(d,404,'group_not_found');

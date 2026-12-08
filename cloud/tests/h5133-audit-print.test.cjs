@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs');
+const {fixture,P}=require('./h5-fixture.cjs');
+const spec=j=>Object.fromEntries(['id','event_id','device_id','station_id','sha256','bytes','profile_id','profile_revision','copies'].map(k=>[k,j[k]]));
+const grant=async f=>(await f.call('/v1/events/'+f.event.id+'/admin-lite-grants',{label:'Restricted test staff',permissions:['pairing'],hours:1})).body.token;
+const approve=(f,inv,c,t)=>f.call('/v1/admin-lite/pairings/'+inv.id+'/approve',{code:c.response.body.code},t);
+test('LD-005 staff cannot restore revoked or take over print-enabled identities, including owner-created invitations',async()=>{const f=await fixture();try{
+ const {st,dev}=await f.ready(),t=await grant(f),route='/v1/admin-lite/events/'+f.event.id+'/pairings',body={kind:'phone',label:'Test phone',origin:'https://test.example.invalid',permissions:{},replace_device_id:dev.id};
+ assert.equal((await f.call(route,body,t)).status,403);await f.call('/v1/devices/'+dev.id+'/revoke',{});assert.equal((await f.call(route,{...body,reactivate:true},t)).status,403);
+ const inv=(await f.invite('phone',{print:true,station_id:st.id,max_copies:1})).body,c=await f.claim(inv);assert.equal((await approve(f,inv,c,t)).status,403);assert.equal((await f.call('/v1/device/print-config',undefined,c.token)).status,401);
+ assert.equal((await f.call('/v1/pairings/'+inv.id+'/approve',{code:c.response.body.code})).status,200,'master admin retains privilege');
+ const ordinary=await f.enroll('phone',{}),fresh=(await f.call(route,{...body,replace_device_id:ordinary.id},t)).body,cc=await f.claim(fresh);assert.equal((await f.call('/v1/devices/'+ordinary.id+'/revoke',{})).status,200);assert.equal((await approve(f,fresh,cc,t)).status,403);assert.equal(f.app.store.one('SELECT revoked FROM devices WHERE id=?',ordinary.id).revoked,1);
+ const ordinary2=await f.enroll('phone',{}),fresh2=(await f.call(route,{...body,replace_device_id:ordinary2.id},t)).body,ccc=await f.claim(fresh2);await f.call('/v1/devices/'+ordinary2.id+'/print-permissions',{print:true,station_id:st.id,max_copies:1});assert.equal((await approve(f,fresh2,ccc,t)).status,403);
+ assert.ok(f.app.store.one('SELECT count(*) n FROM staff_pairing_audit WHERE action=?','created').n>=2);
+ }finally{await f.close();}});
+test('LD-006 immutable sent boundary rejects regressions including indirect downgrade, permits explicit before-submit recovery',async()=>{const f=await fixture();try{
+ const {st,dev}=await f.ready(),b=await f.jpeg(),j=f.job(st,dev,b);await f.uploadPrint(j,b,dev);
+ const rep=(job,state,revision,extra={})=>f.call('/v1/station/jobs/report',{job,state,revision,...extra},st.token);
+ assert.equal((await rep(j,'submitting',1)).status,200);assert.equal((await rep(j,'submitted_unconfirmed',2)).status,200);
+ for(const state of ['ready','receiving','failed_before_submit','authorization_expired','cancelled','simulated'])assert.equal((await rep(j,state,3,{before_submit:true})).status,409,state);
+ assert.equal((await rep(j,'awaiting_file',3)).status,400);
+ await f.restart();assert.ok(!(await f.call('/v1/station/jobs',undefined,st.token)).body.jobs.some(x=>x.id===j.id));assert.equal((await rep(j,'ready',99)).status,409);
+ const j2=f.job(st,dev,b);await f.uploadPrint(j2,b,dev);assert.equal((await rep(j2,'submitting',1)).status,200);assert.equal((await rep(j2,'failed_before_submit',2)).status,409);assert.equal((await rep(j2,'failed_before_submit',2,{before_submit:true})).status,200);assert.equal((await rep(j2,'ready',3)).status,200);
+ }finally{await f.close();}});
+async function archived(f,dev,b){const r=await f.call('/v1/uploads',{client_id:crypto.randomUUID(),filename:'TEST.JPG',size:b.length,sha256:P.hash(b)},dev.token);assert.equal(r.status,201);for(let off=0;off<b.length;off+=P.CHUNK){const part=b.subarray(off,off+P.CHUNK),rr=await fetch(f.base+'/v1/uploads/'+r.body.upload_id+'/chunks?offset='+off,{method:'POST',headers:{Authorization:'Bearer '+dev.token,'Content-Type':'application/octet-stream','X-Chunk-SHA256':P.hash(part)},body:part});assert.equal(rr.status,200);}const done=await f.call('/v1/uploads/'+r.body.upload_id+'/complete',{},dev.token);assert.equal(done.status,200,JSON.stringify(done.body));return done.body.receipt.photo_id;}
+test('LD-001 60 sequential 12 MiB archived desk orders reclaim verified recoverable print copies without clearing history or originals',async()=>{const f=await fixture();try{
+ const {st,dev}=await f.ready(),jpeg=await f.jpeg(),b=Buffer.concat([jpeg,Buffer.alloc(12*1024**2-jpeg.length)]),photo=await archived(f,dev,b),ids=[];
+ for(let n=0;n<60;n++){const id=crypto.randomUUID();ids.push(id);const order=await f.call('/v1/events/'+f.event.id+'/staff/orders',{id,photo_id:photo,station_id:st.id,profile_id:f.profile.id,profile_revision:1,copies:1});assert.equal(order.status,201,JSON.stringify(order.body));const j=spec(order.body.job);const report=await f.call('/v1/station/jobs/report',{job:j,state:'submitted_unconfirmed',revision:2,asset_sha256:j.sha256,asset_bytes:j.bytes},st.token);assert.equal(report.status,200);assert.equal(f.app.store.one('SELECT asset_reserved n FROM print_jobs WHERE id=?',id).n,0);}
+ assert.equal(f.app.store.one('SELECT count(*) n FROM print_jobs').n,60);assert.equal(f.app.store.one('SELECT count(*) n FROM print_jobs WHERE state=?','submitted_unconfirmed').n,60);assert.equal(P.hash(fs.readFileSync(f.app.store.file('originals',photo+'.jpg'))),P.hash(b));assert.equal((await f.call('/v1/station/jobs',undefined,st.token)).body.jobs.length,0);
+ }finally{await f.close();}});
+test('LD-001 ready or uncertain without independently recoverable source remains retained',async()=>{const f=await fixture();try{const {st,dev}=await f.ready(),b=await f.jpeg(),j=f.job(st,dev,b);await f.uploadPrint(j,b,dev);const report=(state,revision)=>f.call('/v1/station/jobs/report',{job:j,state,revision,asset_sha256:j.sha256,asset_bytes:j.bytes},st.token);await report('ready',1);await report('outcome_unknown',2);assert.equal(f.app.store.one('SELECT asset_reserved FROM print_jobs WHERE id=?',j.id).asset_reserved,b.length);assert.ok(fs.existsSync(f.app.store.file('print-assets',j.id+'.part')));}finally{await f.close();}});

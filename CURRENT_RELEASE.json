@@ -1,4 +1,5 @@
 {
+<<<<<<< Updated upstream
   "release": "H5.12.2 Claude P1 Reliability Patch (Android-only)",
   "cloud_version": "0.2.0-alpha.12-hostinger.5.12.1",
   "cloud_schema": 11,
@@ -11,4 +12,28 @@
   "cloud_redeploy_required": false,
   "live_hostinger_deployed_by_assistant": false,
   "production_approved": false
+=======
+  "release": "H6 Engineering RC1",
+  "basis": "H5.15 Event Scale and Recovery",
+  "cloud_version": "0.3.0-rc.1-hostinger.h6",
+  "cloud_schema": 17,
+  "android_photographer_version": "0.2.0-alpha.12-h5.13.2.1",
+  "android_photographer_code": 26,
+  "android_photo_schema": 11,
+  "windows_station": "0.2.0-rc.1.h6",
+  "admin_lite_android_source": "0.1.0-alpha.1 native HTTPS wrapper; H5.13.2 scoped cloud contract",
+  "admin_lite_apk_compiled": false,
+  "status": "Engineering candidate; field acceptance required",
+  "changes": "Cumulative audited checkpoint; LD-001/005/006/008/012. Explicit guarded physical mode, held physical jobs, verified cache release, immutable submission boundary, owner-only privileged staff pairing.; Capacity and Recovery; UI and Maintainability; Rebased Operations Monitor; Event Scale and Recovery; Engineering RC1",
+  "database_migration_required": "Cloud schema 17; preserve and back up existing persistent data. See current operator guide.",
+  "cloud_redeploy_required": true,
+  "live_hostinger_deployed_by_assistant": false,
+  "production_approved": false,
+  "android_print_schema": 4,
+  "previous_source_sha256": "d4508be4c56b35770a95f25042ad412ab26412e6f17bd8fa92d366bc639e64d5",
+  "android_rebuild_required": false,
+  "field_acceptance_status": "NOT_RUN / not production approved",
+  "release_candidate": "H6 RC1",
+  "field_acceptance_checklist": "docs/current/H6_FIELD_ACCEPTANCE.md"
+>>>>>>> Stashed changes
 }

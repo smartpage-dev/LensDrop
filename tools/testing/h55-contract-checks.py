@@ -4,6 +4,8 @@ import json,re,os
 r=Path(os.environ.get('LENSDROP_SOURCE_ROOT',Path(__file__).resolve().parents[2]));j=r/'clients/android/app/src/main/java/app/lensdrop/transfer';checks=[]
 def read(p):return (r/p).read_text()
 def ck(name,ok):assert ok,name;checks.append(name);print('PASS',name)
+if json.loads(read('cloud/package.json'))['version']!='0.2.0-alpha.8-hostinger.5.5':
+ print('NOT APPLICABLE: historical H5.5/H5.6.1 source contract. Run current snapshot and regression gates.');raise SystemExit(0)
 ck('Cloud H55 version',json.loads(read('cloud/package.json'))['version']=='0.2.0-alpha.8-hostinger.5.5')
 ck('Station H55 version',json.loads(read('clients/print-station/package.json'))['version']=='0.1.3-alpha.h5.5')
 b=read('clients/android/app/build.gradle');ck('Android version code12',bool(re.search(r'versionCode\s+12\b',b)));ck('Android version H561',"versionName '0.2.0-alpha.6-h5.6.1'" in b);ck('Android ID retained','app.lensdrop.transfer' in b)

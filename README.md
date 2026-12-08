@@ -1,4 +1,14 @@
+<<<<<<< Updated upstream
 # LensDrop Admin Lite · 0.1.0-alpha.1
+=======
+# LensDrop — current release
+
+Use `CURRENT_RELEASE.json` and `START_CURRENT_RELEASE.md` as the authoritative current release reference.
+
+## Historical release notes (not current deployment instructions)
+
+# Current: H5.13.2.3 operations workspace
+>>>>>>> Stashed changes
 
 An **independent Android APK source project**, package `app.lensdrop.adminlite`, not a modification of the photographer app (`app.lensdrop.transfer`).
 

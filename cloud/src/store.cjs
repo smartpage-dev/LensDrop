@@ -22,21 +22,8 @@ class Store {
   constructor(root) {
     this.root = path.resolve(root);
     fs.mkdirSync(this.root, { recursive: true, mode: 0o700 });
-    this.lockPath = path.join(this.root, 'server.lock');
-    this.lockValue = JSON.stringify({ pid: process.pid, nonce: id() });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { fs.writeFileSync(this.lockPath, this.lockValue, { flag: 'wx', mode: 0o600 }); break; }
-      catch (e) {
-        if (e.code !== 'EEXIST' || attempt) throw new Error('Data directory is locked by another server. Use one process only.');
-        let previous;
-        try { previous = JSON.parse(fs.readFileSync(this.lockPath, 'utf8')); }
-        catch { throw new Error('Unreadable server.lock; investigate before removing it.'); }
-        let alive = true;
-        try { process.kill(previous.pid, 0); } catch (err) { if (err.code === 'ESRCH') alive = false; }
-        if (alive) throw new Error('A LensDrop server is already using this data directory.');
-        fs.unlinkSync(this.lockPath);
-      }
-    }
+    this.owner=require('./exclusive-owner.cjs').acquire(this.root,'server.lock');
+    try {
     for (const dir of ['chunks', 'originals', 'delivery', 'thumbs', 'temp', 'branding']) {
       fs.mkdirSync(path.join(this.root, dir), { recursive: true, mode: 0o700 });
     }
@@ -80,6 +67,16 @@ class Store {
     require('./event-management.cjs').migrate(this);
     require('./photo-controls.cjs').migrate(this);
     require('./early-delivery.cjs').migrate(this);
+<<<<<<< Updated upstream
+=======
+    require('./camera-inbox.cjs').migrate(this);
+    require('./guest-upload.cjs').migrate(this);
+    require('./event-audiences.cjs').migrate(this);
+    require('./admin-lite-scoped.cjs').migrate(this);
+    require('./ops-monitor.cjs').migrate(this);
+    if(this.one('PRAGMA user_version').user_version<17)this.db.exec('PRAGMA user_version=17');
+    }catch(e){try{this.db?.close();}finally{this.owner.close();}throw e;}
+>>>>>>> Stashed changes
   }
   one(sql, ...args) { return this.db.prepare(sql).get(...args); }
   all(sql, ...args) { return this.db.prepare(sql).all(...args); }
@@ -94,8 +91,7 @@ class Store {
     return path.join(this.root, dir, key);
   }
   close() {
-    this.db.close();
-    try { if (fs.readFileSync(this.lockPath, 'utf8') === this.lockValue) fs.unlinkSync(this.lockPath); } catch {}
+    try{this.db.close();}finally{this.owner.close();}
   }
 }
 module.exports = { Store, HttpError, requireValue, digest, id, syncDir };
