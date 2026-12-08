@@ -1,7 +1,9 @@
-# LensDrop Direct Camera - H6.1 Alpha 1 (EXPERIMENTAL)
-Independent package `app.lensdrop.cameraprobe`, code 1, Android 10+; no Internet permission, no camera write/delete/remote shutter, no upload/QR/print integration. Photographer APK code 26 remains unchanged. This is a source candidate, not a compiled APK or certified Panasonic adapter.
+# LensDrop Direct Camera - H6.1 Alpha 1.1 (EXPERIMENTAL)
+Independent package `app.lensdrop.cameraprobe`, code 2, Android 10+; no Internet permission, no camera write/delete/remote shutter, no upload/QR/print integration. Photographer APK code 26 remains unchanged. This is a source candidate, not a compiled APK or certified Panasonic adapter.
 
 ## Build and test
+Alpha 1.1 fixes `UnspecifiedRegisterReceiverFlag` reported in the Alpha 1 GitHub lint run. AndroidX Core 1.15.0 is pinned for `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)` across supported Android versions. The package-scoped immutable permission PendingIntent and `UsbManager.hasPermission` check are retained. No lint checks are disabled. Do not merge the probe into stable. If the workflow is missing from Actions, register only `.github/workflows/camera-probe-android.yml` on the default branch, not the probe source. The workflow name remains unchanged.
+
 On the experimental branch, run GitHub Actions **LensDrop Camera Probe - H6.1 Alpha 1** with SDK license acceptance. Download the debug APK artifact only after both assemble and lint pass. Locally use JDK 17, Gradle 8.11.1, Android SDK 35/build-tools 35.0.0; run `gradle --no-daemon :app:assembleDebug :app:lintDebug` from this directory. Debug signing may differ between runs; uninstall ONLY the Probe app if required (export private copies first), never the Photographer app.
 
 ## S5IIX first test (non-production test card)

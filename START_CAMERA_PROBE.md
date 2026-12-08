@@ -1,2 +1,4 @@
-# H6.1 Alpha 1 — separate experimental branch
+# H6.1 Alpha 1.1 — separate experimental branch
 Start from stable/h6-rc2 and create `experimental/h6.1-alpha1`. Apply the Alpha 1 small patch with preview/apply, or import the full experimental source. Do not merge this candidate back to the stable branch. Read `clients/camera-probe/README.md` and `Visual_Quick_Guide.html`. Trigger only the Camera Probe workflow; install only its distinct package. No APK has been compiled here. The Photographer app and all current intake methods remain unchanged. No cloud or Windows deployment changes are needed for this experimental overlay.
+
+For an existing Alpha 1 checkout, apply only the Alpha 1.1 patch on `experimental/h6.1-alpha1` and commit/push. Select **LensDrop Camera Probe - H6.1 Alpha 1** and that branch again; the workflow name and output artifact name are unchanged. No need to edit the default branch if already registered.

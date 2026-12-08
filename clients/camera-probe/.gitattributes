@@ -1,0 +1,4 @@
+# Preserve exact source hashes on Windows and Linux.
+.gitattributes text eol=lf
+*.xml text eol=lf
+*.properties text eol=lf

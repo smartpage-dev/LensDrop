@@ -43,6 +43,13 @@ jobs:
       - name: Build and lint separate debug APK
         working-directory: clients/camera-probe
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Upload lint diagnostics if build fails
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: LensDrop-CameraProbe-Lint-Diagnostics
+          path: clients/camera-probe/app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
       - name: APK hash and source commit
         run: |
           sha256sum clients/camera-probe/app/build/outputs/apk/debug/*.apk > CAMERA_PROBE_APK_SHA256.txt

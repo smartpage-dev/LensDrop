@@ -1,3 +1,13 @@
 {
- "release":"H6.1 Alpha 1 Camera Probe", "branch":"experimental/h6.1-alpha1", "stable_base":"H6 RC2", "android_package":"app.lensdrop.cameraprobe", "version_code":1, "native_apk_built":false, "hardware_acceptance":"NOT_RUN", "production_approved":false, "stable_photographer_changed":false
+  "release": "H6.1 Alpha 1.1 Camera Probe - USB receiver lint fix",
+  "branch": "experimental/h6.1-alpha1",
+  "stable_base": "H6 RC2",
+  "android_package": "app.lensdrop.cameraprobe",
+  "version_code": 2,
+  "native_apk_built": false,
+  "hardware_acceptance": "NOT_RUN",
+  "production_approved": false,
+  "stable_photographer_changed": false,
+  "version_name": "0.1.0-alpha.1.1-h6.1",
+  "build_status": "Alpha 1 assembly completed; lint failed in user GitHub run; Alpha 1.1 assembly/lint NOT RUN"
 }

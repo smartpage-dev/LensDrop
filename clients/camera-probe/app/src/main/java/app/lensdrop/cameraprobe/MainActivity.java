@@ -8,6 +8,7 @@ import android.os.*;
 import android.view.*;
 import android.widget.*;
 import android.net.Uri;
+import androidx.core.content.ContextCompat;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -24,13 +25,16 @@ public final class MainActivity extends Activity {
     private final BroadcastReceiver permissionReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(PERMISSION.equals(i.getAction())){permissionPending=false;if(!dead){UsbDevice d=selected();status.setText(d!=null&&usb.hasPermission(d)?"USB permission granted. Tap Inspect camera.":"USB permission not granted. Reconnect or retry.");buttons();}}}};
     @Override public void onCreate(Bundle b){super.onCreate(b);usb=(UsbManager)getSystemService(USB_SERVICE);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(24),dp(18),dp(24));ScrollView scroll=new ScrollView(this);scroll.addView(root);setContentView(scroll);
-        TextView title=new TextView(this);title.setText("LensDrop Direct Camera\nH6.1 · Alpha 1 · USB Probe");title.setTextSize(23);root.addView(title);
+        TextView title=new TextView(this);title.setText("LensDrop Direct Camera\nH6.1 · Alpha 1.1 · USB Probe");title.setTextSize(23);root.addView(title);
         text(root,"Experimental / 實驗版本 · No upload, printing, remote shutter or camera writes. Use a test card. USB camera originals remain untouched.");
         devices=new Spinner(this);root.addView(devices);refresh=button(root,"1 · Scan USB devices / 掃描",v->scan());permission=button(root,"2 · Request USB access / 授權",v->requestAccess());probe=button(root,"3 · Inspect read-only / 檢查",v->inspect());
         photos=new Spinner(this);root.addView(photos);download=button(root,"4 · Copy selected JPEG / 複製",v->download());storage=button(root,"Storage-mode test: pick one JPEG (SAF) / 選擇檔案",v->pickStorage());export=button(root,"5 · Export last verified copy / 匯出",v->exportLast());copy=button(root,"Copy redacted diagnostic text / 複製診斷",v->copyReport());
         status=text(root,"Connect a data-capable USB-C cable in host/OTG mode.");report=text(root,"");report.setTextIsSelectable(true);
         devices.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> a){clearList();buttons();}public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id){if(!busy&&!Objects.equals(listedDevice,selected()==null?"":selected().getDeviceName()))clearList();buttons();}});
-        if(Build.VERSION.SDK_INT>=33)registerReceiver(permissionReceiver,new IntentFilter(PERMISSION),Context.RECEIVER_NOT_EXPORTED);else registerReceiver(permissionReceiver,new IntentFilter(PERMISSION));scan();
+        // ContextCompat applies non-exported receiver protection on API 29-32 as well as 33+.
+        ContextCompat.registerReceiver(this, permissionReceiver, new IntentFilter(PERMISSION),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+        scan();
     }
     private int dp(int x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
     private TextView text(LinearLayout root,String value){TextView t=new TextView(this);t.setText(value);t.setTextSize(15);t.setPadding(0,dp(8),0,dp(8));root.addView(t);return t;}
