@@ -6,12 +6,12 @@ public final class PtpWireTest {
  static byte[] ints(int...p){ByteBuffer b=ByteBuffer.allocate(p.length*4).order(ByteOrder.LITTLE_ENDIAN);for(int i:p)b.putInt(i);return b.array();}
  static byte[] join(byte[]...p)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();for(byte[] x:p)b.write(x);return b.toByteArray();}
  static class Fake implements PtpWire.Link{byte[] data;int pos,chunk;byte[] sent;boolean zero,stop;Fake(byte[] data,int chunk){this.data=data;this.chunk=chunk;}public int send(byte[] b,int t){sent=b.clone();return b.length;}public int receive(byte[] b,int t){if(zero){zero=false;return 0;}if(pos==data.length)return -1;int n=Math.min(Math.min(b.length,chunk),data.length-pos);System.arraycopy(data,pos,b,0,n);pos+=n;return n;}public void check()throws IOException{if(stop)throw new IOException("detached");}}
- static void str(ByteBuffer b,String s){byte[] bytes=s.getBytes(java.nio.charset.StandardCharsets.UTF_16LE);b.put((byte)(s.length()+1)).put(bytes).putShort((short)0);}
+ static void str(ByteBuffer b,String s){if(s.isEmpty()){b.put((byte)0);return;}byte[] bytes=s.getBytes(java.nio.charset.StandardCharsets.UTF_16LE);b.put((byte)(s.length()+1)).put(bytes).putShort((short)0);}
  static byte[] object(int format,long size,String name){ByteBuffer b=ByteBuffer.allocate(512).order(ByteOrder.LITTLE_ENDIAN);b.putInt(0x10001).putShort((short)format).putShort((short)0).putInt((int)size);b.position(52);str(b,name);str(b,"20261209T000000");str(b,"20261209T000000");str(b,"");return Arrays.copyOf(b.array(),b.position());}
  static void shorts(ByteBuffer b,int... a){b.putInt(a.length);for(int i:a)b.putShort((short)i);}
  public static void main(String[]args)throws Exception{
  byte[] command=PtpWire.command(0x1007,4,0x10001,0,-1);ByteBuffer cb=PtpWire.le(command);ok(cb.getInt()==24&&cb.getShort()==1&&cb.getShort()==0x1007&&cb.getInt()==4&&cb.getInt()==0x10001&&cb.getInt()==0&&cb.getInt()==-1);
- for(int op:new int[]{0x100b,0x100f,0x100e,0x1016,0x9401,0x9402,0x9104,0x9113})fail(()->PtpWire.command(op,1));
+ for(int op:new int[]{0x100b,0x100f,0x100e,0x1016,0x9401,0x9402,0x9102,0x9103,0x9104,0x9113})fail(()->PtpWire.command(op,1));
  byte[] response=packet(3,0x2001,1,new byte[0]);byte[] all=join(packet(2,0x1004,1,ints(1,0x10001)),response);
  for(int chunk:new int[]{1,7,12,16,16384}){Fake f=new Fake(all,chunk);f.zero=true;PtpWire.Result r=new PtpWire(f).query(0x1004,1);ok(r.ok()&&Arrays.equals(PtpWire.ids(r.data),new int[]{0x10001}));}
  PtpWire w=new PtpWire(new Fake(packet(3,0x2005,1,new byte[0]),64));ok(!w.query(0x1007,1,0,0,0).ok()&&!w.broken());

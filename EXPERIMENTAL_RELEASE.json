@@ -1,13 +1,13 @@
 {
-  "release": "H6.1 Alpha 1.2 - S9 USB PTP lab",
+  "release": "H6.1 Alpha 1.3 - S9 diagnostic acquisition",
   "branch": "experimental/h6.1-alpha1",
   "stable_base": "H6 RC2",
-  "predecessor": "H6.1 Alpha 1.1 Windows EOL R2",
+  "predecessor": "H6.1 Alpha 1.2",
   "android_package": "app.lensdrop.cameraprobe",
-  "version_code": 3,
-  "version_name": "0.1.0-alpha.1.2-h6.1",
+  "version_code": 4,
+  "version_name": "0.1.0-alpha.1.3-h6.1",
   "native_apk_built": false,
-  "hardware_acceptance": "Alpha 1.1 S9 discovery and standard session observed; Alpha 1.2 not tested",
+  "hardware_acceptance": "Alpha 1.2 DC-S9 firmware 2.1 raw PTP, C108, object info and GetObject 557568 bytes demonstrated; JPEG validation failed; original SD equality not established. Alpha 1.3 hardware and native build pending.",
   "production_approved": false,
   "stable_photographer_changed": false
 }

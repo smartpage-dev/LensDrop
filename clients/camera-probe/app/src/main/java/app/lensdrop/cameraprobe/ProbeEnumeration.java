@@ -7,11 +7,13 @@ import java.util.*;
 final class ProbeEnumeration {
     static final int JPEG=0x3801, FOLDER=0x3001, MAX_OBJECTS=200, MAX_FOLDERS=32, MAX_CALLS=48;
     static final class Item {
-        final int handle,storage,format; final long size; final String name,created,modified;
-        Item(int handle,int storage,int format,long size,String name,String created,String modified){this.handle=handle;this.storage=storage;this.format=format;this.size=size;this.name=name;this.created=created;this.modified=modified;}
-        boolean jpeg(){return format==JPEG&&CopyVerifier.jpegName(name)&&size>=4&&size<=CopyVerifier.LIMIT;}
-        boolean same(Item other){return other!=null&&handle==other.handle&&storage==other.storage&&format==other.format&&size==other.size&&Objects.equals(name,other.name)&&Objects.equals(created,other.created)&&Objects.equals(modified,other.modified);}
-        @Override public String toString(){return String.format(Locale.ROOT,"0x%08x · %s · %d bytes",handle,name==null?"(unnamed)":name.replaceAll("[\\p{Cntrl}]","?"),size);}
+        final int handle,storage,format,protection,thumbFormat,thumbWidth,thumbHeight,width,height,depth,parent,association,associationDesc,sequence; final long size,thumbSize; final String name,created,modified,keywords;
+        Item(int handle,int storage,int format,long size,String name,String created,String modified){this(handle,storage,format,0,size,0,0,0,0,0,0,0,0,0,0,0,name,created,modified,"");}
+        Item(int handle,int storage,int format,int protection,long size,int thumbFormat,long thumbSize,int thumbWidth,int thumbHeight,int width,int height,int depth,int parent,int association,int associationDesc,int sequence,String name,String created,String modified,String keywords){this.handle=handle;this.storage=storage;this.format=format;this.protection=protection;this.size=size;this.thumbFormat=thumbFormat;this.thumbSize=thumbSize;this.thumbWidth=thumbWidth;this.thumbHeight=thumbHeight;this.width=width;this.height=height;this.depth=depth;this.parent=parent;this.association=association;this.associationDesc=associationDesc;this.sequence=sequence;this.name=name;this.created=created;this.modified=modified;this.keywords=keywords;}
+        boolean jpeg(){return format==JPEG&&association==0&&CopyVerifier.jpegName(name)&&size>=4&&size<=CopyVerifier.LIMIT&&width>=0&&height>=0;}
+        boolean same(Item o){return o!=null&&handle==o.handle&&storage==o.storage&&format==o.format&&protection==o.protection&&size==o.size&&thumbFormat==o.thumbFormat&&thumbSize==o.thumbSize&&thumbWidth==o.thumbWidth&&thumbHeight==o.thumbHeight&&width==o.width&&height==o.height&&depth==o.depth&&parent==o.parent&&association==o.association&&associationDesc==o.associationDesc&&sequence==o.sequence&&Objects.equals(name,o.name)&&Objects.equals(created,o.created)&&Objects.equals(modified,o.modified)&&Objects.equals(keywords,o.keywords);}
+        String evidence(){return String.format(Locale.ROOT,"handle=%08x storage=%08x format=%04x protection=%d size=%d dimensions=%dx%d depth=%d thumb=%04x/%d/%dx%d parent=%08x association=%04x desc=%08x sequence=%s",handle,storage,format,protection,size,width,height,depth,thumbFormat,thumbSize,thumbWidth,thumbHeight,parent,association,associationDesc,Integer.toUnsignedString(sequence));}
+        @Override public String toString(){return String.format(Locale.ROOT,"0x%08x · %s · %d bytes · %dx%d",handle,name==null?"(unnamed)":name.replaceAll("[\\p{Cntrl}]","?"),size,width,height);}
     }
     interface Reader { int[] handles(int storage,int format,int parent)throws IOException; Item info(int handle)throws IOException; void check()throws IOException; }
     final Reader reader; final StringBuilder log; final LinkedHashMap<Integer,Item> photos=new LinkedHashMap<>();

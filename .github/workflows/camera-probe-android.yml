@@ -27,12 +27,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Probe copy, enumeration and PTP wire tests
+      - name: Prepare synthetic JPEG fixtures
+        run: |
+          python -m venv /tmp/probe-fixture-venv
+          /tmp/probe-fixture-venv/bin/python -m pip install Pillow==12.3.0
+          PROBE_FIXTURES=/tmp/probe-fixtures /tmp/probe-fixture-venv/bin/python clients/camera-probe/tests/make_fixtures.py
+      - name: Probe copy, metadata, event, JPEG and USB-semantics tests
         working-directory: clients/camera-probe
         run: |
           mkdir -p /tmp/probe-tests
-          javac --release 17 -d /tmp/probe-tests app/src/main/java/app/lensdrop/cameraprobe/{CopyVerifier,ProbeEnumeration,PtpWire}.java tests/*.java
-          for t in CopyVerifierTest PtpWireTest ProbeEnumerationTest; do java -cp /tmp/probe-tests app.lensdrop.cameraprobe.$t; done
+          javac --release 17 -d /tmp/probe-tests app/src/main/java/app/lensdrop/cameraprobe/{CopyVerifier,ProbeEnumeration,PtpWire,JpegStructure,Quarantine,EventGate,GuardThrottle,RepeatHashes}.java tests/*.java
+          for t in CopyVerifierTest PtpWireTest ProbeEnumerationTest DiagnosticTest; do java -cp /tmp/probe-tests app.lensdrop.cameraprobe.$t; done
+          java -cp /tmp/probe-tests app.lensdrop.cameraprobe.AuditFixtureTest /tmp/probe-fixtures
+          java -cp /tmp/probe-tests app.lensdrop.cameraprobe.PtpWireUsbSemanticsTest /tmp/probe-fixtures/truncated_in_scan_at_557568.jpg
+          python tests/test_compare_reference.py
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
@@ -56,7 +64,7 @@ jobs:
           git rev-parse HEAD > CAMERA_PROBE_COMMIT.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: LensDrop-H6.1-Alpha1.2-CameraProbe-DEBUG
+          name: LensDrop-H6.1-Alpha1.3-CameraProbe-DEBUG
           path: |
             clients/camera-probe/app/build/outputs/apk/debug/*.apk
             clients/camera-probe/app/build/reports/lint-results-debug.html
