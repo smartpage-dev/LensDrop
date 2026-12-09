@@ -1,14 +1,15 @@
 {
-  "release": "H6.1 Alpha 2.4 - combined USB reliability and offline JPEG output profiles",
+  "release": "H6.1 Alpha 2.5 - final standalone automatic image output freeze candidate",
   "branch": "experimental/h6.1-alpha1",
   "stable_base": "H6 RC2",
-  "predecessor": "H6.1 Alpha 2.2",
+  "predecessor": "H6.1 Alpha 2.4",
   "android_package": "app.lensdrop.cameraprobe",
-  "version_code": 9,
-  "version_name": "0.1.0-alpha.2.4-h6.1",
+  "version_code": 10,
+  "version_name": "0.1.0-alpha.2.5-h6.1",
   "native_apk_built": false,
-  "hardware_acceptance": "Alpha 2.2: 234 locally validated JPEGs across two completed runs; 3 skipped folder objects, max observed pending 84. SD-original and physical count acceptance pending. Alpha 2.4 native/field gates pending.",
+  "hardware_acceptance": "Alpha 2.4 field output: 38 candidate-associated derivatives hash/decode verified; Alpha 2.5 native/field acceptance pending",
   "production_approved": false,
   "stable_photographer_changed": false,
-  "camera_roadmap": "USB-first; wireless backlog; no production changes. Output profile desk explicit offline generation; camera-side compressed retrieval unverified. Beta USB integration and automatic/manual selected event upload gated."
+  "camera_roadmap": "USB first; wireless backlog. Automatic output foreground worker and proof-gated post-disconnect local original release; reusable contract, no production integration. Design freeze gated by acceptance.",
+  "design_freeze_approved": false
 }

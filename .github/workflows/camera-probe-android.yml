@@ -36,8 +36,8 @@ jobs:
         working-directory: clients/camera-probe
         run: |
           mkdir -p /tmp/probe-tests
-          javac --release 17 -d /tmp/probe-tests app/src/main/java/app/lensdrop/cameraprobe/{CopyVerifier,ProbeEnumeration,PtpWire,JpegStructure,TiffFields,ExifOrientation,MpfIndex,CandidateArchive,Quarantine,EventGate,GuardThrottle,RepeatHashes,AutoJournal,AutoIntake,AcquisitionOptions,BurstSchedule,InterruptPump,OutputProfile,OutputStore,RecoveryInventory}.java tests/*.java
-          for t in CopyVerifierTest PtpWireTest ProbeEnumerationTest DiagnosticTest MpfIndexTest CandidateArchiveTest AutoIntakeTest AcquisitionOptionsTest BurstQueueTest InterruptPumpTest OutputProfileTest RecoveryInventoryTest; do java -cp /tmp/probe-tests app.lensdrop.cameraprobe.$t; done
+          javac --release 17 -d /tmp/probe-tests app/src/main/java/app/lensdrop/cameraprobe/{CopyVerifier,ProbeEnumeration,PtpWire,JpegStructure,TiffFields,ExifOrientation,MpfIndex,CandidateArchive,Quarantine,EventGate,GuardThrottle,RepeatHashes,AutoJournal,AutoIntake,AcquisitionOptions,BurstSchedule,InterruptPump,OutputProfile,OutputStore,RecoveryInventory,AutoOutputQueue}.java tests/*.java
+          for t in CopyVerifierTest PtpWireTest ProbeEnumerationTest DiagnosticTest MpfIndexTest CandidateArchiveTest AutoIntakeTest AcquisitionOptionsTest BurstQueueTest InterruptPumpTest OutputProfileTest RecoveryInventoryTest AutoOutputQueueTest; do java -cp /tmp/probe-tests app.lensdrop.cameraprobe.$t; done
           java -cp /tmp/probe-tests app.lensdrop.cameraprobe.AuditFixtureTest /tmp/probe-fixtures
           java -cp /tmp/probe-tests app.lensdrop.cameraprobe.PtpWireUsbSemanticsTest /tmp/probe-fixtures/truncated_in_scan_at_557568.jpg
           python tests/test_compare_reference.py
@@ -76,7 +76,7 @@ jobs:
           git rev-parse HEAD > CAMERA_PROBE_COMMIT.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: LensDrop-H6.1-Alpha2.4-CameraProbe-DEBUG
+          name: LensDrop-H6.1-Alpha2.5-CameraProbe-DEBUG
           path: |
             clients/camera-probe/app/build/outputs/apk/debug/*.apk
             clients/camera-probe/app/build/reports/lint-results-debug.html

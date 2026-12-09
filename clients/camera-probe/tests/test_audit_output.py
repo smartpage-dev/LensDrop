@@ -18,6 +18,14 @@ class OutputAudit(unittest.TestCase):
     def test_derivative(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'out.zip';self.make(p,'derived');self.assertEqual(audit(p)['derived_mode'],1)
+    def test_retention_ledger(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/'out.zip';h=self.make(p,'derived')
+            with zipfile.ZipFile(p,'a') as z:z.writestr('retention-ledger.tsv',f'source_sha256\tstate\tpolicy\n{h}\tOPTIMIZED_ONLY\tOPTIMIZED v1-delivery-e1600-q85-k1 -\n')
+            self.assertEqual(audit(p)['retention_states'],{'OPTIMIZED_ONLY':1})
+            p=pathlib.Path(d)/'bad.zip';h=self.make(p,'derived')
+            with zipfile.ZipFile(p,'a') as z:z.writestr('retention-ledger.tsv',f'source_sha256\tstate\tpolicy\n{h}\tPENDING\tOPTIMIZED v1-delivery-e1600-q85-k1 -\n')
+            with self.assertRaises(ValueError):audit(p)
     def test_failures(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'out.zip'
