@@ -1,14 +1,14 @@
 {
-  "release": "H6.1 Alpha 2.2 - experimental USB burst queue and Stop & Drain",
+  "release": "H6.1 Alpha 2.4 - combined USB reliability and offline JPEG output profiles",
   "branch": "experimental/h6.1-alpha1",
   "stable_base": "H6 RC2",
-  "predecessor": "H6.1 Alpha 2.1",
+  "predecessor": "H6.1 Alpha 2.2",
   "android_package": "app.lensdrop.cameraprobe",
-  "version_code": 8,
-  "version_name": "0.1.0-alpha.2.2-h6.1",
+  "version_code": 9,
+  "version_name": "0.1.0-alpha.2.4-h6.1",
   "native_apk_built": false,
-  "hardware_acceptance": "Alpha 2.1: 29 locally validated JPEGs; 31 observed handles, 2 skipped, no pending, mean 2157.24 ms; SD equality and physical counts pending. Alpha 2.2 native and field gates pending.",
+  "hardware_acceptance": "Alpha 2.2: 234 locally validated JPEGs across two completed runs; 3 skipped folder objects, max observed pending 84. SD-original and physical count acceptance pending. Alpha 2.4 native/field gates pending.",
   "production_approved": false,
   "stable_photographer_changed": false,
-  "camera_roadmap": "USB-first; wireless backlog; Beta gated; separate automatic local acquisition from auto-all or manual selected cloud upload policy; no production integration shipped."
+  "camera_roadmap": "USB-first; wireless backlog; no production changes. Output profile desk explicit offline generation; camera-side compressed retrieval unverified. Beta USB integration and automatic/manual selected event upload gated."
 }

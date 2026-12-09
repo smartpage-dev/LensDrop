@@ -17,7 +17,7 @@ final class DirectPtpSession implements AutoCloseable {
         wire=new PtpWire(new PtpWire.Link(){public int send(byte[] b,int timeout){return connection.bulkTransfer(out,b,b.length,timeout);}public int receive(byte[] b,int timeout){return connection.bulkTransfer(in,b,b.length,timeout);}public void check()throws IOException{guard.check();}});
     }
     static DirectPtpSession connect(UsbManager manager,UsbDevice d,Guard guard)throws IOException{
-        if(d==null||d.getVendorId()!=0x04da||d.getProductId()!=0x2382)throw new IOException("Raw PTP is limited to observed Panasonic 04da:2382 in Alpha 2.2");
+        if(d==null||d.getVendorId()!=0x04da||d.getProductId()!=0x2382)throw new IOException("Raw PTP is limited to observed Panasonic 04da:2382 in Alpha 2.4");
         guard.check();UsbInterface face=null;UsbEndpoint in=null,out=null,event=null;
         for(int i=0;i<d.getInterfaceCount();i++){UsbInterface candidate=d.getInterface(i);if(candidate.getInterfaceClass()!=6)continue;UsbEndpoint a=null,b=null,c=null;
             for(int j=0;j<candidate.getEndpointCount();j++){UsbEndpoint e=candidate.getEndpoint(j);if(e.getType()==UsbConstants.USB_ENDPOINT_XFER_BULK){if(e.getDirection()==UsbConstants.USB_DIR_IN)a=e;else b=e;}else if(e.getType()==UsbConstants.USB_ENDPOINT_XFER_INT&&e.getDirection()==UsbConstants.USB_DIR_IN)c=e;}
@@ -84,17 +84,17 @@ final class DirectPtpSession implements AutoCloseable {
         }
         if(log.length()>60000)log.delete(0,log.length()-59000);
     }
-    void watchAutomatic(StringBuilder log,java.util.function.BooleanSupplier stop,AutoIntake intake,Tick tick)throws IOException{
+    void watchAutomatic(StringBuilder log,java.util.function.BooleanSupplier stop,AutoIntake intake,Tick tick,long quietMs)throws IOException{
         if(!hasEvents()||!standard)throw new IOException("Open PTP with interrupt endpoint first");
         if(info==null||!info.supports(0x1008)||!info.supports(0x1009))throw new IOException("Object read operations unavailable");
-        long start=android.os.SystemClock.elapsedRealtime(),last=start;int count=0;boolean ready=false;seen.drain();BurstSchedule schedule=new BurstSchedule();
+        long start=android.os.SystemClock.elapsedRealtime(),last=start;int count=0;boolean ready=false;seen.drain();BurstSchedule schedule=new BurstSchedule(quietMs);
         InterruptPump reader=interruptReader();
         try(InterruptPump owned=reader){
             while(true){
                 guard.check();tick.sample();long now=android.os.SystemClock.elapsedRealtime();
                 if(stop.getAsBoolean()){
-                    if(!ready){PtpWire.Event raced=reader.quiesce();if(raced!=null){count++;observeAutomatic(raced,false,intake,log,start);}break;}
-                    if(schedule.beginStop(now)){intake.journal.record("CONFIG","-","stopDrain=started maxMs="+BurstSchedule.STOP_CAP_MS);log.append("\nStop & Drain: stop shooting; completing recorded and buffered notifications");}
+                    if(!ready){PtpWire.Event raced=reader.quiesce();if(raced!=null){count++;observeAutomatic(raced,false,intake,log,start);}intake.journal.record("CONFIG","-","stopBeforeArm=true; no capture window established");break;}
+                    if(schedule.beginStop(now)){intake.journal.record("CONFIG","-","stopDrain=started maxMs="+BurstSchedule.STOP_CAP_MS+" quietMs="+schedule.quietMs()+" pendingAtStop="+intake.pending);log.append("\nStop & Drain: stop shooting; completing recorded and buffered notifications");}
                 }
                 if(schedule.capReached(now))throw new IOException("Stop & Drain time cap; pending or unseen captures require SD reconciliation");
                 if(now-start>=2L*60*60*1000||count>=100000||seen.full())throw new IOException("Automatic run safety cap; reconcile SD originals");
@@ -106,7 +106,7 @@ final class DirectPtpSession implements AutoCloseable {
                 if(intake.hasPending())schedule.startCollect(now);
                 if(schedule.quiet(now,intake.hasPending())){
                     PtpWire.Event raced=reader.quiesce();if(raced!=null){count++;schedule.observed(now,raced.objectAdded());observeAutomatic(raced,ready,intake,log,start);continue;}
-                    intake.journal.record("CONFIG","-","stopDrain=quiet pending=0 quietMs="+BurstSchedule.STOP_QUIET_MS+" peakPending="+intake.maxPending);break;
+                    intake.journal.record("CONFIG","-","stopDrain=quiet pending=0 quietMs="+schedule.quietMs()+" peakPending="+intake.maxPending);break;
                 }
                 if(schedule.service(now,intake.hasPending())){
                     PtpWire.Event raced=reader.quiesce();if(raced!=null){count++;observeAutomatic(raced,ready,intake,log,start);}
@@ -138,7 +138,7 @@ final class DirectPtpSession implements AutoCloseable {
             long transferMs=android.os.SystemClock.elapsedRealtime()-start;sha=CopyVerifier.rawHash(part,item.size);log.append("\nRaw payload bytes=").append(part.length()).append(" SHA-256=").append(sha).append(" elapsedMs=").append(android.os.SystemClock.elapsedRealtime()-start);RepeatHashes.Result repeat=hashes.record(item.handle,sha);log.append("\nSession handle hash check: ").append(repeat);
             JpegStructure.Report structure=JpegStructure.scan(part,guard::check);log.append("\nJPEG structure: ").append(structure);log.append("\nRaw edge bytes: ").append(edges(part));if(!item.same(object(item.handle,log)))throw new IOException("Object changed during copy");ImageValidation.verifyDecode(part,structure,item.width,item.height,guard::check);if(repeat==RepeatHashes.Result.CONFLICT||repeat==RepeatHashes.Result.LIMIT)throw new IOException("Repeat download conflict or session comparison limit; not accepted");
             boolean duplicate=new File(dir,sha+".jpg").isFile();File saved=CopyVerifier.commitChecked(part,dir,item.size,sha);log.append("\nLocally validated candidate (all received bytes retained, no re-encode); SD original equality NOT established for this capture. SHA-256 ").append(sha);String timing="metadataMs="+metadataMs+" transferAndSyncMs="+transferMs+" validationCommitMs="+(android.os.SystemClock.elapsedRealtime()-start-transferMs)+" stabilityDelayMs="+delayMs+" readinessWaitMs="+waitedMs;log.append("\nPERF ").append(timing);return new CopyResult(saved,null,duplicate,false,structure,timing);
-        }catch(IOException e){log.append("\nPayload rejected: ").append(e.getMessage());if(part.length()>0&&part.length()<=CopyVerifier.LIMIT){try{if(sha==null)sha=CopyVerifier.rawHash(part,part.length());log.append("\nRejected bytes=").append(part.length()).append(" SHA-256=").append(sha).append(" completePTP=").append(transferComplete);diagnostic=quarantine.keep(part,sha,"Alpha 2.2; "+item.evidence()+"; PTP complete="+transferComplete+"; "+log.substring(Math.max(0,log.length()-20000)),retain);if(diagnostic!=null)log.append("\nRaw diagnostic retained as .bin (NOT ORIGINAL)");else log.append("\nRetention off; rejected bytes discarded");}catch(IOException q){log.append("\nRetention failed: ").append(q.getMessage());}}
+        }catch(IOException e){log.append("\nPayload rejected: ").append(e.getMessage());if(part.length()>0&&part.length()<=CopyVerifier.LIMIT){try{if(sha==null)sha=CopyVerifier.rawHash(part,part.length());log.append("\nRejected bytes=").append(part.length()).append(" SHA-256=").append(sha).append(" completePTP=").append(transferComplete);diagnostic=quarantine.keep(part,sha,"Alpha 2.4; "+item.evidence()+"; PTP complete="+transferComplete+"; "+log.substring(Math.max(0,log.length()-20000)),retain);if(diagnostic!=null)log.append("\nRaw diagnostic retained as .bin (NOT ORIGINAL)");else log.append("\nRetention off; rejected bytes discarded");}catch(IOException q){log.append("\nRetention failed: ").append(q.getMessage());}}
             if(wire.broken())throw e;guard.check();return new CopyResult(null,diagnostic);
         }finally{if(part.exists())part.delete();}
     }
