@@ -1,14 +1,14 @@
 {
-  "release": "H6.1 Alpha 1.4 - S9 baseline MPF JPEG compatibility",
+  "release": "H6.1 Alpha 2 - experimental S9 automatic USB acquisition",
   "branch": "experimental/h6.1-alpha1",
   "stable_base": "H6 RC2",
-  "predecessor": "H6.1 Alpha 1.3",
+  "predecessor": "H6.1 Alpha 1.4",
   "android_package": "app.lensdrop.cameraprobe",
-  "version_code": 5,
-  "version_name": "0.1.0-alpha.1.4-h6.1",
+  "version_code": 6,
+  "version_name": "0.1.0-alpha.2-h6.1",
   "native_apk_built": false,
-  "hardware_acceptance": "Alpha 1.3 DC-S9 FW2.1: one unique original P1023335.JPG byte-identical to USB BIN (two repeat transfers); both S9 originals and BIN pass Alpha 1.4 pure Java structural gate and desktop decoding; native Alpha 1.4 APK and live S9 tests pending.",
+  "hardware_acceptance": "Alpha 1.3 one unique S9 original verified; owner reported Alpha 1.4 preview and unplugged JPEG/ZIP export successful. Alpha 2 approved for experimental hardware testing before G1, not passed; G0/G1/G2 pending.",
   "production_approved": false,
   "stable_photographer_changed": false,
-  "camera_roadmap": "USB-first; direct wireless camera connectivity unscheduled backlog; see clients/camera-probe/ROADMAP.md"
+  "camera_roadmap": "USB-first; wireless unscheduled backlog; G1 performed on Alpha 2; no stale-handle replay, explicit reconnect/re-arm; see clients/camera-probe/ROADMAP.md"
 }

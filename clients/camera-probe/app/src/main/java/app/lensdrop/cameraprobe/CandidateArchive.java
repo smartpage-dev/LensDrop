@@ -18,7 +18,10 @@ final class CandidateArchive {
         for(File f:files){String name=f.getName();long n=f.length();if(!f.isFile()||!name.matches("[a-f0-9]{64}\\.jpg")||!names.add(name)||n<4||n>CopyVerifier.LIMIT||java.nio.file.Files.isSymbolicLink(f.toPath())||!f.getCanonicalFile().getParentFile().equals(f.getParentFile().getCanonicalFile()))throw new IOException("Invalid candidate file");total+=n;if(total>MAX_BYTES)throw new IOException("Candidate byte cap");}return total;
     }
     static void write(List<File> files,OutputStream destination,JpegStructure.Check guard)throws IOException{
-        if(files.isEmpty())throw new IOException("No saved candidates");check(files);StringBuilder manifest=new StringBuilder("name\tbytes\tsha256\n");
+        write(files,destination,guard,Collections.emptyList());
+    }
+    static void write(List<File> files,OutputStream destination,JpegStructure.Check guard,List<File> journals)throws IOException{
+        if(files.isEmpty())throw new IOException("No saved candidates");check(files);if(journals.size()>AutoJournal.MAX_RUNS)throw new IOException("Journal count cap");StringBuilder manifest=new StringBuilder("name\tbytes\tsha256\n");
         // Preflight all local names/hashes/structures before starting the archive; no .part/BIN records.
         for(File f:files){guard.check();String sha=f.getName().substring(0,64);if(!CopyVerifier.rawHash(f,f.length()).equals(sha)||!JpegStructure.scan(f,guard).accepted())throw new IOException("Candidate failed current local validation: "+sha.substring(0,12));}
         try(ZipOutputStream zip=new ZipOutputStream(destination)){
@@ -28,7 +31,9 @@ final class CandidateArchive {
                 zip.putNextEntry(new ZipEntry("candidates/"+f.getName()));try(InputStream in=new FileInputStream(f)){int k;while((k=in.read(buffer))!=-1){guard.check();n+=k;if(n>expected)throw new IOException("Candidate grew during export");md.update(buffer,0,k);zip.write(buffer,0,k);}}
                 StringBuilder hash=new StringBuilder(64);for(byte b:md.digest()){hash.append(Character.forDigit((b>>>4)&15,16));hash.append(Character.forDigit(b&15,16));}if(n!=expected||!sha.equals(hash.toString()))throw new IOException("Candidate changed during export");zip.closeEntry();manifest.append(f.getName()).append('\t').append(n).append('\t').append(sha).append('\n');
             }
-            guard.check();zip.putNextEntry(new ZipEntry("manifest.tsv"));zip.write(manifest.toString().getBytes(StandardCharsets.UTF_8));zip.closeEntry();zip.finish();
+            guard.check();zip.putNextEntry(new ZipEntry("manifest.tsv"));zip.write(manifest.toString().getBytes(StandardCharsets.UTF_8));zip.closeEntry();
+            Set<String> journalNames=new HashSet<>();for(File f:journals){guard.check();if(!f.isFile()||java.nio.file.Files.isSymbolicLink(f.toPath())||!f.getName().matches("run-[0-9]+\\.tsv")||!journalNames.add(f.getName())||f.length()>AutoJournal.MAX_BYTES)throw new IOException("Invalid journal for export");long expected=f.length(),read=0;zip.putNextEntry(new ZipEntry("journals/"+f.getName()));try(InputStream in=new FileInputStream(f)){int n;while((n=in.read(buffer))!=-1){guard.check();read+=n;if(read>expected)throw new IOException("Journal changed during export");zip.write(buffer,0,n);}}if(read!=expected)throw new IOException("Journal changed during export");zip.closeEntry();}
+            zip.finish();
         }
     }
 }
