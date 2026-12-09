@@ -1,16 +1,16 @@
-# LensDrop USB-first roadmap (updated for Alpha 2)
+# LensDrop USB-first roadmap — Alpha 2.1
 
-Owner decisions: direct USB-C is the active approach; direct wireless moved to unscheduled backlog. Owner requested Alpha 2 before the 30-shot manual gate so testing can use automatic intake. Gate criteria retained; this is an experimental source candidate, not approval for live events.
+Owner decision: combine Alpha 2.1 development and field verification; do not require repeated manual tests before preparing the experimental source. USB-C primary, wireless moved to unscheduled backlog. No waiver of acceptance.
 
-| Milestone | State / acceptance |
+| Stage | Status / gate |
 |---|---|
-| H6.1 Alpha 1.1–1.3 | S9 direct USB and C108 events demonstrated; one distinct SD original byte-identical. |
-| H6.1 Alpha 1.4 | Narrow MPF support; owner reports preview and JPEG/ZIP export after unplug. Manual diagnostic fallback. |
-| H6.1 Alpha 2 | Current experimental automatic foreground acquisition with journal, exact-byte dedupe and explicit re-arm. G0 native build, G1 controlled 30-shot field test and loss/interrupt tests pending. |
-| H6.1 Alpha 2.x | Resolve G1 issues; verified safe automatic reconnect/catch-up, larger session/recovery UI, battery and performance. G2 500-shot / >=2h soak and audit. |
-| H6.1 Beta | Only after G1/G2: optional USB adapter integrated into existing Photographer upload queue, gallery, QR, offline recovery and print. |
-| USB model expansion | S5IIX and S5II, followed by S1II, S1IIE, S1RII; separate firmware/phone acceptance. |
-| Advanced USB | Optional live view, remote controls and additional manufacturers conditional on reliability. |
-| Unscheduled backlog | Wireless direct camera connectivity (former H6.2). No active wireless milestone. |
+| Alpha 1.1–1.4 | DC-S9 connectivity, C108, one original byte-identical, MPF/preview/export demonstrated |
+| Alpha 2 | Eight automatic JPEGs locally validated; journal 11 handles, 3 non-JPEG skipped, no pending; SD-original matches pending |
+| Alpha 2.1 | Current experimental candidate: faster profile, foreground reconnect/permission, recovery probe, live recent gallery, resources, configurable cap, journal audit; G0/G1 pending |
+| Alpha 2.x | Resolve combined hardware test findings; verified camera-side catch-up, reliability and G2 500-shot/2h soak; independent audit |
+| Beta | After G1/G2: optional adapter into production Photographer queue/gallery/QR/printing with independent compatibility gates |
+| USB model expansion | S5IIX, S5II, S1II, S1IIE, S1RII; distinct model/firmware tests |
+| Advanced USB | Optional live view, camera controls and additional manufacturers after reliability |
+| Backlog | Direct wireless camera connectivity (unscheduled; no active development milestone) |
 
-Stable H6 RC2, Watch Folder, SAF, FTP Gateway and production services remain independent. No camera file modification or deletion in probe.
+Stable H6 RC2 and Watch Folder, SAF, FTP Gateway, cloud/print operations remain independent.

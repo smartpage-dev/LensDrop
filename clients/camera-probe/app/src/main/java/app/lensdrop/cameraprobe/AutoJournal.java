@@ -37,17 +37,18 @@ final class AutoJournal implements Closeable {
     }
     @Override public void close()throws IOException{if(!closed){closed=true;out.close();}}
     static final class Summary {
-        int runs,interrupted,pending,saved,duplicates,rejected,skipped,unarmed,gaps;
-        String text(){return "Journal: "+runs+" run(s) · "+saved+" new saved · "+duplicates+" duplicate bytes · "+rejected+" failed · "+skipped+" non-JPEG · "+pending+" unresolved handle(s) · "+interrupted+" interrupted/uncertain run(s) · "+unarmed+" pre-arm notifications excluded. Reconcile with SD originals; no stale handle replay.";}
+        int runs,interrupted,pending,saved,duplicates,rejected,skipped,unarmed,gaps,manualSaved,manualDuplicates,manualRejected;
+        String text(){return "Journal: "+runs+" run(s) · "+saved+" new saved · "+duplicates+" duplicate bytes · "+rejected+" failed · "+skipped+" non-JPEG · "+pending+" unresolved handle(s) · "+interrupted+" interrupted/uncertain run(s) · "+unarmed+" pre-arm notifications excluded · "+manualSaved+" manual saved · "+manualDuplicates+" manual duplicates · "+manualRejected+" manual rejected. Reconcile with SD originals; no stale handle replay.";}
     }
     static Summary inspect(File folder)throws IOException{
         Summary s=new Summary();for(File f:list(folder)){s.runs++;byte[] b=Files.readAllBytes(f.toPath());if(b.length>MAX_BYTES)throw new IOException("Journal grew outside cap");
             String[] lines=new String(b,StandardCharsets.UTF_8).split("\n",-1);boolean complete=b.length>0&&b[b.length-1]=='\n',began=false,ended=false,gap=false;Map<String,String> states=new HashMap<>();
             // A torn final record is never treated as committed, even if it resembles a terminal state.
             for(int i=0;i<lines.length-1;i++){String[] fields=lines[i].split("\t",4);if(fields.length!=4||!fields[0].matches("[0-9]+")||!fields[2].matches("-|[0-9a-f]{8}")||ended){gap=true;continue;}String st=fields[1],h=fields[2];
-                switch(st){case "BEGIN":if(began||i!=0)gap=true;began=true;break;case "ARMED":break;case "PRE_ARM":s.unarmed++;break;case "DUP_EVENT":case "OTHER_EVENT":break;
+                switch(st){case "BEGIN":if(began||i!=0)gap=true;began=true;break;case "ARMED":break;case "PRE_ARM":s.unarmed++;break;case "DUP_EVENT":case "OTHER_EVENT":case "CONFIG":case "RESOURCE":case "METRIC":break;
                     case "PENDING":if(states.putIfAbsent(h,"PENDING")!=null)gap=true;break;case "TRY":if(!"PENDING".equals(states.get(h)))gap=true;break;
                     case "SAVED":case "DUPLICATE":case "REJECTED":case "SKIPPED":if(!"PENDING".equals(states.get(h)))gap=true;else{states.put(h,st);if(st.equals("SAVED"))s.saved++;else if(st.equals("DUPLICATE"))s.duplicates++;else if(st.equals("REJECTED"))s.rejected++;else s.skipped++;}break;
+                    case "MANUAL_SAVED":case "MANUAL_DUPLICATE":case "MANUAL_REJECTED":if(!"PENDING".equals(states.get(h)))gap=true;else{states.put(h,st);if(st.equals("MANUAL_SAVED"))s.manualSaved++;else if(st.equals("MANUAL_DUPLICATE"))s.manualDuplicates++;else s.manualRejected++;}break;
                     case "GAP":gap=true;break;case "END":ended=true;break;default:gap=true;
                 }
             }

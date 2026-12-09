@@ -4,3 +4,4 @@
 *.properties text eol=lf
 .gitignore text eol=lf
 tools/COMPARE_S9_BATCH.cmd text eol=crlf
+tools/AUDIT_S9_EXPORT.cmd text eol=crlf

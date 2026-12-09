@@ -8,7 +8,7 @@ import java.util.zip.*;
 
 /** Explicit local export of content-addressed candidate JPEGs; no diagnostic BINs, network or camera access. */
 final class CandidateArchive {
-    static final long MAX_BYTES=512L*1024*1024;static final int MAX_FILES=1000;
+    static final long MAX_BYTES=2048L*1024*1024;static final int MAX_FILES=1000;
     static List<File> list(File folder)throws IOException{
         if(!folder.exists())return Collections.emptyList();File[] files=folder.listFiles((d,n)->n.matches("[a-f0-9]{64}\\.jpg"));if(files==null)throw new IOException("Candidate folder unreadable");
         Arrays.sort(files,Comparator.comparing(File::getName));List<File> result=Arrays.asList(files);check(result);return result;
