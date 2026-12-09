@@ -23,3 +23,6 @@ Source: user-supplied files (1).zip, Claude technical review dated 2026-12-09 an
 
 ## Deferred recommendations and deliberate decisions
 D5 GetPartialObject beyond declared end, vendor ACK/init, camera recording destination changes, live view, remote shutter, continuous/automatic import, background service, automatic reconnection, cross-restart ledger, other camera models and production integration all deferred. No structural trailer class is accepted as original, including possible MPF. No automatic repair. JPEG structure plus sampled decode is a diagnostic acceptance check for a local candidate only. SD equality remains separate. Thumbnail preview deferred (not necessary to diagnose raw transfer and could hide corruption). G0/G1/G2 remain open pending native/field tests. No production update.
+
+## Alpha 1.4 follow-up (supersedes prior MPF deferral only)
+A-04 is resolved for one supplied shot (P1023335) by exact byte comparison. A-01 narrowed MPF policy is implemented using both actual S9 originals and synthetic negative fixtures; no generic trailer relaxation. All other safety gates still apply. A-10 durable ledger, A-11 other-model interrupt framing, A-13 native build and field acceptance remain open. See Alpha1_4_Field_Evidence.md, ROADMAP.md, Verification.md.

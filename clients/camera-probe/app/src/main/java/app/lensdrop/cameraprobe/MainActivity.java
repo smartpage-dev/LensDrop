@@ -26,7 +26,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b);usb=(UsbManager)getSystemService(USB_SERVICE);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(24),dp(18),dp(24));ScrollView scroll=new ScrollView(this);scroll.addView(root);setContentView(scroll);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(view,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()|androidx.core.view.WindowInsetsCompat.Type.displayCutout());view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});androidx.core.view.ViewCompat.requestApplyInsets(scroll);
-        TextView title=new TextView(this);title.setText("LensDrop Direct Camera\nH6.1 · Alpha 1.3 · USB Probe");title.setTextSize(23);root.addView(title);
+        TextView title=new TextView(this);title.setText("LensDrop Direct Camera\nH6.1 · Alpha 1.4 · USB Probe");title.setTextSize(23);root.addView(title);
         text(root,"Experimental / 實驗版本 · No upload, printing, remote shutter or camera writes. Use a test card. USB camera originals remain untouched.");
         devices=new Spinner(this);root.addView(devices);refresh=button(root,"1 · Scan USB devices / 掃描",v->scan());permission=button(root,"2 · Request USB access / 授權",v->requestAccess());probe=button(root,"3 · Inspect read-only / 檢查",v->inspect());
         direct=button(root,"Panasonic Direct PTP lab / 直連實驗",v->openDirect());

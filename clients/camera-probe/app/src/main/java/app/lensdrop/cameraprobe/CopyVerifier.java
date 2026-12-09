@@ -18,7 +18,7 @@ public final class CopyVerifier {
     }
     public static String hash(File f,long size) throws IOException {
         if(size<4||size>LIMIT||f.length()!=size) throw new IOException("Length mismatch");
-        JpegStructure.Report structure=JpegStructure.scan(f);if(structure.verdict!=JpegStructure.Verdict.COMPLETE)throw new IOException(structure.toString());
+        JpegStructure.Report structure=JpegStructure.scan(f);if(!structure.accepted())throw new IOException(structure.toString());
         return rawHash(f,size);
     }
     public static String rawHash(File f,long size) throws IOException {
