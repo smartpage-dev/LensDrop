@@ -11,7 +11,7 @@
       "encoding": "utf8-lf"
     },
     "BETA_RELEASE.json": {
-      "sha256": "673df78c79f05b81ace5d6ff1dcec0e6c61b3130780aa302283d7be85e235e7c",
+      "sha256": "badcb65115b8fe9d2ecccfbd645bd5adb3d4cea5bf77cb5897adf14e7b13fdb5",
       "encoding": "utf8-lf"
     },
     "CURRENT_RELEASE.json": {
@@ -99,7 +99,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/app/build.gradle": {
-      "sha256": "d8d6358958b02f6bb2ab946cc26d857af1241f538d00bd19be6a42976ef2577c",
+      "sha256": "a160dfa3ad878dbdcc353cdd171840af952ea35c5faddf81c1152139bb7da483",
       "encoding": "utf8-lf"
     },
     "clients/android/app/src/main/AndroidManifest.xml": {
@@ -459,7 +459,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/gradle.properties": {
-      "sha256": "ba3dba89ebf5d6d10556c8685858ece20ed6c83f13ef2012096961042081a575",
+      "sha256": "fb298af7d84d0e20523e7172625a8d975a11efa043c573ca97f8997a0e84fb5f",
       "encoding": "utf8-lf"
     },
     "clients/android/ledger-tests/H5121InstantQrTest.java": {
@@ -595,7 +595,7 @@
       "encoding": "utf8-lf"
     },
     "clients/android/ui-tests/check_ui_contracts.py": {
-      "sha256": "3ccfdb92267a596afd2b8aca1d4de68f8ea82ef2a16656582f224bf960a59612",
+      "sha256": "fac218725b1e31665f3219d7dcb55825357db4457ba3d73d6023337d0a14d182",
       "encoding": "utf8-lf"
     },
     "clients/android/ui-tests/parse_sources.py": {
@@ -646,5 +646,6 @@
       "sha256": "3647da97edb740f7ce53db37560329985c0471e180c8a740491e9dd62350ebf4",
       "encoding": "utf8-lf"
     }
-  }
+  },
+  "build_repair": 1
 }
