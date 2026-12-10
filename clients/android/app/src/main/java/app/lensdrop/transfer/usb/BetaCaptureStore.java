@@ -60,8 +60,11 @@ final class BetaCaptureStore {
         File[] fs=records.listFiles((d,n)->n.endsWith(".capture"));if(fs==null||fs.length>MAX_CAPTURE)throw new IOException("USB registry limit/read failure");List<Capture> out=new ArrayList<>();for(File f:fs)out.add(readCapture(f));out.sort(Comparator.comparingLong((Capture c)->c.time).thenComparing(c->c.id));return out;
     }
     File original(Capture c){if(!scope.equals(c.scope))throw new IllegalArgumentException("Wrong event");return new File(masters,c.hash+".jpg");}
-    private static long used(File f)throws IOException {if(Files.isSymbolicLink(f.toPath()))throw new IOException("Unexpected USB storage link");if(f.isFile())return f.length();File[] fs=f.listFiles();if(fs==null)throw new IOException("USB storage unreadable");long n=0;for(File x:fs){n+=used(x);if(n>CAP)return n;}return n;}
-    void capacity(long incoming)throws IOException {CopyVerifier.checkSize(incoming,global.getUsableSpace());if(used(global)>budget-incoming||captureCount()>=MAX_CAPTURE)throw new IOException("USB storage/capture limit reached. Export/retain files; no automatic deletion.");}
+    // A concurrent writer can atomically rename a staged file/directory while we traverse.
+    // Its bounded reservation covers bytes omitted by that race; other read failures remain fatal.
+    private static long used(File f)throws IOException {if(Files.isSymbolicLink(f.toPath()))throw new IOException("Unexpected USB storage link");if(f.isFile())return f.length();File[] fs=f.listFiles();if(fs==null){if(!Files.exists(f.toPath())&&Files.notExists(f.toPath()))return 0;throw new IOException("USB storage unreadable");}long n=0;for(File x:fs){n+=used(x);if(n>CAP)return n;}return n;}
+    void capacity(long incoming)throws IOException {capacity(incoming,0);}
+    void capacity(long incoming,long concurrentReserve)throws IOException {CopyVerifier.checkSize(incoming,global.getUsableSpace());if(!UsbLiveWork.fits(used(global),budget,global.getUsableSpace(),incoming,concurrentReserve)||captureCount()>=MAX_CAPTURE)throw new IOException("USB storage/capture limit reached. Export/retain files; no automatic deletion.");}
     Capture commit(String session,String source,String name,File file,JpegStructure.Report r,BetaOutputPolicy p)throws IOException {return commit(session,source,name,file,r,p,false);}
     Capture commit(String session,String source,String name,File file,JpegStructure.Report r,BetaOutputPolicy p,boolean autoUpload)throws IOException {
         if(!file.getCanonicalFile().getParentFile().equals(masters.getCanonicalFile())||r==null||!r.accepted())throw new IOException("Validated master required");
@@ -83,12 +86,13 @@ final class BetaCaptureStore {
     OutputStore.Result variant(Capture c,OutputProfile p,JpegStructure.Check guard)throws IOException {if(p==null)throw new IOException("No requested variant");OutputStore.Result r=new OutputStore(derivatives).stored(c.hash,c.bytes,p,c.width,c.height,c.orientation,guard);if(r==null)throw new IOException("Requested variant is not ready");return r;}
     void retry(Capture c)throws IOException {if(c.policy.mode!=BetaOutputPolicy.Mode.ORIGINAL)write(new File(records,c.id+".state"),"OUTPUT_PENDING\n",true);}
     void failure(Capture c,String why)throws IOException {String safe=why.replaceAll("[\\p{Cntrl}]"," ");write(new File(records,c.id+".state"),"OUTPUT_FAILED: "+safe.substring(0,Math.min(safe.length(),240))+"\n",true);}
-    void process(Capture c,BetaOutputPolicy.EncoderFactory encoder,JpegStructure.Check guard)throws IOException {
+    void process(Capture c,BetaOutputPolicy.EncoderFactory encoder,JpegStructure.Check guard)throws IOException {process(c,encoder,guard,0);}
+    void process(Capture c,BetaOutputPolicy.EncoderFactory encoder,JpegStructure.Check guard,long concurrentReserve)throws IOException {
         if(c.policy.mode==BetaOutputPolicy.Mode.ORIGINAL)return;guard.check();File f=original(c);if(f.length()!=c.bytes||!CopyVerifier.rawHash(f,c.bytes).equals(c.hash))throw new IOException("Master unavailable or changed");
         // Global budget checked conservatively before every derivative; never evict to make room.
         OutputStore os=new OutputStore(derivatives);List<OutputProfile> profiles=new ArrayList<>();profiles.add(c.policy.delivery);if(c.policy.print!=null)profiles.add(c.policy.print);
         boolean targets=true;
-        for(OutputProfile p:profiles){guard.check();if(!os.mayBeStored(c.hash,p)&&used(global)>budget-CopyVerifier.LIMIT-4096)throw new IOException("Global USB storage cap");OutputStore.Result r=os.create(f,p,encoder.encoder(f),guard);File parent=r.file.getParentFile();for(File x:new File[]{r.file,new File(parent,"result.tsv")})try(RandomAccessFile fd=new RandomAccessFile(x,"rw")){fd.getFD().sync();}sync.directory(parent);sync.directory(derivatives);targets&=r.targetMet;}
+        for(OutputProfile p:profiles){guard.check();if(!os.mayBeStored(c.hash,p)&&!UsbLiveWork.fits(used(global),budget,global.getUsableSpace(),CopyVerifier.LIMIT+4096L,concurrentReserve))throw new IOException("Global USB storage cap/reserve");OutputStore.Result r=os.create(f,p,encoder.encoder(f),guard);File parent=r.file.getParentFile();for(File x:new File[]{r.file,new File(parent,"result.tsv")})try(RandomAccessFile fd=new RandomAccessFile(x,"rw")){fd.getFD().sync();}sync.directory(parent);sync.directory(derivatives);targets&=r.targetMet;}
         guard.check();String ready=c.policy.mode==BetaOutputPolicy.Mode.OPTIMIZED?"READY_RETAINED_MASTER":"READY_BOTH";write(new File(records,c.id+".state"),ready+(targets?"":" (target size missed)")+"\n",true);
     }
 }

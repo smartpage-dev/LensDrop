@@ -78,3 +78,6 @@ See repository root `START_LensDrop_Beta1.md` and `BETA_RELEASE.json`. The retai
 
 ## H6.1 Beta 2
 See root `START_LensDrop_Beta2.md`. Code 28, 0.3.0-beta.2-h6.1. Beta 1 guide remains historical.
+
+## H6.1 Beta 2.1
+See root `START_LensDrop_Beta21.md`. Code 29, 0.3.0-beta.2.1-h6.1. Same experimental/lensdrop-beta2 branch and registry/outbox format; no cloud/station update.

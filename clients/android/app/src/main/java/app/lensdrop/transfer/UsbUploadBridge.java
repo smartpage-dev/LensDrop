@@ -11,9 +11,11 @@ import java.io.RandomAccessFile;
 public final class UsbUploadBridge {
     private UsbUploadBridge(){}
     public interface Guard {void check()throws IOException;}
+    /** Local scheduling yield, not a network failure. Resume the immutable dispatch on the next quiet window. */
+    public static final class Deferred extends IOException {public Deferred(){super("Local media work deferred");}}
     public static final class Result {
-        public final String photo,error;public final boolean retry;public final long delay;
-        Result(String photo,String error,boolean retry,long delay){this.photo=photo;this.error=error;this.retry=retry;this.delay=delay;}
+        public final String photo,error;public final boolean retry,deferred;public final long delay;
+        Result(String photo,String error,boolean retry,long delay){this.photo=photo;this.error=error;this.retry=retry;this.delay=delay;this.deferred="local_work_deferred".equals(error);}
     }
     private static void require(boolean ok,String error)throws CloudApi.Failure{if(!ok)throw new CloudApi.Failure(error,false,0);}
     private static void response(JSONObject r,long size,String sha)throws Exception{
@@ -43,7 +45,8 @@ public final class UsbUploadBridge {
                 JSONObject receipt=r.getJSONObject("receipt");String photo=receipt.getString("photo_id");require(uid.equals(r.getString("upload_id"))&&r.getString("state").equals("complete")&&r.getLong("offset")==size&&sha.equals(receipt.getString("sha256"))&&receipt.getLong("bytes")==size&&!receipt.optBoolean("is_test")&&photo.matches("[0-9a-f-]{36}"),"usb_receipt_mismatch");
                 return new Result(photo,null,false,0);
             }
-        }catch(CloudApi.Failure e){return new Result(null,e.code,e.retry,Math.max(5000,Math.min(600000,e.retryAfter)));}
+        }catch(Deferred e){return new Result(null,"local_work_deferred",true,0);}
+        catch(CloudApi.Failure e){return new Result(null,e.code,e.retry,Math.max(5000,Math.min(600000,e.retryAfter)));}
         catch(IOException e){return new Result(null,"paused_or_network_io",true,10000);}
         catch(Exception e){return new Result(null,"network_or_protocol_error",true,30000);}
         finally{TransferLane.leave();}

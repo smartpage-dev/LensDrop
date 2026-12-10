@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
         counts=LuceUi.label(this,progress,"Received  0     Verified  0\nWaiting  0     Need attention  0",19,true);
         LinearLayout gallery=LuceUi.card(this,panes[0],"Photo gallery","Three-column, live local gallery. Tap a photo for details, star, guest QR and staff print actions.");
         LuceUi.action(this,gallery,"Open photo gallery",true,()->open(GalleryActivity.class));
-        LuceUi.action(this,gallery,"USB Direct · acquisition & upload (Beta 2)",false,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
+        LuceUi.action(this,gallery,"USB Direct · Photos & uploads",false,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
         LuceUi.action(this,gallery,"Camera FTPS photographer inbox",false,()->open(CameraInboxActivity.class));
         LinearLayout guest=LuceUi.card(this,panes[0],"Guest delivery","Choose the intended guest before confirming a photo. A displayed history QR does not change the receiver.");
         LuceUi.action(this,guest,"Single Photo QR",true,()->open(SingleDeliveryActivity.class));
