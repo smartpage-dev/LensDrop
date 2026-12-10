@@ -121,7 +121,7 @@ public final class MainActivity extends Activity {
         LuceUi.action(this,diagnostics,"Stop ALL transfers & print polling",false,this::confirmStopAll);
         LuceUi.action(this,diagnostics,"Stop transfers and close app",false,()->confirmStopAll(true));
         LuceUi.action(this,diagnostics,"Retry blocked uploads / links",false,()->{if(config.active()||UploadEngine.IN_FLIGHT.get()){say("Pause and wait for the current checkpoint first.");return;}try(QueueDb q=new QueueDb(this)){q.retryBlocked(config.get("scope"));q.retryAssignments(config.get("scope"));}say("Marked for retry. Fix the cause, then resume.");});
-        LuceUi.action(this,diagnostics,"Export redacted diagnostics",false,()->export("diagnostics"));
+        LuceUi.action(this,diagnostics,"Export diagnostics (USB + transfer)",false,()->export("diagnostics"));
         LinearLayout slideshow=LuceUi.card(this,panes[2],"Event slideshow QR","Share the public projector link with clients. Different from a private guest photo ticket.");
         LuceUi.action(this,slideshow,"Show / open / print event slideshow QR",true,()->open(SlideshowActivity.class));
         LuceUi.action(this,slideshow,"Show Event Gallery QR",true,()->open(EventGalleryActivity.class));
@@ -285,7 +285,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta211.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}
@@ -329,7 +329,8 @@ public final class MainActivity extends Activity {
         if(request!=9)return;final String mode=exportMode;
         io.execute(()->{
             try(QueueDb q=new QueueDb(this);OutputStream out=getContentResolver().openOutputStream(data.getData())){
-                JSONObject report=mode.equals("diagnostics")?q.diagnostics(config.get("scope")):q.snapshot(config.get("scope"));
+                String reportScope=config.get("scope");JSONObject report=mode.equals("diagnostics")?q.diagnostics(reportScope):q.snapshot(reportScope);
+                if(mode.equals("diagnostics")){report.put("legacy_queue_version",report.optString("version"));report.put("version",LuceUi.version(this));report.put("schema","lensdrop.diagnostics/2");report.put("legacy_counts_scope","Watch Folder / SAF legacy transfer queue, excludes USB");try{report.put("usb",app.lensdrop.transfer.usb.UsbDiagnostics.snapshot(this,reportScope));}catch(Exception e){report.put("usb",new JSONObject().put("registry_status","diagnostic_unavailable"));}}
                 report.put("android_api",Build.VERSION.SDK_INT);
                 report.put("photo_thermal_mode",ThermalControl.mode(config.prefs).name());
                 report.put("photo_thermal_reading",ThermalControl.describe(this,config.prefs));
@@ -337,8 +338,8 @@ public final class MainActivity extends Activity {
                 String cached=config.get("cloud_snapshot");
                 if(!cached.isEmpty()){JSONObject cloud=new JSONObject(cached);report.put("cloud_cached_snapshot",cloud);report.put("cloud_snapshot_stale",System.currentTimeMillis()-cloud.optLong("fetched_at")>90000);}
                 else report.put("cloud_snapshot_unavailable",true);
-                report.put("limits","Snapshot only. Not a camera-card audit, historical crash log, or permission to delete originals.");
-                if(out==null)throw new java.io.IOException("Destination unavailable");out.write(report.toString(2).getBytes(StandardCharsets.UTF_8));say("Report exported without tokens, filenames, source paths or photographs.");
+                report.put("limits","Best-effort snapshot and bounded USB activity history (diagnostics only). Not a camera-card audit, historical crash log, or permission to delete originals.");
+                if(!reportScope.equals(config.get("scope")))throw new java.io.IOException("Event changed during report");if(out==null)throw new java.io.IOException("Destination unavailable");out.write(report.toString(2).getBytes(StandardCharsets.UTF_8));say("Report exported without tokens, filenames, source paths or photographs.");
             }catch(Exception e){say("Could not export report. Queue and originals were not changed.");}
         });
     }

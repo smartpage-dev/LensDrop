@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta21-code29'
-VERSION = '0.3.0-beta.2.1-h6.1'
-CODE = 29
+RELEASE = 'lensdrop-android-h6.1-beta211-code30'
+VERSION = '0.3.0-beta.2.1.1-h6.1'
+CODE = 30
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -35,6 +35,7 @@ for new_activity in ('TransferMethod','CameraInboxActivity','DirectFolder','Dire
 REQUIRED.update({'clients/android/RUN_USB_BETA_TESTS.sh', 'clients/android/beta-tests/BetaCaptureStoreTest.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDeskActivity.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbLocalGallerySection.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/BetaCaptureStore.java'})
 REQUIRED.update({'clients/android/beta-tests/BetaUploadStoreTest.java','clients/android/beta-tests/usb-cloud-contract.test.cjs','clients/android/app/src/main/java/app/lensdrop/transfer/UsbUploadBridge.java','clients/android/app/src/main/java/app/lensdrop/transfer/usb/BetaUploadStore.java'})
 REQUIRED.update({"clients/android/beta-tests/UsbLiveWorkTest.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbLiveWork.java"})
+REQUIRED.update({"clients/android/beta-tests/UsbDiagnosticTraceTest.java", "clients/android/beta-tests/UsbDiagnosticsSnapshotTest.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnosticTrace.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnostics.java", "clients/android/RUN_USB_DIAGNOSTIC_TESTS.sh"})
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 
