@@ -37,8 +37,9 @@ public final class TicketActivity extends Activity {
     private volatile TicketTransport operation;
     private volatile boolean foreground;
     private String exportScope;
+    private String pinnedDelivery,pinnedScope;
     private interface Action{void run()throws Exception;}
-    @Override public void onCreate(Bundle state){super.onCreate(state);config=new Config(this);
+    @Override public void onCreate(Bundle state){super.onCreate(state);config=new Config(this);pinnedDelivery=getIntent().getStringExtra("ticket_delivery_id");pinnedScope=getIntent().getStringExtra("ticket_scope");
         LinearLayout page=LuceUi.screen(this,"QR ticket","One dedicated Bluetooth printer. Manual send; never automatic replay.",true);
         details=LuceUi.label(this,page,"Loading saved ticket settings...",16,true);status=LuceUi.notice(this,page,"A ticket opens the guest collection. It does not submit a photo-print job.");
         LinearLayout setup=LuceUi.disclosure(this,page,"1  My ticket printer");if(config.get("ticket_printer").isEmpty())setup.setVisibility(android.view.View.VISIBLE);
@@ -46,7 +47,7 @@ public final class TicketActivity extends Activity {
         button(setup,"Choose / confirm MY paired QR printer",this::choosePrinter);
         button(setup,"Test connection (NO PRINT)",this::testConnection);
         LinearLayout send=LuceUi.card(this,page,"2  Confirm the guest","Check the SHOWN guest and Receiving guest above. History may be showing a different guest.");
-        LuceUi.action(this,send,"Preview / print the SHOWN QR",true,()->{try{preview(null);}catch(Exception e){say(safeMessage(e));}});
+        LuceUi.action(this,send,pinnedDelivery==null?"Preview / print the SHOWN QR":"Preview / print selected guest QR",true,()->{try{preview(null);}catch(Exception e){say(safeMessage(e));}});
         button(send,"Ticket history / scan result / reprint",()->history(0));
         button(send,"Choose / show guest QR",()->{startActivity(new Intent(this,DeliveryActivity.class));finish();});
         button(send,"STOP ticket connection",()->{TicketTransport op=operation;if(op!=null)op.cancel();say("Stop requested. Already transmitted bytes cannot be recalled. Check paper; no automatic resend.");});
@@ -81,6 +82,7 @@ public final class TicketActivity extends Activity {
     private void refreshNow()throws Exception{
         String scope=config.get("scope"),printer=config.get("ticket_printer_name");String body="Printer: "+(printer.isEmpty()?"not selected":printer)+"\nNo background ticket sending. Leave this screen to stop its connection.";
         if(!scope.isEmpty())try(QueueDb q=new QueueDb(this)){WatchLedger w=new WatchLedger(q);JSONObject shown=w.group(scope,w.shown(scope)),active=w.group(scope,w.active(scope));body+="\nShowing QR: "+(shown==null?"none":shown.getString("label"))+"\nReceiving: "+(w.mode(scope).equals("single")?"single-photo candidates":active==null?"none":active.getString("label"));}
+        if(pinnedDelivery!=null){JSONObject pinned=null;if(scope.equals(pinnedScope)){try(QueueDb q=new QueueDb(this)){pinned=new WatchLedger(q).group(scope,pinnedDelivery);}if(pinned==null)pinned=UsbGuestJournal.cached(this,scope,pinnedDelivery);}body+="\nPinned guest: "+(pinned==null?"unavailable":pinned.optString("label"))+" (not receiving selection)";}
         final String message=body;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())details.setText(message);});
     }
     private void testConnection(){requireReady();final String addr=config.get("ticket_printer");if(!TicketTransport.BUSY.compareAndSet(false,true))return;TicketTransport op=new TicketTransport();operation=op;say("Connecting to your selected printer; no print command will be sent.");
@@ -89,10 +91,11 @@ public final class TicketActivity extends Activity {
     private void preview(JSONObject prior){
         requireReady();final String scope=config.get("scope"),printer=config.get("ticket_printer"),printerName=config.get("ticket_printer_name");
         if(scope.isEmpty())throw new IllegalStateException("Pair the event and prepare a guest QR first");
+        if(prior==null&&pinnedDelivery!=null&&!scope.equals(pinnedScope))throw new IllegalStateException("Event changed. Reopen guest preview.");
         work(()->{try(QueueDb q=new QueueDb(this)){
-            WatchLedger w=new WatchLedger(q);String delivery=prior==null?w.shown(scope):prior.getString("delivery_id");JSONObject group=w.group(scope,delivery);
+            WatchLedger w=new WatchLedger(q);String delivery=prior==null?(pinnedDelivery!=null?pinnedDelivery:w.shown(scope)):prior.getString("delivery_id");JSONObject group=w.group(scope,delivery);
             String singleJob=getIntent().getStringExtra("ticket_single_job");
-            if(prior==null&&singleJob!=null){
+            if(prior==null&&singleJob!=null&&pinnedDelivery==null){
                 try(android.database.Cursor c=q.getReadableDatabase().rawQuery("SELECT id,single_id,single_label,COALESCE(single_path,'/p/'||early_token) FROM jobs WHERE id=? AND scope=? AND (single_id IS NOT NULL OR early_token IS NOT NULL) AND is_test=0 AND state NOT IN ('skipped','retired_local')",new String[]{singleJob,scope})){
                     if(!c.moveToFirst())throw new IllegalStateException("Selected Single QR unavailable. It must be durably prepared first");
                     delivery=c.getString(1)==null?c.getString(0):c.getString(1);group=new JSONObject().put("state","open").put("label",c.getString(2)==null?TicketProtocol.earlySingleLabel(c.getString(0)):c.getString(2)).put("guest_path",c.getString(3));
@@ -102,12 +105,13 @@ public final class TicketActivity extends Activity {
                     if(c.moveToFirst())group=new JSONObject().put("state","open").put("label",c.getString(1)==null?TicketProtocol.earlySingleLabel(c.getString(0)):c.getString(1)).put("guest_path",c.getString(2));
                 }
             }
+            if(group==null)group=UsbGuestJournal.cached(this,scope,delivery);
             if(group==null||!"open".equals(group.optString("state")))throw new IllegalStateException("Show a prepared open guest QR first; cancelled/reserved groups cannot print");
             final String url=TicketProtocol.guestUrl(scope.split("\\|",-1)[0],group.getString("guest_path"));
             if(prior!=null&&!url.equals(prior.getString("guest_url")))throw new IllegalStateException("Saved link changed. Reprint blocked.");
             final String label=prior==null?group.getString("label"):prior.getString("label"),id=UUID.randomUUID().toString(),parent=prior==null?null:prior.getString("id"),selectedDelivery=delivery;
             TicketProtocol.packet(scope,id,selectedDelivery,label,url);
-            String note=(prior==null?"PRINT SHOWN QR - NOT AUTOMATICALLY THE RECEIVING GROUP":"EXPLICIT REPRINT - SAME ORIGINAL GUEST LINK")+"\n\nPrinter: "+printerName+"\n"+label+"\nGuest URL (private):\n"+url+"\n\n1 ticket. Native Model 2 / ECC M / 4-dot modules. ASCII only. No photo image. Photos may still be uploading or pending approval.\n\nLong-link scannability must be checked on paper before handing it to a guest.\n\nIf a previous ticket may already have printed, inspect it before confirming. This is NOT a 4x6 photo request.";
+            String note=(prior==null?"PRINT SELECTED QR - NOT AUTOMATICALLY THE RECEIVING GROUP":"EXPLICIT REPRINT - SAME ORIGINAL GUEST LINK")+"\n\nPrinter: "+printerName+"\n"+label+"\nGuest URL (private):\n"+url+"\n\n1 ticket. Native Model 2 / ECC M / 4-dot modules. ASCII only. No photo image. Photos may still be uploading or pending approval. A saved QR can be printed offline; current server availability is not guaranteed.\n\nLong-link scannability must be checked on paper before handing it to a guest.\n\nIf a previous ticket may already have printed, inspect it before confirming. This is NOT a 4x6 photo request.";
             runOnUiThread(()->{if(!foreground||isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle(parent==null?"Confirm ONE QR ticket":"Confirm intentional ticket reprint").setMessage(note).setPositiveButton("Print ONE ticket",(d,n)->send(scope,id,selectedDelivery,label,url,printer,parent)).setNegativeButton("Cancel",null).show();});
         }});
     }

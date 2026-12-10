@@ -73,7 +73,9 @@ public final class MainActivity extends Activity {
         LuceUi.action(this,gallery,"Camera FTPS photographer inbox",false,()->open(CameraInboxActivity.class));
         LinearLayout guest=LuceUi.card(this,panes[0],"Guest delivery","Choose the intended guest before confirming a photo. A displayed history QR does not change the receiver.");
         LuceUi.action(this,guest,"Single Photo QR",true,()->open(SingleDeliveryActivity.class));
+        LuceUi.action(this,guest,"USB Single Photo QR",false,()->startActivity(new Intent(this,UsbGuestActivity.class).putExtra("single",true)));
         LuceUi.action(this,guest,"Group Photo QR",true,()->{Intent i=new Intent(this,DeliveryActivity.class);i.putExtra("group_only",true);startActivity(i);});
+        LuceUi.action(this,guest,"Group gallery · USB + cloud",false,()->startActivity(new Intent(this,UsbGuestActivity.class)));
         LuceUi.action(this,guest,"Print a photo",false,()->open(PrintActivity.class));
         LuceUi.action(this,guest,"Print a QR ticket",false,()->open(TicketActivity.class));
         LinearLayout join=LuceUi.card(this,panes[1],"1  Join event","Use a fresh staff QR. Manual credentials are under Advanced, not required after QR pairing.");
@@ -285,7 +287,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta212.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta3.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}
@@ -330,7 +332,7 @@ public final class MainActivity extends Activity {
         io.execute(()->{
             try(QueueDb q=new QueueDb(this);OutputStream out=getContentResolver().openOutputStream(data.getData())){
                 String reportScope=config.get("scope");JSONObject report=mode.equals("diagnostics")?q.diagnostics(reportScope):q.snapshot(reportScope);
-                if(mode.equals("diagnostics")){report.put("legacy_queue_version",report.optString("version"));report.put("version",LuceUi.version(this));report.put("schema","lensdrop.diagnostics/2");report.put("legacy_counts_scope","Watch Folder / SAF legacy transfer queue, excludes USB");try{report.put("usb",app.lensdrop.transfer.usb.UsbDiagnostics.snapshot(this,reportScope));}catch(Exception e){report.put("usb",new JSONObject().put("registry_status","diagnostic_unavailable"));}}
+                if(mode.equals("diagnostics")){report.put("legacy_queue_version",report.optString("version"));report.put("version",LuceUi.version(this));report.put("schema","lensdrop.diagnostics/2");report.put("legacy_counts_scope","Watch Folder / SAF legacy transfer queue, excludes USB");try{report.put("usb",app.lensdrop.transfer.usb.UsbDiagnostics.snapshot(this,reportScope));}catch(Exception e){report.put("usb",new JSONObject().put("registry_status","diagnostic_unavailable"));}try{report.put("usb_guest",new UsbGuestJournal(this,reportScope).diagnostics());}catch(Exception e){report.put("usb_guest",new JSONObject().put("status","unavailable"));}try{report.put("all_source_qr_ticket_counts",new TicketLedger(q).diagnostics(reportScope));}catch(Exception e){report.put("all_source_qr_ticket_counts",new JSONObject().put("status","unavailable"));}}
                 report.put("android_api",Build.VERSION.SDK_INT);
                 report.put("photo_thermal_mode",ThermalControl.mode(config.prefs).name());
                 report.put("photo_thermal_reading",ThermalControl.describe(this,config.prefs));

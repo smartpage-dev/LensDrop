@@ -1,3 +1,9 @@
+# Experimental H6.1 Beta 3 Android source
+
+Version `0.3.0-beta.3-h6.1` / code 32. See [Beta 3 setup and acceptance](../../START_LensDrop_Beta3.md). The retained H5 notes below are historical. No APK included.
+
+---
+
 # CURRENT: LensDrop H5.13.2 Android source-only candidate
 
 Version `0.2.0-alpha.12-h5.13.2`, versionCode **23**, app ID `app.lensdrop.transfer` unchanged, Photo QueueDb schema11 preserved. Android PrintQueue schema 4. Build with GitHub Actions (same signing key); debug APK NOT included here. See `../../docs/current/LensDrop_Operator_Manual.md`. The historical H5.12.3 description below is not the current version.

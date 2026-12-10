@@ -32,14 +32,15 @@ public class DeliveryActivity extends Activity {
     private interface Task{void run(WatchLedger w)throws Exception;}
     @Override public void onCreate(Bundle saved){super.onCreate(saved);config=new Config(this);groupOnly=getIntent().getBooleanExtra("group_only",false);
         LinearLayout[] dock=new LinearLayout[1];
-        LinearLayout page=LuceUi.dockedScreen(this,"Guest delivery","QR stays with the guest; receiving group stays independent.",dock);
+        LinearLayout page=LuceUi.dockedScreen(this,groupOnly?"Group Photo QR":"Guest delivery","QR stays with the guest; receiving group stays independent.",dock);
         qrScroll=(ScrollView)page.getParent();
         LinearLayout display=LuceUi.card(this,page,"Guest QR","Showing history does not change the receiving group.");
         summary=LuceUi.label(this,display,"Prepare a group or select one photo.",16,true);
         qr=new WebView(this);qr.getSettings().setJavaScriptEnabled(true);qr.getSettings().setAllowFileAccess(false);qr.getSettings().setAllowContentAccess(false);qr.getSettings().setBlockNetworkLoads(true);qr.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView view,String url){return true;}});
         int widthDp=Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);int heightDp=Math.round(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density);display.addView(qr,new LinearLayout.LayoutParams(-1,LuceUi.dp(this,Math.min(Math.max(160,heightDp-315),Math.min(350,Math.max(160,widthDp-64))))));
+        if(groupOnly){qr.setVisibility(View.GONE);button(display,"Show group QR",v->pinnedQr(null,false));}
         message=LuceUi.notice(this,page,"Guest approval is separate from private cloud archiving.");
-        groupThumbs=LuceUi.card(this,page,"Group photographs","Three fixed columns. Tap a thumbnail to enlarge; this section can scroll below the QR.");
+        groupThumbs=LuceUi.card(this,page,"Group photographs","Three fixed columns. Tap any photo for enlarged preview and group actions.");
         LinearLayout actions=LuceUi.card(this,page,"Choose the delivery","Group: several photos share one QR. Single: one selected photo has one fixed QR.");
         modes=new Spinner(this);modes.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Group QR / multiple photographs","Single selected photo QR"}));actions.addView(modes);if(groupOnly){actions.setVisibility(View.GONE);modes.setEnabled(false);}
         try(QueueDb initial=new QueueDb(this)){modes.setSelection(new WatchLedger(initial).mode(config.get("scope")).equals("single")?1:0);}catch(Exception ignored){}
@@ -62,12 +63,12 @@ public class DeliveryActivity extends Activity {
         LuceUi.label(this,advanced,"Do not enable trusted order for delayed editor output or uncertain camera transfer. It resets on group or mode changes. Private guest release is controlled in Admin.",14,false);
         LinearLayout row1=new LinearLayout(this);row1.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(row1);
         dockButton(row1,"Prev QR",this::previousQr);
-        dockButton(row1,"Current QR",()->run(w->{String id=w.active(config.get("scope"));if(id==null)throw new IllegalStateException("Start a group first");w.show(config.get("scope"),id);showQrTop();}));
+        dockButton(row1,groupOnly?"Current group":"Current QR",()->run(w->{String id=w.active(config.get("scope"));if(id==null)throw new IllegalStateException("Start a group first");w.show(config.get("scope"),id);showQrTop();}));
         dockButton(row1,"Next Group",this::nextGroupGuided);
         LinearLayout row2=new LinearLayout(this);row2.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(row2);
         dockButton(row2,"Select Photo",this::chooseGuided);
         dockButton(row2,"Print Photo",()->startActivity(new Intent(this,PrintActivity.class)));
-        dockButton(row2,"Print QR",()->startActivity(new Intent(this,TicketActivity.class)));
+        dockButton(row2,"Print QR",()->{if(groupOnly)pinnedQr(null,true);else startActivity(new Intent(this,TicketActivity.class));});
         if(config.get("scope").isEmpty()){say("Join an event in Setup first.");return;}
         run(w->{w.ensure(config.get("scope"),config.get("folder"));if(groupOnly){w.mode(config.get("scope"),"group");w.latestGroup(config.get("scope"));}});
         String showId=getIntent().getStringExtra("gallery_show_delivery");
@@ -205,7 +206,7 @@ public class DeliveryActivity extends Activity {
             JSONObject p=photos.optJSONObject(n);if(p==null)continue;String photo=p.optString("id");
             LinearLayout tile=LuceUi.column(this);row.addView(tile,new LinearLayout.LayoutParams(0,-2,1));ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.addView(image,new LinearLayout.LayoutParams(-1,LuceUi.dp(this,110)));
             TextView label=LuceUi.label(this,tile,p.optString("filename"),11,false);label.setMaxLines(1);
-            image.setOnClickListener(v->{if(image.getDrawable()==null)return;ImageView big=new ImageView(this);big.setImageDrawable(image.getDrawable());big.setAdjustViewBounds(true);new AlertDialog.Builder(this).setView(big).setPositiveButton("Close",null).show();});
+            image.setOnClickListener(v->groupPreview(image,groupId,localGroupJob(groupId,photo),p.optString("filename")));
             thumbnails.execute(()->{try(CloudApi api=new CloudApi(this,config.get("base"),config.token(),config.cellular())){byte[] b=api.groupThumbnail(groupId,photo);Bitmap bmp=android.graphics.BitmapFactory.decodeByteArray(b,0,b.length);runOnUiThread(()->{if(!isDestroyed()&&lastThumbKey.equals(key.toString()))image.setImageBitmap(bmp);else if(bmp!=null)bmp.recycle();});}catch(Exception ignored){}});
         }
         if(count%3!=0&&row!=null)for(int i=count%3;i<3;i++)row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
@@ -223,11 +224,14 @@ public class DeliveryActivity extends Activity {
             if(n%3==0){row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);groupThumbs.addView(row);}
             String[] p=rows.get(n);LinearLayout tile=LuceUi.column(this);LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);row.addView(tile,cell);
             ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.addView(image,new LinearLayout.LayoutParams(-1,LuceUi.dp(this,110)));
-            TextView title=LuceUi.label(this,tile,p[1],11,false);title.setMaxLines(1);image.setOnClickListener(v->{if(image.getDrawable()==null)return;ImageView big=new ImageView(this);big.setImageDrawable(image.getDrawable());big.setAdjustViewBounds(true);new AlertDialog.Builder(this).setView(big).setPositiveButton("Close",null).show();});
+            TextView title=LuceUi.label(this,tile,p[1],11,false);title.setMaxLines(1);image.setOnClickListener(v->groupPreview(image,groupId,p[0],p[1]));
             if(p[2]!=null&&!p[2].isEmpty())thumbnails.execute(()->{try(CloudApi api=new CloudApi(this,config.get("base"),config.token(),config.cellular())){byte[] bytes=api.thumbnail(p[2]);android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();opts.inSampleSize=2;Bitmap bmp=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);runOnUiThread(()->{if(!isDestroyed()&&lastThumbKey.equals(key.toString()))image.setImageBitmap(bmp);else if(bmp!=null)bmp.recycle();});}catch(Exception ignored){}});
         }
         if(rows.size()%3!=0&&row!=null)for(int i=rows.size()%3;i<3;i++)row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
     }
+    private void pinnedQr(String groupId,boolean ticket){final String scope=config.get("scope");run(w->{String id=groupId==null?w.shown(scope):groupId;JSONObject g=w.group(scope,id);if(g==null||!"open".equals(g.getString("state"))||!"group".equals(g.getString("kind")))throw new IllegalStateException("Choose an open group first");String label=g.getString("label"),path=g.getString("guest_path");runOnUiThread(()->{if(!scope.equals(config.get("scope"))||isFinishing()||isDestroyed())return;try{if(ticket)startActivity(new Intent(this,TicketActivity.class).putExtra("ticket_delivery_id",id).putExtra("ticket_scope",scope));else GuestQrDialog.show(this,scope,label,path);}catch(Exception e){say("Group QR unavailable; prepare the group first.");}});});}
+    private String localGroupJob(String groupId,String photo){try(QueueDb q=new QueueDb(this);android.database.Cursor c=q.getReadableDatabase().rawQuery("SELECT id FROM jobs WHERE scope=? AND delivery_id=? AND photo_id=? AND is_test=0 AND state NOT IN ('skipped','retired_local') LIMIT 2",new String[]{config.get("scope"),groupId,photo})){if(!c.moveToFirst())return null;String id=c.getString(0);return c.moveToNext()?null:id;}catch(Exception e){return null;}}
+    private void groupPreview(ImageView thumb,String groupId,String job,String name){final String scope=config.get("scope");LinearLayout panel=LuceUi.column(this);ImageView big=new ImageView(this);big.setScaleType(ImageView.ScaleType.FIT_CENTER);if(thumb.getDrawable()!=null)big.setImageDrawable(thumb.getDrawable());panel.addView(big,new LinearLayout.LayoutParams(-1,LuceUi.dp(this,270)));ScrollView scroll=new ScrollView(this);scroll.addView(panel);AlertDialog d=new AlertDialog.Builder(this).setTitle(name).setView(scroll).setNegativeButton("Close",null).create();LuceUi.action(this,panel,"Group QR",true,()->{d.dismiss();if(scope.equals(config.get("scope")))pinnedQr(groupId,false);});LuceUi.action(this,panel,"Print group QR ticket",false,()->{d.dismiss();if(scope.equals(config.get("scope")))pinnedQr(groupId,true);});if(job!=null)LuceUi.action(this,panel,"Print this photo",false,()->{d.dismiss();if(scope.equals(config.get("scope")))startActivity(new Intent(this,PrintActivity.class).putExtra("gallery_job_id",job));});else LuceUi.label(this,panel,"Cloud thumbnail preview. Use Staff Photo Desk for full-quality print.",12,false);d.show();if(job!=null&&!thumbnails.isShutdown())thumbnails.execute(()->{try(QueueDb q=new QueueDb(this);android.database.Cursor c=q.getReadableDatabase().rawQuery("SELECT uri FROM jobs WHERE scope=? AND id=? AND delivery_id=? AND is_test=0",new String[]{scope,job,groupId})){if(!c.moveToFirst())return;android.net.Uri u=android.net.Uri.parse(c.getString(0));if(!"content".equals(u.getScheme()))return;Bitmap b=android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(getContentResolver(),u),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();if(w<1||h<1||(long)w*h>100000000)throw new IllegalArgumentException("Geometry");float f=Math.min(1f,1000f/Math.max(w,h));decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);decoder.setTargetSize(Math.max(1,Math.round(w*f)),Math.max(1,Math.round(h*f)));decoder.setOnPartialImageListener(e->false);});runOnUiThread(()->{if(d.isShowing()&&scope.equals(config.get("scope")))big.setImageBitmap(b);else b.recycle();});}catch(Exception ignored){}});}
     private void renderQr(String link){
         if(java.util.Objects.equals(link,qrSignature))return;qrSignature=link;
         try{

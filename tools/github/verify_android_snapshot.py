@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta212-code31'
-VERSION = '0.3.0-beta.2.1.2-h6.1'
-CODE = 31
+RELEASE = 'lensdrop-android-h6.1-beta3-code32'
+VERSION = '0.3.0-beta.3-h6.1'
+CODE = 32
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -37,6 +37,9 @@ REQUIRED.update({'clients/android/beta-tests/BetaUploadStoreTest.java','clients/
 REQUIRED.update({"clients/android/beta-tests/UsbLiveWorkTest.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbLiveWork.java"})
 REQUIRED.update({"clients/android/beta-tests/UsbDiagnosticTraceTest.java", "clients/android/beta-tests/UsbDiagnosticsSnapshotTest.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnosticTrace.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnostics.java", "clients/android/RUN_USB_DIAGNOSTIC_TESTS.sh"})
 REQUIRED.update({"clients/android/beta-tests/UsbMediaScheduleTest.java", "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbMediaSchedule.java"})
+REQUIRED.update({'clients/android/RUN_USB_GUEST_TESTS.sh','clients/android/beta-tests/UsbGuestJournalTest.java','clients/android/beta-tests/check_usb_guest_ui.py','clients/android/ticket-tests/UsbGuestTicketIntegrationTest.java'})
+for name in ('UsbGuestActivity','UsbGuestJournal','UsbGuestRules','GuestQrDialog','usb/UsbGuestAccess'):
+    REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + name + '.java')
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 
@@ -155,7 +158,7 @@ def main() -> int:
     print('ERROR: incomplete or mixed LensDrop Android source. No SDK/signing/printing workaround is appropriate.', file=sys.stderr)
     for problem in result['problems'][:80]:
         print(f"  {problem['reason']}: {problem['path']}", file=sys.stderr)
-    print('Restore the complete H6.1 Beta 2.1 Android source bundle at repository root, including hidden .github; commit and start a NEW workflow. Do not disable this check or clear app data.', file=sys.stderr)
+    print('Restore the complete H6.1 Beta 3 Android source bundle at repository root, including hidden .github; commit and start a NEW workflow. Do not disable this check or clear app data.', file=sys.stderr)
     return 2
 
 

@@ -1,9 +1,9 @@
 {
-  "release": "LensDrop H6.1 Beta 2.1.2 - responsive media queue and stage diagnostics",
-  "version_name": "0.3.0-beta.2.1.2-h6.1",
-  "version_code": 31,
+  "release": "LensDrop H6.1 Beta 3 - group gallery and verified USB guest delivery",
+  "version_name": "0.3.0-beta.3-h6.1",
+  "version_code": 32,
   "application_id": "app.lensdrop.transfer",
-  "branch": "experimental/lensdrop-beta2",
+  "branch": "experimental/lensdrop-beta3",
   "baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
   "retained_cloud": "0.3.0-rc.2-hostinger.h6 / schema 18",
   "retained_station": "0.2.0-rc.2.h6",
@@ -12,13 +12,14 @@
   "usb_registry": 2,
   "apk_built": false,
   "production_approved": false,
-  "scope": "S9 USB foreground; completion-driven media scheduling, admitted photo priority, queue separation and stage diagnostics; no guest/print assignment or master deletion",
+  "scope": "USB guest assignment after verified upload; separate group grid and single preview; explicit QR ticket and photo print; no automatic publication or new cloud/station deployment",
   "rollback": "Do not downgrade or clear data; use stable paths if needed. Existing capture registry/outbox unchanged.",
   "build_repair": "1 - explicitly declare locked Camera Probe AndroidX Core 1.15.0 dependency; normalize AndroidX setting",
   "repair_parent_zip_sha256": "5b3e637cd72a2e995636c36557d0fdb81ee89ff95a87c22cc4b6069ddb63804e",
   "usb_upload_outbox": 1,
-  "parent_zip_sha256": "aa3ef30d1e58bfd53e4c56fc2569a45a8335673833230fdad6b66250806b8753",
+  "parent_zip_sha256": "7ba74c0ce4605bf1461f223ecad450caeaf40c5f146ac1283f1c6eb49ea26d76",
   "parent_apk_reported_built": true,
   "diagnostic_schema": 2,
-  "usb_diagnostic_schema": 2
+  "usb_diagnostic_schema": 2,
+  "usb_guest_journal": 1
 }

@@ -9,6 +9,6 @@ javac --release 17 -d "$OUT" \
  reviewfix-tests/stubs/JSONObject.java reviewfix-tests/stubs/CloudApi.java \
  "$SRC/QueueDb.java" "$SRC/InstantQr.java" "$SRC/WatchLedger.java" \
  "$SRC/WatchRules.java" "$SRC/SessionRules.java" "$SRC/SingleSync.java" \
- "$SRC/DeliveryCoordinator.java" "$SRC/TicketProtocol.java" "$SRC/TicketLedger.java" \
+ "$SRC/DeliveryCoordinator.java" "$SRC/TicketProtocol.java" "$SRC/TicketLedger.java" "$SRC/UsbGuestJournal.java" "$SRC/UsbGuestRules.java" \
  reviewfix-tests/H5122P1RegressionTest.java
 java -Dledger.bridge="$(pwd)/ledger-tests/bridge.py" -cp "$OUT" app.lensdrop.transfer.H5122P1RegressionTest

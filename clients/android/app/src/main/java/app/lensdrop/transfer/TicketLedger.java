@@ -18,6 +18,7 @@ final class TicketLedger {
             if(parent!=null&&(previous==null||!previous.getString("delivery_id").equals(delivery)||!previous.getString("guest_url").equals(url)||"sending".equals(previous.getString("state"))))throw new IllegalStateException("Invalid reprint source");
             String origin=scope.split("\\|",-1)[0];
             JSONObject g=new WatchLedger(queue).group(scope,delivery);
+            if(g==null)g=UsbGuestJournal.cached(queue.context(),scope,delivery);
             if(g!=null){
                 if(!"open".equals(g.optString("state"))||!url.equals(TicketProtocol.guestUrl(origin,g.getString("guest_path")))||!(label.equals(g.optString("label"))||(previous!=null&&label.equals(previous.optString("label")))))throw new IllegalStateException("Group link changed or became unavailable. Reopen ticket preview.");
             }else{

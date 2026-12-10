@@ -28,6 +28,7 @@
         <activity android:name=".RecoveryActivity" android:exported="false" />
         <activity android:name=".SingleDeliveryActivity" android:exported="false"/>
         <activity android:name=".DeliveryActivity" android:exported="false"/>
+        <activity android:name=".UsbGuestActivity" android:exported="false"/>
         <activity android:name=".usb.UsbDeskActivity" android:exported="false" android:screenOrientation="portrait"/>
         <activity android:name=".GalleryActivity" android:exported="false"/>
         <activity android:name=".CameraInboxActivity" android:exported="false"/>

@@ -10,6 +10,7 @@ import java.util.UUID;
 
 final class QueueDb extends SQLiteOpenHelper {
     private final Context context;
+    Context context(){return context;}
     QueueDb(Context context) { super(context,"lensdrop-queue.sqlite",null,11);this.context=context.getApplicationContext();setWriteAheadLoggingEnabled(true); }
     boolean instant(){return new Config(context).instantQr();}
     @Override public void onConfigure(SQLiteDatabase db) { db.execSQL("PRAGMA synchronous=FULL"); }
