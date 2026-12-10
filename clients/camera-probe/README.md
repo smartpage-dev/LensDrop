@@ -1,9 +1,9 @@
-# LensDrop Direct Camera — H6.1 Alpha 2.5
+# LensDrop Direct Camera — H6.1 Alpha 2.5.1
 
 Final standalone design candidate; previous detailed operational instructions are preserved in `Alpha2_4_Manual_Archive.md`. Read `Alpha2_5_Release_Notes.md`, `Combined_Acceptance_Checklist.md`, `Shared_Engine_Contract.md` and `ROADMAP.md` first.
 
 ## Build/update
-Use `experimental/h6.1-alpha1`. Apply guarded patch only to exact Alpha 2.4, commit, push, run `LensDrop Camera Probe - H6.1 Alpha 1` with SDK license acceptance. Expected artifact `LensDrop-H6.1-Alpha2.5-CameraProbe-DEBUG`, code 10. Assembly/lint must succeed. Preserve app data; export important old files before updating. No Hostinger or station change.
+Use `experimental/h6.1-alpha1`. Apply the 2.5.1 guarded patch only to exact Alpha 2.5, commit, push, run `LensDrop Camera Probe - H6.1 Alpha 1` with SDK license acceptance. Expected artifact `LensDrop-H6.1-Alpha2.5.1-CameraProbe-DEBUG`, code 11. Assembly/lint must succeed. Preserve app data; export important old files before updating. No Hostinger or station change.
 
 ## First test
 1. With USB disconnected, open Camera Probe → Saved photos and journals (offline) → Automatic Output settings + optimized gallery.
@@ -18,3 +18,5 @@ Long edge 800–6000 px, JPEG Q60–100. No upscale; 24 MP cap. Delivery target 
 
 ## Evidence
 Run Windows comparison tools from release package. `AUDIT_OUTPUT_ZIP.cmd` supports Alpha 2.4 and 2.5. Example `python audit_output.py output.zip --originals pre-cleanup-candidates.zip --decode` (optional Pillow). The retention ledger records local state, not independent proof of physical SD provenance. Original archive AFTER cleanup may omit released source hashes; use pre-cleanup candidate ZIP, SD originals and output ledger together. Source SHA vs derivative SHA kept separate. No production or shared SDK approval yet.
+
+Build repair: see `BUILD_REPAIR_2_5_1.md`; existing Alpha 2.5 behavior and acceptance requirements are unchanged.

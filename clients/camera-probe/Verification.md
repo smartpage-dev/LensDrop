@@ -1,8 +1,7 @@
-# Alpha 2.5 verification
+# Alpha 2.5.1 verification — public Android SDK build repair
 
-- Exact Alpha 2.4 predecessor checksum and ZIP CRC verified. RC2 baseline: 967/967 byte-identical. Production cloud/station and Photographer snapshot tests: 334 and 128 files pass.
-- Host Java regression: 37 new auto-output assertions (injected encoder), 49 output profile, 433 MPF synthetic, 100 burst queue, 58 simulated interrupt ownership, 56 PTP, 22 automatic intake, 26 options, 31 recovery/drain, 8 candidate export, 74 diagnostic, 6 enumeration; 13 JPEG fixture verdicts and 10 USB wire simulations. Python compare/audit tests: 12 unittest cases. Java parse-only: 30 main Java files. Host tests are not native Android execution.
-- New assertions: policy immutable, original-only bypass, failed print retains original, restart reuse, wrong proof, cancellation, independent profile, identical derivative bytes with distinct source identity, corrupt derivative, missing source, release marker interruption/retry, injected directory sync failure, export without source.
-- Actual Alpha 2.4 field archive: 38 output files hash-verified, matched to 38 candidate source hashes and desktop-decoded; 21,187,584 source bytes, 410,704 output bytes. This demonstrates prior manual encoder/export, not the new automatic worker or real event quality; prior images nearly black. SD equality still pending.
-- No native Android SDK/Gradle available locally; assembly/lint, actual Android Os.fsync, Android output fidelity, camera contention, proof picker, reconnect and long soak all pending. Independent external audit pending. No production approval or freeze. No private field photographs in release/SDK.
-- Patch/source packaging tests and checksums are in the delivered verification bundle. Review all limits in release notes.
+GitHub run 130919501154: one compile error, `OsConstants.O_DIRECTORY` unavailable; no native APK produced. All host-side suites passed before failure. Exact Alpha 2.5 full archive matches its published SHA-256.
+
+Local repaired source: Cloud/Station 334 files, Photographer 128 files, Camera Probe 92 files. All 967 RC2 files byte-identical. New directory durability mock test: 40 assertions; open, fstat, non-directory, fsync and close paths covered. Full existing host suite: PTP 56, MPF 433, burst 100, interrupt 58, output 49, automatic output 37, recovery/drain 31, automatic intake 22, options 26, diagnostics 74, enumeration 6, export 8; 13 JPEG fixture verdicts, 10 USB wire simulations, 12 Python compare/audit cases. Local tests used JDK 21 with --release 17; mock API tests do not substitute for native SDK build or real fsync.
+
+No Android SDK or Gradle available locally. Actual native APK assembly/lint and real device directory synchronization pending GitHub and hardware. Preserve app data; original retention proof, derivative verification, and sync checks remain mandatory. No production or shared engine freeze approval.

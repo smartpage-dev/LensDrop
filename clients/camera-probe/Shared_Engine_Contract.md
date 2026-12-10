@@ -1,6 +1,6 @@
 # Luce Camera Intake & Image Output Engine — design freeze candidate v1
 
-Status: reference implementation from LensDrop H6.1 Alpha 2.5, acceptance pending. Not a published Android library, prebuilt SDK or universally compatible camera driver. Adopt by adapter, not by merging booth apps.
+Status: reference implementation from LensDrop H6.1 Alpha 2.5.1 (build repair of Alpha 2.5), acceptance pending. Not a published Android library, prebuilt SDK or universally compatible camera driver. Adopt by adapter, not by merging booth apps.
 
 ## Shared boundaries
 

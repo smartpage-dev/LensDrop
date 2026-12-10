@@ -6,8 +6,8 @@ android {
         applicationId 'app.lensdrop.cameraprobe'
         minSdk 29
         targetSdk 35
-        versionCode 10
-        versionName '0.1.0-alpha.2.5-h6.1'
+        versionCode 11
+        versionName '0.1.0-alpha.2.5.1-h6.1'
         def commit = System.getenv("GITHUB_SHA") ?: "local-unrecorded"
         if (!(commit == "local-unrecorded" || commit ==~ /[a-f0-9]{40}/)) throw new GradleException("Invalid build commit")
         buildConfigField "String", "PROBE_COMMIT", "\"${commit}\""
