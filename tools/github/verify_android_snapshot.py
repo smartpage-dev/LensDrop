@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta1-code27'
-VERSION = '0.3.0-beta.1-h6.1'
-CODE = 27
+RELEASE = 'lensdrop-android-h6.1-beta2-code28'
+VERSION = '0.3.0-beta.2-h6.1'
+CODE = 28
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -33,6 +33,7 @@ for name in ('MainActivity', 'SingleDeliveryActivity', 'SingleSync', 'DeliveryAc
 for new_activity in ('TransferMethod','CameraInboxActivity','DirectFolder','DirectFolderRules'):
     REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + new_activity + '.java')
 REQUIRED.update({'clients/android/RUN_USB_BETA_TESTS.sh', 'clients/android/beta-tests/BetaCaptureStoreTest.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDeskActivity.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbLocalGallerySection.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/BetaCaptureStore.java'})
+REQUIRED.update({'clients/android/beta-tests/BetaUploadStoreTest.java','clients/android/beta-tests/usb-cloud-contract.test.cjs','clients/android/app/src/main/java/app/lensdrop/transfer/UsbUploadBridge.java','clients/android/app/src/main/java/app/lensdrop/transfer/usb/BetaUploadStore.java'})
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 
@@ -151,7 +152,7 @@ def main() -> int:
     print('ERROR: incomplete or mixed LensDrop Android source. No SDK/signing/printing workaround is appropriate.', file=sys.stderr)
     for problem in result['problems'][:80]:
         print(f"  {problem['reason']}: {problem['path']}", file=sys.stderr)
-    print('Restore the complete H6.1 Beta 1 Android source bundle at repository root, including hidden .github; commit and start a NEW workflow. Do not disable this check or clear app data.', file=sys.stderr)
+    print('Restore the complete H6.1 Beta 2 Android source bundle at repository root, including hidden .github; commit and start a NEW workflow. Do not disable this check or clear app data.', file=sys.stderr)
     return 2
 
 
