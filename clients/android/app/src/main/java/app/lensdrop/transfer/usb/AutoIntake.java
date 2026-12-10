@@ -18,7 +18,7 @@ final class AutoIntake {
     private final Set<Integer> handled=new HashSet<>();
     private static final class Pending {final int handle;final long observedAt;boolean prepared;Pending(int h,long t){handle=h;observedAt=t;}}
     private final ArrayDeque<Pending> queue=new ArrayDeque<>();
-    int observed,saved,duplicates,rejected,skipped,preArm,duplicateEvents,pending,maxPending;boolean armed,processing;long savedMs,maxSavedMs;
+    int observed,saved,duplicates,rejected,skipped,preArm,duplicateEvents,pending,maxPending;boolean armed,processing;long savedMs,maxSavedMs,lastQueueWaitMs,lastProcessingMs;
     AutoIntake(AutoJournal journal,Source source,Update update){this.journal=journal;this.source=source;this.update=update;}
     void arm()throws IOException{journal.record("ARMED","-","Shoot only after ARMED; C108 only; no gap recovery by stale handle");armed=true;update.changed(this,null);}
     // Compatibility entry point for manual controller tests. Live code uses separate observe/process phases.
@@ -45,7 +45,7 @@ final class AutoIntake {
         if(result==null||result.state==State.NOT_READY)result=new Outcome(State.REJECTED,null,"ObjectInfo unavailable after 3 attempts; compare SD");
         if(result.state==State.SAVED||result.state==State.DUPLICATE){if(result.file==null||!result.file.isFile()||!result.file.getName().matches("[a-f0-9]{64}\\.jpg"))throw new IOException("Committed file identity unavailable; reconcile");journal.record(result.state.name(),handle,result.file.getName().substring(0,64)+" bytes="+result.file.length());if(result.state==State.SAVED){saved++;long ms=Math.max(0,(System.nanoTime()-started)/1_000_000);savedMs+=ms;maxSavedMs=Math.max(maxSavedMs,ms);}else duplicates++;}
         else{journal.record(result.state.name(),handle,result.detail);if(result.state==State.REJECTED)rejected++;else skipped++;}
-        journal.record("METRIC",handle,"observedToTerminalMs="+Math.max(0,(System.nanoTime()-started)/1_000_000)+" queueWaitMs="+queueMs+" processingMs="+Math.max(0,(System.nanoTime()-processingAt)/1_000_000)+" state="+result.state+(result.detail==null?"":" "+result.detail));
+        lastQueueWaitMs=queueMs;lastProcessingMs=Math.max(0,(System.nanoTime()-processingAt)/1_000_000);journal.record("METRIC",handle,"observedToTerminalMs="+Math.max(0,(System.nanoTime()-started)/1_000_000)+" queueWaitMs="+queueMs+" processingMs="+lastProcessingMs+" state="+result.state+(result.detail==null?"":" "+result.detail));
         queue.removeFirst();pending--;processing=false;update.changed(this,result);
         }finally{processing=false;}
     }

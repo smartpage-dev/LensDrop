@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require the isolated Beta 2.1.1 branch
+      - name: Require the isolated Beta 2.1.2 branch
         run: |
           test "$GITHUB_REF_NAME" = "experimental/lensdrop-beta2" || { echo "Select experimental/lensdrop-beta2; do not build the beta on the stable branch."; exit 1; }
 
@@ -103,7 +103,7 @@ jobs:
           python3 clients/android/slideshow-tests/check_slideshow_ui.py 2>&1 | tee ci-output/slideshow-ui-contracts.log
           bash clients/android/RUN_UI_SETUP_TESTS.sh 2>&1 | tee ci-output/ui-setup-tests.log
 
-      - name: Beta 2.1.1 local registry and output regression tests
+      - name: Beta 2.1.2 local registry and output regression tests
         run: |
           set -o pipefail
           bash clients/android/RUN_USB_BETA_TESTS.sh 2>&1 | tee ci-output/usb-beta-tests.log
@@ -123,9 +123,9 @@ jobs:
       - name: Upload verified debug APK and provenance
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta211-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
+          name: LensDrop-Beta212-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
           path: |
-            ci-output/LensDrop-Beta211-debug.apk
+            ci-output/LensDrop-Beta212-debug.apk
             ci-output/BUILD_INFO.json
             ci-output/SHA256SUMS.txt
             ci-output/README_INSTALL.txt
@@ -138,7 +138,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta211-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-Beta212-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             ci-output/*.log
             ci-output/android-source-integrity.json

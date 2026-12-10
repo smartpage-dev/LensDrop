@@ -82,5 +82,5 @@ See root `START_LensDrop_Beta2.md`. Code 28, 0.3.0-beta.2-h6.1. Beta 1 guide rem
 ## H6.1 Beta 2.1
 See root `START_LensDrop_Beta21.md`. Code 29, 0.3.0-beta.2.1-h6.1. Same experimental/lensdrop-beta2 branch and registry/outbox format; no cloud/station update.
 
-## H6.1 Beta 2.1.1 - diagnostics
-See `START_LensDrop_Beta211.md`. Code 30; same Beta 2 branch, app ID, capture registry and outbox. Photographer Support exports a combined redacted JSON.
+## H6.1 Beta 2.1.2 - responsive media queue and stage diagnostics
+See `START_LensDrop_Beta212.md`. Code 31; same Beta 2 branch, app ID, capture registry and outbox. Photographer Support exports a combined redacted JSON.
