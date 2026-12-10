@@ -1,0 +1,46 @@
+{
+  "record_date": "2026-12-10",
+  "decision": "Owner directed source baseline and functional architecture lock; transition to LensDrop and separate Camera Probe R&D",
+  "baseline": "H6.1 Alpha 2.5.2",
+  "design_contract": "Luce Camera Intake & Image Output Engine v1.0 design baseline",
+  "status": "LOCKED_INTEGRATION_REFERENCE_NOT_PRODUCTION_CERTIFIED",
+  "stable_base": "H6 RC2",
+  "source_archives_sha256": {
+    "LensDrop_H6_1_Alpha2_5_2_Full_GitHub_Source.zip": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
+    "LensDrop_H6_1_Alpha2_5_2_Camera_Probe_Build_Source.zip": "d55ab2ba8cc867ca322b04b04d2e6c59fec987fa4c61fa4e19d70d20b4fb0892",
+    "Luce_Camera_Intake_Output_Engine_Alpha2_5_2_Technical_Archive_Candidate.zip": "ccfae1c6da37081e5b9750a284dfd155c81aaca4c4812efeb2feff3cf9f0f482"
+  },
+  "original_manifest_entries_verified": 21,
+  "original_zip_crc_checks_passed": 6,
+  "android_package": "app.lensdrop.cameraprobe",
+  "android_version_code": 12,
+  "android_version_name": "0.1.0-alpha.2.5.2-h6.1",
+  "source_branch": "experimental/h6.1-alpha1",
+  "suggested_git_tag": "camera-probe-h6.1-alpha2.5.2-locked",
+  "git_tag_created": false,
+  "remote_commit_verified": false,
+  "apk_sha256": null,
+  "native_build_lint_evidence": "not supplied for exact 2.5.2 APK",
+  "production_approved": false,
+  "prior_release_metadata_unchanged": true,
+  "source_modified": false,
+  "field_archive_sha256": "743815100bc7726198a7ebef757bffc1493e93e593c7481831309d7a61c91095",
+  "field_evidence": {
+    "latest_jpeg_hash_and_two_frame_decode_passed": 18,
+    "journals": 4,
+    "known_outstanding_jpegs": 7,
+    "active_backlog_stop_drain": "pendingAtStop=2; quiet pending=0; 6 saved in run",
+    "automatic_reconnect": "enabled in two clean sessions, unattended detach/re-arm not proven",
+    "recovery_ledger_present": false,
+    "exact_installed_apk_identity": "unconfirmed; old filename labels but new recoveryMeta records"
+  },
+  "open_gates": [
+    "Exact APK hash, commit, Android assembly and lint evidence",
+    "Actual SD/camera outstanding-photo recovery and independent completeness comparison",
+    "Unattended reconnect after detach",
+    "Automatic delivery/print outputs and proof-gated cleanup on device",
+    "30 independent SD-identical originals across 3 settings",
+    "Representative image/print/color evaluation and 500-shot/2-hour soak",
+    "Independent code review and integration-specific migration/rollback acceptance"
+  ]
+}

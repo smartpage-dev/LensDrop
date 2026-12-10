@@ -123,8 +123,8 @@ class BuildFixTests(unittest.TestCase):
         for p in SRC.glob('*.java'):self.assertNotIn('OsConstants.O_DIRECTORY',p.read_text(),str(p))
     def test_14_version_and_app_identity(self):
         t=(ANDROID/'app/build.gradle').read_text()
-        release=json.loads((ANDROID.parent.parent/'CURRENT_RELEASE.json').read_text())
-        for expected in ["applicationId 'app.lensdrop.transfer'",f"versionName '{release['android_photographer_version']}'",f"versionCode {release['android_photographer_code']}",'minSdk 29','compileSdk 35','targetSdk 35']:
+        release=json.loads((ANDROID.parent.parent/'BETA_RELEASE.json').read_text())
+        for expected in ["applicationId 'app.lensdrop.transfer'",f"versionName '{release['version_name']}'",f"versionCode {release['version_code']}",'minSdk 29','compileSdk 35','targetSdk 35']:
             self.assertIn(expected,t)
     def test_15_sync_errors_reach_existing_upload_retry(self):
         self.assertIn('catch(Exception e)',self.upload)

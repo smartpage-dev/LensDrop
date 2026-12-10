@@ -72,3 +72,6 @@ FTP receiver, direct camera USB/PTP/SDK, camera-card reconciliation, Pixelcake/L
 
 ## H5.13.2.1 hotfix
 See `START_CURRENT_RELEASE.md` at repository root and `docs/current/HOTFIX_Operator_Guide.md`. Current version: 0.2.0-alpha.12-h5.13.2.1 (code 26) / cloud 0.2.0-alpha.13.2-hostinger.5.13.2.1. Earlier version text is historical. No new database schema. Native build and hardware verification pending.
+
+## H6.1 Beta 1 (controlled local candidate)
+See repository root `START_LensDrop_Beta1.md` and `BETA_RELEASE.json`. The retained Photographer identity is unchanged; version 0.3.0-beta.1-h6.1, code 27. Older release instructions remain historical.

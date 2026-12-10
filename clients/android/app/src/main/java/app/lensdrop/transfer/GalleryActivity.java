@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** 3-column gallery of this phone's event photos. No auto-delete or remote publishing. */
 public final class GalleryActivity extends Activity {
     private Config config;
+    private app.lensdrop.transfer.usb.UsbLocalGallerySection usbGallery;
     private TextView status;
     private LinearLayout grid;
     private Button more;
@@ -53,8 +54,11 @@ public final class GalleryActivity extends Activity {
         LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);body.addView(actions);
         Button refresh=compact(actions,"Refresh",()->reload(true));refresh.setContentDescription("Refresh the photo gallery now");
         more=compact(actions,"More photos",()->{visibleCount=Math.min(90,visibleCount+30);reload(true);});
+        LuceUi.action(this,body,"USB Direct · local-only gallery",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class)));
         showHidden=LuceUi.check(this,body,"Show hidden tiles (local only)",false);
         showHidden.setOnCheckedChangeListener((b,checked)->reload(true));
+        usbGallery=new app.lensdrop.transfer.usb.UsbLocalGallerySection(this,body);
+        LuceUi.label(this,body,"Watch Folder / SAF photos",16,true);
         grid=LuceUi.column(this);body.addView(grid);
         LuceUi.label(this,body,"Star and Hide are local gallery controls. Hiding does not delete the database record, cloud photo, guest link or original file. Use Support / Recovery for audited queue retirement.",13,false);
         if(config.get("scope").isEmpty())status.setText("Join an event first. Your existing files are not changed.");
@@ -191,7 +195,7 @@ public final class GalleryActivity extends Activity {
             }catch(Exception e){runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Cloud update not saved").setMessage("The local photo and original are unchanged. Check internet, permission and event pairing, then retry. Code: "+(e instanceof CloudApi.Failure?((CloudApi.Failure)e).code:"request_failed")).setPositiveButton("OK",null).show());}
         });
     }
-    @Override protected void onResume(){super.onResume();active=true;ui.removeCallbacks(timer);ui.post(timer);}
-    @Override protected void onPause(){active=false;ui.removeCallbacks(timer);generation++;super.onPause();}
-    @Override protected void onDestroy(){active=false;ui.removeCallbacks(timer);db.shutdown();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();active=true;usbGallery.resume();ui.removeCallbacks(timer);ui.post(timer);}
+    @Override protected void onPause(){active=false;usbGallery.pause();ui.removeCallbacks(timer);generation++;super.onPause();}
+    @Override protected void onDestroy(){active=false;usbGallery.close();ui.removeCallbacks(timer);db.shutdown();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
 }

@@ -1,0 +1,17 @@
+{
+  "release": "LensDrop H6.1 Beta 1 - controlled USB local integration candidate",
+  "version_name": "0.3.0-beta.1-h6.1",
+  "version_code": 27,
+  "application_id": "app.lensdrop.transfer",
+  "branch": "experimental/lensdrop-beta1",
+  "baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
+  "retained_cloud": "0.3.0-rc.2-hostinger.h6 / schema 18",
+  "retained_station": "0.2.0-rc.2.h6",
+  "legacy_photo_schema": 11,
+  "legacy_print_schema": 4,
+  "usb_registry": 1,
+  "apk_built": false,
+  "production_approved": false,
+  "scope": "Opt-in S9 USB; local-only recovery/gallery; automatic output while acquisition idle; no local master deletion, USB upload or QR/print admission",
+  "rollback": "Disable USB and continue legacy workflow in the Beta APK; preserve app data. Source rollback on separate branch; native downgrade requires controlled signing/version migration."
+}
