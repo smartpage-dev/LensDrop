@@ -126,16 +126,37 @@ def inspect_run(data, filename, manifest, capture=None):
     pending=[h for h,st in states.items() if st=='PENDING']
     if pending: problems.append('Unresolved handles')
     values=list(metrics.values())
-    return {'journal':filename,'observed_unique_handles':len(states),'outcomes':counts,'pre_arm_excluded':pre,'duplicate_notifications':dup,'other_event_notifications':other,'pending_handles':pending,'gap_or_uncertain':bool(problems),'problems':problems,'referenced_hashes':sorted(refs),'config':config,'resource_samples':resource,'saved_latency_ms':stats(values),'peak_observed_pending':peak,'stop_drain_records':drain,'phase_ms':{k:stats(v) for k,v in phase.items()},'capture_relative':relative_capture(saved,capture)}
+    return {'journal':filename,'observed_unique_handles':len(states),'outcomes':counts,'pre_arm_excluded':pre,'duplicate_notifications':dup,'other_event_notifications':other,'pending_handles':pending,'rejected_handles':[h for h,st in states.items() if st in ('REJECTED','MANUAL_REJECTED')],'gap_or_uncertain':bool(problems),'problems':problems,'referenced_hashes':sorted(refs),'config':config,'resource_samples':resource,'saved_latency_ms':stats(values),'peak_observed_pending':peak,'stop_drain_records':drain,'phase_ms':{k:stats(v) for k,v in phase.items()},'capture_relative':relative_capture(saved,capture)}
+
+def audit_recovery(data,manifest,runs):
+    # Separate evidence; historical journal gaps are never rewritten or hidden.
+    if not data.endswith(b'\n'): fail('Torn recovery ledger')
+    lines=data.decode('utf-8').splitlines()
+    if not lines or lines[0]!='type\tphone_ms\trun\thandle\tsha256\tbytes\tname_b64\torigin' or len(lines)>2001: fail('Invalid recovery ledger header/cap')
+    gaps={(r['journal'].split('/')[-1],h) for r in runs for h in r['pending_handles']+r['rejected_handles']}
+    prior={h for r in runs if 'recoverySelection=currentInventory' not in r['config'] for h in r['referenced_hashes']}
+    imported={}; linked={}; problems=[]
+    for line in lines[1:]:
+        f=line.split('\t')
+        if len(f)!=8 or not f[1].isdigit() or not HASH.fullmatch(f[4]) or not f[5].isdigit() or not 4<=int(f[5])<=64*MIB: fail('Invalid recovery row')
+        kind,_,run,handle,sha,n,name,origin=f;n=int(n)
+        if kind=='IMPORT' and (run,handle)==('-','-') and origin in ('SD_SELECTED','CAMERA_SELECTED') and sha not in imported and re.fullmatch(r'[A-Za-z0-9_-]*',name): imported[sha]=n
+        elif kind=='LINK' and (run,handle) in gaps and origin=='OPERATOR_CONFIRMED' and not name and imported.get(sha)==n and (run,handle) not in linked and sha not in linked.values(): linked[(run,handle)]=sha
+        else: fail('Conflicting recovery ledger row')
+    for sha,n in imported.items():
+        if manifest.get(sha)!=n: problems.append('Imported original absent or size mismatch: '+sha)
+    valid={k:v for k,v in linked.items() if manifest.get(v)==imported[v] and v not in prior}
+    return {'imported_hashes':sorted(imported),'operator_associations':[{'run':k[0],'handle':k[1],'sha256':v,'local_verified':k in valid} for k,v in linked.items()], 'historical_outstanding':len(gaps),'operator_linked_with_local_original':len(valid),'remaining_unresolved':len(gaps)-len(valid),'problems':problems,'note':'Manual associations only; no stale handle replay and no proof of all missed captures.'}
 
 def audit(path):
     with zipfile.ZipFile(path) as z:
         infos=z.infolist(); names=[i.filename for i in infos]; sizes={i.filename:i.file_size for i in infos}
-        if len(infos)>1129 or len(set(names))!=len(names) or sum(sizes.values())>2176*MIB+300000: fail('Archive limits or duplicate entries')
+        if len(infos)>1130 or len(set(names))!=len(names) or sum(sizes.values())>2177*MIB+300000: fail('Archive limits or duplicate entries')
         if 'manifest.tsv' not in sizes or sizes['manifest.tsv']>300000: fail('Missing/oversize manifest')
         candidates={}; journals=[]
         for name,n in sizes.items():
             if name=='manifest.tsv': continue
+            if name=='recovery-v1.tsv' and 0<n<=MIB: continue
             m=re.fullmatch(r'candidates/([a-f0-9]{64})\.jpg',name)
             if m and 4<=n<=64*MIB: candidates[m[1]]=n
             elif re.fullmatch(r'journals/run-[0-9]+\.tsv',name) and 0<=n<=MIB: journals.append(name)
@@ -163,7 +184,9 @@ def audit(path):
             capture[sha]=capture_ms(header)
         runs=[inspect_run(z.read(name),name,manifest,capture) for name in sorted(journals)]
         hashes=set().union(*(set(r['referenced_hashes']) for r in runs))
-        return {'candidate_hash_integrity':'VERIFIED','candidate_count':len(candidates),'candidate_bytes':sum(candidates.values()),'runs':runs,'journal_evidence':('PRESENT' if runs else 'NO_JOURNALS'),'unreferenced_candidates':sorted(set(manifest)-hashes),'note':'Local archive and observed journals only; SD-original equality and actual shutter count are NOT verified. A clean journal cannot prove all camera events were received. Manual and automatic records are separate.'}
+        recovery=audit_recovery(z.read('recovery-v1.tsv'),manifest,runs) if 'recovery-v1.tsv' in sizes else None
+        if recovery: hashes.update(recovery['imported_hashes'])
+        return {'recovery_evidence':recovery,'candidate_hash_integrity':'VERIFIED','candidate_count':len(candidates),'candidate_bytes':sum(candidates.values()),'runs':runs,'journal_evidence':('PRESENT' if runs else 'NO_JOURNALS'),'unreferenced_candidates':sorted(set(manifest)-hashes),'note':'Local archive and observed journals only; SD-original equality and actual shutter count are NOT verified. A clean journal cannot prove all camera events were received. Manual and automatic records are separate.'}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('zip',nargs='?');parser.add_argument('--report',type=pathlib.Path);args=parser.parse_args()

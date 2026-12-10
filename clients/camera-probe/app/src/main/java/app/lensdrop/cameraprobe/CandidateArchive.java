@@ -21,6 +21,9 @@ final class CandidateArchive {
         write(files,destination,guard,Collections.emptyList());
     }
     static void write(List<File> files,OutputStream destination,JpegStructure.Check guard,List<File> journals)throws IOException{
+        write(files,destination,guard,journals,null);
+    }
+    static void write(List<File> files,OutputStream destination,JpegStructure.Check guard,List<File> journals,File recovery)throws IOException{
         if(files.isEmpty())throw new IOException("No saved candidates");check(files);if(journals.size()>AutoJournal.MAX_RUNS)throw new IOException("Journal count cap");StringBuilder manifest=new StringBuilder("name\tbytes\tsha256\n");
         // Preflight all local names/hashes/structures before starting the archive; no .part/BIN records.
         for(File f:files){guard.check();String sha=f.getName().substring(0,64);if(!CopyVerifier.rawHash(f,f.length()).equals(sha)||!JpegStructure.scan(f,guard).accepted())throw new IOException("Candidate failed current local validation: "+sha.substring(0,12));}
@@ -33,6 +36,7 @@ final class CandidateArchive {
             }
             guard.check();zip.putNextEntry(new ZipEntry("manifest.tsv"));zip.write(manifest.toString().getBytes(StandardCharsets.UTF_8));zip.closeEntry();
             Set<String> journalNames=new HashSet<>();for(File f:journals){guard.check();if(!f.isFile()||java.nio.file.Files.isSymbolicLink(f.toPath())||!f.getName().matches("run-[0-9]+\\.tsv")||!journalNames.add(f.getName())||f.length()>AutoJournal.MAX_BYTES)throw new IOException("Invalid journal for export");long expected=f.length(),read=0;zip.putNextEntry(new ZipEntry("journals/"+f.getName()));try(InputStream in=new FileInputStream(f)){int n;while((n=in.read(buffer))!=-1){guard.check();read+=n;if(read>expected)throw new IOException("Journal changed during export");zip.write(buffer,0,n);}}if(read!=expected)throw new IOException("Journal changed during export");zip.closeEntry();}
+            if(recovery!=null&&recovery.exists()){guard.check();if(!recovery.isFile()||java.nio.file.Files.isSymbolicLink(recovery.toPath())||!RecoveryLedger.NAME.equals(recovery.getName())||recovery.length()>RecoveryLedger.MAX_BYTES)throw new IOException("Invalid recovery evidence");new RecoveryLedger(recovery.getParentFile(),dir->{});byte[] data=java.nio.file.Files.readAllBytes(recovery.toPath());if(data.length>RecoveryLedger.MAX_BYTES)throw new IOException("Recovery ledger grew during export");zip.putNextEntry(new ZipEntry(RecoveryLedger.NAME));zip.write(data);zip.closeEntry();}
             zip.finish();
         }
     }

@@ -10,13 +10,13 @@ import java.util.concurrent.TimeoutException;
 final class DirectPtpSession implements AutoCloseable {
     interface Guard{void check()throws IOException;}
     private final UsbDeviceConnection connection; private final UsbInterface face; private final UsbEndpoint in,out,event;
-    private final Guard guard;private final PtpWire wire;private int tx=1;private boolean standard,closed,interruptUncertain;
+    private final Guard guard;private final java.util.function.BooleanSupplier physicallyAttached;private final PtpWire wire;private int tx=1;private boolean standard,closed,interruptUncertain;
     private PtpWire.Info info;private int[] stores;private final EventGate seen=new EventGate();private final RepeatHashes hashes=new RepeatHashes();
-    private DirectPtpSession(UsbDeviceConnection connection,UsbInterface face,UsbEndpoint in,UsbEndpoint out,UsbEndpoint event,Guard guard){
-        this.connection=connection;this.face=face;this.in=in;this.out=out;this.event=event;this.guard=guard;
+    private DirectPtpSession(UsbDeviceConnection connection,UsbInterface face,UsbEndpoint in,UsbEndpoint out,UsbEndpoint event,Guard guard,java.util.function.BooleanSupplier physicallyAttached){
+        this.connection=connection;this.face=face;this.in=in;this.out=out;this.event=event;this.guard=guard;this.physicallyAttached=physicallyAttached;
         wire=new PtpWire(new PtpWire.Link(){public int send(byte[] b,int timeout){return connection.bulkTransfer(out,b,b.length,timeout);}public int receive(byte[] b,int timeout){return connection.bulkTransfer(in,b,b.length,timeout);}public void check()throws IOException{guard.check();}});
     }
-    static DirectPtpSession connect(UsbManager manager,UsbDevice d,Guard guard)throws IOException{
+    static DirectPtpSession connect(UsbManager manager,UsbDevice d,Guard guard,java.util.function.BooleanSupplier physicallyAttached)throws IOException{
         if(d==null||d.getVendorId()!=0x04da||d.getProductId()!=0x2382)throw new IOException("Raw PTP is limited to observed Panasonic 04da:2382 in Alpha 2.4");
         guard.check();UsbInterface face=null;UsbEndpoint in=null,out=null,event=null;
         for(int i=0;i<d.getInterfaceCount();i++){UsbInterface candidate=d.getInterface(i);if(candidate.getInterfaceClass()!=6)continue;UsbEndpoint a=null,b=null,c=null;
@@ -24,7 +24,7 @@ final class DirectPtpSession implements AutoCloseable {
             if(a!=null&&b!=null){face=candidate;in=a;out=b;event=c;break;}}
         if(face==null)throw new IOException("No PTP bulk endpoint pair");UsbDeviceConnection connection=manager.openDevice(d);if(connection==null)throw new IOException("USB open failed");
         try{if(!connection.claimInterface(face,false))throw new IOException("PTP interface in use; close Android Files and camera apps; reconnect");}catch(IOException|RuntimeException e){connection.close();throw e;}
-        return new DirectPtpSession(connection,face,in,out,event,guard);
+        return new DirectPtpSession(connection,face,in,out,event,guard,physicallyAttached);
     }
     void open(StringBuilder log)throws IOException{
         PtpWire.Result dev=wire.query(0x1001,0);trace(log,0x1001,0,dev);dev.require();info=PtpWire.deviceInfo(dev.data);
@@ -54,9 +54,9 @@ final class DirectPtpSession implements AutoCloseable {
             while(android.os.SystemClock.elapsedRealtime()<deadline&&!stopListening.getAsBoolean()){
                 guard.check();long now=android.os.SystemClock.elapsedRealtime();if(!ready&&now-last>=2000){ready=true;seen.arm();deadline=now+millis;log.append("\nARMED at +").append(now-start).append("ms; press physical shutter once");armed.run();}
                 if(count>=512||seen.full()){log.append("\nEvent safety cap reached; window incomplete");result.clear();break;}
-                if(!pending){b.clear();if(!request.queue(b))throw new IOException("Interrupt request queue failed");pending=true;}UsbRequest done;try{done=connection.requestWait(250);}catch(TimeoutException timeout){continue;}if(done!=request)throw new IOException("Unexpected USB request completion");pending=false;b.flip();byte[] packet=new byte[b.remaining()];b.get(packet);PtpWire.Event e=PtpWire.event(packet);count++;last=android.os.SystemClock.elapsedRealtime();boolean fresh=seen.record(e);log.append(String.format(Locale.ROOT,"\n%s +%dms event %04x tx=%08x params=",ready?"ARMED":"DRAIN",last-start,e.code,e.tx));for(int p:e.params)log.append(PtpWire.hex(p)).append(' ');if(fresh)result.add(e);
+                if(!pending){b.clear();if(!request.queue(b))throw new IOException("Interrupt request queue failed");pending=true;}UsbRequest done;try{done=connection.requestWait(250);}catch(TimeoutException timeout){continue;}if(done!=request){interruptUncertain=true;throw completionError(done);}pending=false;b.flip();byte[] packet=new byte[b.remaining()];b.get(packet);PtpWire.Event e=PtpWire.event(packet);count++;last=android.os.SystemClock.elapsedRealtime();boolean fresh=seen.record(e);log.append(String.format(Locale.ROOT,"\n%s +%dms event %04x tx=%08x params=",ready?"ARMED":"DRAIN",last-start,e.code,e.tx));for(int p:e.params)log.append(PtpWire.hex(p)).append(' ');if(fresh)result.add(e);
             }
-        }finally{try{if(pending){request.cancel();try{if(connection.requestWait(1000)!=request)throw new IOException("Interrupt cancel could not be confirmed");}catch(TimeoutException e){throw new IOException("Interrupt cancel timeout; reconnect",e);}}}finally{request.close();}}
+        }finally{try{if(pending){request.cancel();try{if(connection.requestWait(1000)!=request){interruptUncertain=true;throw new IOException("Interrupt cancel could not be confirmed");}}catch(TimeoutException e){interruptUncertain=true;throw new IOException("Interrupt cancel timeout; reconnect",e);}}}finally{request.close();}}
         if(!ready){result.clear();log.append("\nDrain did not reach quiet interval; no armed candidates; try again");}
         log.append("\nEvents observed: ").append(count).append("; fresh armed object candidates: ").append(result.size());return result;
     }
@@ -69,13 +69,16 @@ final class DirectPtpSession implements AutoCloseable {
         return new InterruptPump(new InterruptPump.Link(){
             public boolean queue(){buffer.clear();return request.queue(buffer);}
             public byte[] await(int timeout)throws IOException,TimeoutException{
-                if(connection.requestWait(timeout)!=request)throw new IOException("Unexpected USB request completion");
+                if(!physicallyAttached.getAsBoolean())throw new IOException("USB detached before interrupt completion");
+                UsbRequest completed=connection.requestWait(timeout);if(completed!=request)throw completionError(completed);
+                if(!physicallyAttached.getAsBoolean())throw new IOException("USB detached during interrupt completion");
                 buffer.flip();byte[] packet=new byte[buffer.remaining()];buffer.get(packet);return packet;
             }
             public void cancel(){request.cancel();}
             public void close(){request.close();}
         });
     }
+    private IOException completionError(UsbRequest returned){return new IOException(!physicallyAttached.getAsBoolean()?"USB detached during request completion":returned==null?"USB request returned no completion while attached; reconnect and reconcile":"Unexpected foreign USB request completion while attached; reconnect and reconcile");}
     private void observeAutomatic(PtpWire.Event e,boolean ready,AutoIntake intake,StringBuilder log,long start)throws IOException{
         boolean fresh=e.code==0xc108&&seen.record(e);
         if(e.objectAdded()){
@@ -144,6 +147,6 @@ final class DirectPtpSession implements AutoCloseable {
     }
     private static String edges(File f)throws IOException{try(RandomAccessFile r=new RandomAccessFile(f,"r")){StringBuilder b=new StringBuilder("first=");int n=(int)Math.min(16,r.length());for(int i=0;i<n;i++)b.append(String.format(Locale.ROOT,"%02x",r.readUnsignedByte()));b.append(" last=");r.seek(r.length()-n);for(int i=0;i<n;i++)b.append(String.format(Locale.ROOT,"%02x",r.readUnsignedByte()));return b.toString();}}
     boolean broken(){return wire.broken();}
-    void close(StringBuilder log){if(closed)return;try{if(!wire.broken()&&!interruptUncertain&&standard){try{PtpWire.Result r=wire.query(0x1003,tx++);trace(log,0x1003,tx-1,r);if(!r.ok())log.append("\nCloseSession unconfirmed; reconnect physically");}catch(Exception e){log.append("\nCloseSession failed; reconnect physically");}}else if(wire.broken()||interruptUncertain)log.append("\nBroken wire or uncertain interrupt ownership: no CloseSession sent; physical reconnect required");}finally{closed=true;try{connection.releaseInterface(face);}finally{connection.close();}}}
+    void close(StringBuilder log){if(closed)return;try{if(physicallyAttached.getAsBoolean()&&!wire.broken()&&!interruptUncertain&&standard){try{PtpWire.Result r=wire.query(0x1003,tx++);trace(log,0x1003,tx-1,r);if(!r.ok())log.append("\nCloseSession unconfirmed; reconnect physically");}catch(Exception e){log.append("\nCloseSession failed; reconnect physically");}}else if(!physicallyAttached.getAsBoolean())log.append("\nUSB detached: no CloseSession sent; old connection released");else if(wire.broken()||interruptUncertain)log.append("\nBroken wire or uncertain interrupt ownership: no CloseSession sent; physical reconnect required");}finally{closed=true;try{connection.releaseInterface(face);}finally{connection.close();}}}
     @Override public void close(){close(new StringBuilder());}
 }

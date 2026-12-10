@@ -33,4 +33,13 @@ class AuditExportTest(unittest.TestCase):
             payload=b'Exif\0\0'+tiff;header=b'\xff\xd8\xff\xe1'+struct.pack('>H',len(payload)+2)+payload
             self.assertEqual(capture_ms(header)[1],3);self.assertEqual(capture_ms(header)[0]%1000,150);self.assertIsNone(capture_ms(header[:-3]))
         c={'a':(100000,3),'b':(100150,3),'c':(100300,3)};r=relative_capture([('a',1000),('b',2000),('c',3000)],c);self.assertEqual(r['relative_delay_growth_ms'],1700);self.assertEqual(r['status'],'RELATIVE_ONLY');self.assertEqual(relative_capture([('c',1000),('b',2000)],c)['status'],'UNAVAILABLE');self.assertEqual(relative_capture([('x',1000)],c)['status'],'UNAVAILABLE')
+    def test_recovery_ledger(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/'recovery.zip';a=b'first';b=b'second';x=hashlib.sha256(a).hexdigest();y=hashlib.sha256(b).hexdigest()
+            with zipfile.ZipFile(p,'w') as z:
+                for h,data in [(x,a),(y,b)]: z.writestr('candidates/'+h+'.jpg',data)
+                z.writestr('manifest.tsv',f'name\tbytes\tsha256\n{x}.jpg\t5\t{x}\n{y}.jpg\t6\t{y}\n')
+                z.writestr('journals/run-1.tsv',f'1\tBEGIN\t-\ttest\n2\tPENDING\t00000001\tfresh\n3\tSAVED\t00000001\t{x} bytes=5\n4\tPENDING\t00000002\tfresh\n5\tGAP\t-\tdisconnected\n')
+                z.writestr('recovery-v1.tsv',f'type\tphone_ms\trun\thandle\tsha256\tbytes\tname_b64\torigin\nIMPORT\t6\t-\t-\t{y}\t6\tUEhPVE8\tSD_SELECTED\nLINK\t7\trun-1.tsv\t00000002\t{y}\t6\t\tOPERATOR_CONFIRMED\n')
+            result=audit(p);self.assertEqual(result['recovery_evidence']['remaining_unresolved'],0);self.assertEqual(result['recovery_evidence']['operator_linked_with_local_original'],1);self.assertTrue(result['runs'][0]['gap_or_uncertain']);self.assertEqual(result['unreferenced_candidates'],[])
 if __name__=='__main__': unittest.main()

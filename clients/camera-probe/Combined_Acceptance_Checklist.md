@@ -1,12 +1,19 @@
-# Alpha 2.5.1 — final standalone acceptance checklist
+# Alpha 2.5.2 — final standalone acceptance checklist
 
 Do not approve freeze solely on local host tests. Keep original test data until all evidence is exported and matched. Use a test SD card and detailed normal scenes, not only black frames.
 
 ## Install & core USB
-- [ ] Apply exact Alpha 2.5 patch predecessor on experimental branch; GitHub assembly AND lint pass; APK artifact hash/commit and code 11 recorded.
+- [ ] Apply exact Alpha 2.5.1 patch predecessor on experimental branch; GitHub assembly AND lint pass; APK artifact hash/commit and code 12 recorded.
 - [ ] Original-only mode retains baseline behavior; 30 distinct camera originals across 3 size/quality settings independently match byte-for-byte (include portrait and landscape).
 - [ ] Burst 30+ photos, press Stop & Drain with pending >0; keep cable until completed; verify shutter/SD count and journal. Reconnect opt-in, unexpected detach, abort and interrupted transfer; no stale handle replay; reconcile gaps through SD/recovery inventory.
 - [ ] 500 shots / >=2 hours representative event shooting, including larger detailed JPEGs, rapid shots, RAW+JPEG companion skips. Log throughput, PSS, CPU, battery, temperatures, storage and backlog. No silent misses; compare SD.
+
+## Outstanding recovery (new final patch)
+- [ ] Existing eight historical unresolved handles remain visible on upgrade; no automatic association.
+- [ ] Disconnect with observed pending queue; reconnect and shoot; prior originals/journals retained. Distinguish physical detach from unexpected attached completion.
+- [ ] Check current-session inventory if available; explicitly download a missing JPEG. If unavailable, use independently copied SD originals in Outstanding Photo Recovery (multiple selection). Skip known saved hashes; verify new recovered originals and export recovery-v1.tsv.
+- [ ] Restart; original and ledger survive. Only independently identified capture associations are confirmed; wrong size/geometry, reused hash, already saved hash or missing original refused. Leave legacy unknown associations unresolved instead of guessing.
+- [ ] Confirm exact SD-set equivalence and actual shutter count, not just fewer unresolved associations. Unobserved gap completeness remains separate.
 
 ## Automatic output
 - [ ] With camera unplugged: Saved photos and journals > Automatic Output settings. Set Original + optimized, Balanced 2400/Q85, optional print 1800/Q90. Save before connecting. Confirm run policy shown. Take 5–10 real detailed captures while foreground.

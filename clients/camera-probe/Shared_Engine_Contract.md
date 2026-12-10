@@ -1,6 +1,6 @@
 # Luce Camera Intake & Image Output Engine — design freeze candidate v1
 
-Status: reference implementation from LensDrop H6.1 Alpha 2.5.1 (build repair of Alpha 2.5), acceptance pending. Not a published Android library, prebuilt SDK or universally compatible camera driver. Adopt by adapter, not by merging booth apps.
+Status: reference implementation from LensDrop H6.1 Alpha 2.5.2 (final recovery candidate), acceptance pending. Not a published Android library, prebuilt SDK or universally compatible camera driver. Adopt by adapter, not by merging booth apps.
 
 ## Shared boundaries
 
@@ -33,3 +33,6 @@ Actual source hash identifies exact bytes; output SHA verifies each derivative, 
 ## Reference package usage
 
 The shared handoff contains the complete standalone Android reference project, host contract test suite and this specification, not a binary library. The Java core has no cloud/guest APIs. It still uses the experimental package name and file conventions; use an explicit adapter to app-owned directories and identity records. `AutoOutputQueue(File jobs, File originals, File derivatives, DirectorySync sync)` permits explicit roots; `DirectorySync` is injectable. Android directory fsync adapter uses `android.system.Os`. Source and output validation are intentionally strict; additional source formats require a separately reviewed validator/encoder. Production implementations must protect output variants from garbage collection while pending upload/print or the only retained local copy.
+
+## Outstanding capture recovery extension
+Historical run+handle is evidence only, not a portable camera object ID. `RecoveryLedger` records independently selected SD originals or fresh current-inventory candidates by exact SHA and size in a separate durable ledger. Operator-confirmed association is distinct from cryptographic proof; unresolved and never-observed captures remain visible. No silent upload, deletion or stale replay. Recovered originals are retained in the standalone reference. Production requires event-pinned recovery, auditable correction and independent completeness checks. See `LensDrop_Beta_Transition.md`.

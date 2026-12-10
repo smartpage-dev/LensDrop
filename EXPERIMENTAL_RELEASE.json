@@ -1,15 +1,15 @@
 {
-  "release": "H6.1 Alpha 2.5.1 - Android public SDK build repair; standalone freeze candidate",
+  "release": "H6.1 Alpha 2.5.2 - final USB lifecycle and outstanding-photo recovery candidate",
   "branch": "experimental/h6.1-alpha1",
   "stable_base": "H6 RC2",
-  "predecessor": "H6.1 Alpha 2.5",
+  "predecessor": "H6.1 Alpha 2.5.1",
   "android_package": "app.lensdrop.cameraprobe",
-  "version_code": 11,
-  "version_name": "0.1.0-alpha.2.5.1-h6.1",
+  "version_code": 12,
+  "version_name": "0.1.0-alpha.2.5.2-h6.1",
   "native_apk_built": false,
-  "hardware_acceptance": "Alpha 2.4 field output: 38 candidate-associated derivatives hash/decode verified; Alpha 2.5 native/field acceptance pending",
+  "hardware_acceptance": "Alpha 2.5.1: 74 saved JPEGs hash and MPF frames verified; eight unresolved handles; manual reconnect demonstrated; 2.5.2 field acceptance pending",
   "production_approved": false,
   "stable_photographer_changed": false,
-  "camera_roadmap": "USB first; wireless backlog. Automatic output foreground worker and proof-gated post-disconnect local original release; reusable contract, no production integration. Design freeze gated by acceptance.",
+  "camera_roadmap": "USB first; wireless backlog. Explicit current-session/SD recovery and durable evidence; automatic output foreground worker; proof-gated post-disconnect local original release. Freeze and Beta transition gated by acceptance.",
   "design_freeze_approved": false
 }
