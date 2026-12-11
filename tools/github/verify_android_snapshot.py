@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta441-code40'
-VERSION = '0.3.0-beta.4.4.1-h6.1'
-CODE = 40
+RELEASE = 'lensdrop-android-h6.1-beta442-code41'
+VERSION = '0.3.0-beta.4.4.2-h6.1'
+CODE = 41
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -49,6 +49,7 @@ REQUIRED.update({'clients/android/ticket-tests/TicketRegistrationRaceTest.java',
 for name in ('UsbTransferControl','SavedTransferCoordinator','TransferQueueOverview','TransferQueueActivity','TransferState','usb/UsbSavedWork'):
     REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + name + '.java')
 REQUIRED.update({'START_LensDrop_Beta441.md','clients/android/RUN_BETA44_TESTS.sh','clients/android/beta-tests/Beta44TransferTest.java','clients/android/beta-tests/check_beta44.py'})
+REQUIRED.update({"START_LensDrop_Beta442.md","clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbPreviewPolicy.java","clients/android/beta-tests/UsbPreviewPolicyTest.java","clients/android/beta-tests/check_usb_preview.py"})
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 

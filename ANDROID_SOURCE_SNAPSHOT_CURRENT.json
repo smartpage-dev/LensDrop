@@ -3,11 +3,11 @@
   "files": {
     ".github/workflows/android-debug.yml": {
       "encoding": "utf8-lf",
-      "sha256": "cab939e7e1a89eb39375e326c3deed5ba1fc5495cf65c3cae1b0250b33c3c7d4"
+      "sha256": "81073999757dc87548099cf142bd827b23de285c0f4e2482fd88d2879b6ebbf1"
     },
     "BETA_RELEASE.json": {
       "encoding": "utf8-lf",
-      "sha256": "c72ca60978b1fb9d8fd5e5392ec40ed47e98a64e9f665c4a26cab4e144ada56c"
+      "sha256": "52b59d3d1946d524e083447f4c6921578d5338787ad6d4365c9cbb8e1383d775"
     },
     "CURRENT_RELEASE.json": {
       "encoding": "utf8-lf",
@@ -21,6 +21,10 @@
       "encoding": "utf8-lf",
       "sha256": "f2950d020285e21b073116419d2183e5ab0b394b392fd4dafe996e1f663f974c"
     },
+    "START_LensDrop_Beta442.md": {
+      "encoding": "utf8-lf",
+      "sha256": "b4ec82cd2b97db207f09d70a1ecb37322331a18126cf9c538b3a6b6f44381a17"
+    },
     "clients/android/BUILD_ANDROID.cmd": {
       "encoding": "utf8-lf",
       "sha256": "24f0a7128489c6294301dfd31ab275c34bc29fd47a62204bd422d7e3f2c3aac1"
@@ -31,7 +35,7 @@
     },
     "clients/android/README.md": {
       "encoding": "utf8-lf",
-      "sha256": "e6308ce0c883a20e3f5038fd81f239bdddc29fe29afc3834fd47f674a57f13be"
+      "sha256": "c96b4a4dd24cbac46a63f6646fa88d6f3038cc5d82b76d2e518a575c219cc510"
     },
     "clients/android/RUN_BETA44_TESTS.sh": {
       "encoding": "utf8-lf",
@@ -111,7 +115,7 @@
     },
     "clients/android/RUN_USB_THERMAL_TESTS.sh": {
       "encoding": "utf8-lf",
-      "sha256": "350323ebbb0ea695a953ca2bd4c249fd31183d811c56331e36db2865fefb5731"
+      "sha256": "b70d22f2c51f1c8adaf7c7ceda26d57261cc8960ec9403030a806b4c662bd95e"
     },
     "clients/android/RUN_WORKFLOW_TESTS.sh": {
       "encoding": "utf8-lf",
@@ -123,7 +127,7 @@
     },
     "clients/android/app/build.gradle": {
       "encoding": "utf8-lf",
-      "sha256": "c1ad789262580c6d48dd4485efb930a397e4f62bb5c96d7c146858eb4563bcd0"
+      "sha256": "54b6624c49c63132af7e9dc4a275e724ce9959ab5a4ef05178b51a3f5ed3c56b"
     },
     "clients/android/app/src/main/AndroidManifest.xml": {
       "encoding": "utf8-lf",
@@ -211,7 +215,7 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MainActivity.java": {
       "encoding": "utf8-lf",
-      "sha256": "c9338acf462d6af5e6dd9ee85cdecb04c2d1c5ae70cc1a18f673a4cfb1756b3a"
+      "sha256": "a4124f986d9a450ffe12fc4828dea480088631262b0006483d890fde688b1095"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MediaScanner.java": {
       "encoding": "utf8-lf",
@@ -519,15 +523,15 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDeskActivity.java": {
       "encoding": "utf8-lf",
-      "sha256": "e00c266721192fe413bebf747cc81b460ff80eb0d3fe360a130e2bb809517aba"
+      "sha256": "db56313a1d788333b2363a12a490f01a374a629489a009d2148fc9a0f063fffc"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnosticTrace.java": {
       "encoding": "utf8-lf",
-      "sha256": "e6aaf227cd4e347ab6b17f778913e550279fa3c11f73fa9312e26e2bede00f25"
+      "sha256": "1e0dcddc8a1a1c3d96daf2422625a6617c023ccdde3e23fec39ecdfe5af13875"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnostics.java": {
       "encoding": "utf8-lf",
-      "sha256": "48e207f0d95fd8639c7f0cd5bb5d5b80e3a12809372c7e7e77c07e2fb82f7f7f"
+      "sha256": "91dd0672708ccf420bf8ebc7e573cd35117b51e77c3e6be381368847f63c72bb"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbGuestAccess.java": {
       "encoding": "utf8-lf",
@@ -544,6 +548,10 @@
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbMediaSchedule.java": {
       "encoding": "utf8-lf",
       "sha256": "53a3472807fc295a2a4275f122f629ee71e547b5418b1b129742f9ebc426a0ca"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbPreviewPolicy.java": {
+      "encoding": "utf8-lf",
+      "sha256": "7e9fef71039780d0e30d29a7c657c04497add5c2642016b5bd95003e3b2c70cf"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbSavedWork.java": {
       "encoding": "utf8-lf",
@@ -593,6 +601,10 @@
       "encoding": "utf8-lf",
       "sha256": "27596a670eb39009a0b9fd87896d90062f408e2ef4cf8765d2989d4956656a3b"
     },
+    "clients/android/beta-tests/UsbPreviewPolicyTest.java": {
+      "encoding": "utf8-lf",
+      "sha256": "6d56022c9d11c8d7306f3d1b2d1dd1e1420569dacb9b4a7960101ae567448845"
+    },
     "clients/android/beta-tests/UsbThermalPolicyTest.java": {
       "encoding": "utf8-lf",
       "sha256": "4ae883e0d8c2f0d0eb9fc12689c343bcd99b0f165e1ec93b16ca7573de12da4d"
@@ -624,6 +636,10 @@
     "clients/android/beta-tests/check_usb_guest_ui.py": {
       "encoding": "utf8-lf",
       "sha256": "1dbf10b834c1275dc096ad3753967767bba6cd5e47a1e32d1bd296313e2a04a3"
+    },
+    "clients/android/beta-tests/check_usb_preview.py": {
+      "encoding": "utf8-lf",
+      "sha256": "231d57cac5efac0772676d661d85ad6747fbea0e3efb9366ce20b688b02780e3"
     },
     "clients/android/beta-tests/diagnostic-stubs/android/content/Context.java": {
       "encoding": "utf8-lf",
@@ -847,7 +863,7 @@
     },
     "tools/github/android_ci.py": {
       "encoding": "utf8-lf",
-      "sha256": "1c05e5cd90c916498046fcc7920b5232ef0b7b6b75c96dba45e2bfd407ef7620"
+      "sha256": "5c72fa5f45e61afa779044127353d1424a58cf252acf4ba58014269f619d664a"
     },
     "tools/github/test_android_snapshot.py": {
       "encoding": "utf8-lf",
@@ -855,13 +871,13 @@
     },
     "tools/github/verify_android_snapshot.py": {
       "encoding": "utf8-lf",
-      "sha256": "4999ecec3e6a92172f4573269267ea1843f086af7c81a13a551616ea85cfabb6"
+      "sha256": "619d9be309a75b309a8c52d8ae3a535eb1313ebd8dcae016e6f15e4c2b0d6b88"
     }
   },
-  "purpose": "Beta 4.4.1 Android source integrity guard; not native build or signing proof",
-  "release": "lensdrop-android-h6.1-beta441-code40",
+  "purpose": "Beta 4.4.2 Android source integrity guard; not native build or signing proof",
+  "release": "lensdrop-android-h6.1-beta442-code41",
   "schema": "luce.android.source-snapshot/1",
   "source_baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
-  "version_code": 40,
-  "version_name": "0.3.0-beta.4.4.1-h6.1"
+  "version_code": 41,
+  "version_name": "0.3.0-beta.4.4.2-h6.1"
 }
