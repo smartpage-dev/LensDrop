@@ -11,7 +11,7 @@ checks={
  'Cloud identity is checked': 'identity.getJSONObject("event").getString("id")' in s and 'identity.getString("device_id")' in s,
  'No USB delivery from local-only rows': 'p.uploaded&&!already.contains' in s and 'if(!p.uploaded)' in s,
  'Selected ticket is pinned to event and delivery': 'ticket_delivery_id' in t and 'scope.equals(pinnedScope)' in t and 'UsbGuestJournal.cached' in l,
- 'USB print retains independent explicit asset choice': 'requestedUsbVariant' in pr and 'stagedHash.equals(usbAsset.hash)' in pr and 'isUsb?null:ArchiveStaging.register' in pr,
+ 'USB print retains independent explicit asset choice': 'requestedUsbVariant' in pr and 'stagedHash.equals(usbAsset.hash)' in pr and 'String archiveId=null;if(!isUsb){TransferLane.requestRegistration()' in pr and 'archiveId=ArchiveStaging.register' in pr,
  'Print source has no derivative fallback': 's.variant(c,c.policy.print' in a and 'Original not verified' in a,
  'Guest activity does not request gallery/slideshow release': '/publish' not in s and '/release' not in s,
 }

@@ -8,7 +8,7 @@ checks={
  'Manual admission rejects auto captures': 'if(!c.autoDelivery.isEmpty())return false' in (p/'usb/BetaUploadStore.java').read_text(),
  'Early token persisted with source identity': 'v.put("early_token",InstantQr.token())' in l and 'v.put("delivery_id",delivery)' in l,
  'Optimized asset readiness pinned before preissue': 'usb_preparing' in l and 'AND early_registered=0 AND upload IS NULL' in l,
- 'Shared upload engine uses source-specific worker and existing transfer': 'engine.tickUsb' in a and 'queue.dueUsb(boundScope)' in u and 'transfer(job)' in u,
+ 'Shared upload engine uses source-specific worker and existing transfer': 'engine.tickUsb' in (p/'SavedTransferCoordinator.java').read_text() and 'queue.dueUsb(boundScope)' in u and 'transfer(job)' in u,
  'USB original never deleted after receipt': 'if(!app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(j.uri)&&file.delete())' in u,
  'Group switch waits for observed backlog': 'canSwitchGroup()' in s and 'synchronized(groupBoundary)' in s and 'observedTargets' in s,
  'History display independent': 'shownGroup=history!=null?history:target' in s and 'usbActive' in w and 'usb_auto_groups' in w,

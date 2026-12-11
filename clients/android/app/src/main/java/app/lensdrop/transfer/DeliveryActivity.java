@@ -34,6 +34,7 @@ public class DeliveryActivity extends Activity {
         LinearLayout[] dock=new LinearLayout[1];
         LinearLayout page=LuceUi.dockedScreen(this,groupOnly?"Group Photo QR":"Guest delivery","QR stays with the guest; receiving group stays independent.",dock);
         qrScroll=(ScrollView)page.getParent();
+        LuceUi.action(this,page,"Upload Queue",false,()->UsbTransferControl.open(this));
         LinearLayout display=LuceUi.card(this,page,"Guest QR","Showing history does not change the receiving group.");
         summary=LuceUi.label(this,display,"Prepare a group or select one photo.",16,true);
         qr=new WebView(this);qr.getSettings().setJavaScriptEnabled(true);qr.getSettings().setAllowFileAccess(false);qr.getSettings().setAllowContentAccess(false);qr.getSettings().setBlockNetworkLoads(true);qr.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView view,String url){return true;}});

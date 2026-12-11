@@ -7,7 +7,7 @@ final class TransferControls {
     private TransferControls(){}
     static boolean stopAll(Context context){
         Config config=new Config(context);
-        boolean saved=config.prefs.edit().putBoolean("active",false).putBoolean("print_active",false)
+        boolean saved=config.prefs.edit().putBoolean("active",false).remove("usb_background_scope").remove("usb_background_iv").putBoolean("transfer_os_timeout",false).putBoolean("print_active",false)
             .putString("status","Stopped by operator. Photo/print queues and originals retained.")
             .putString("print_status","Phone print transfer stopped. Station-accepted jobs may still execute.").commit();
         RecoveryJob.cancel(context);

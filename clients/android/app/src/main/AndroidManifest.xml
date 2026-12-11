@@ -31,6 +31,7 @@
         <activity android:name=".UsbGuestActivity" android:exported="false"/>
         <activity android:name=".usb.UsbDeskActivity" android:exported="false" android:screenOrientation="portrait"/>
         <activity android:name=".GalleryActivity" android:exported="false"/>
+        <activity android:name=".TransferQueueActivity" android:exported="false"/>
         <activity android:name=".CameraInboxActivity" android:exported="false"/>
         <receiver android:name=".TransferStopReceiver" android:exported="false"/>
         <service android:name=".EventService" android:exported="false" android:foregroundServiceType="dataSync"/>

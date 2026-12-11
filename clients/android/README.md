@@ -90,3 +90,6 @@ See root `START_LensDrop_Beta21.md`. Code 29, 0.3.0-beta.2.1-h6.1. Same experime
 
 ## H6.1 Beta 2.1.2 - responsive media queue and stage diagnostics
 See `START_LensDrop_Beta212.md`. Code 31; same Beta 2 branch, app ID, capture registry and outbox. Photographer Support exports a combined redacted JSON.
+
+## H6.1 Beta 4.4 (combined operational test candidate)
+See repository root `START_LensDrop_Beta44.md`. Code 39, same experimental/lensdrop-beta4 branch and app ID. Native and hardware acceptance required.

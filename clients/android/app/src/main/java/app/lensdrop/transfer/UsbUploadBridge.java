@@ -24,7 +24,7 @@ public final class UsbUploadBridge {
         if(!TransferLane.enter())return new Result(null,"network_lane_busy",true,2000);
         try{
             Config c=new Config(context);String base=c.get("base"),secret=c.get("secret"),iv=c.get("iv");
-            MediaWorkGuard bound=()->{guard.check();if(!scope.equals(c.get("scope"))||!base.equals(c.get("base"))||!secret.equals(c.get("secret"))||!iv.equals(c.get("iv")))throw new IOException("Scope or credentials changed");};
+            MediaWorkGuard bound=()->{guard.check();if(TransferLane.registrationWaiting())throw new MediaWorkGuard.Deferred();if(!scope.equals(c.get("scope"))||!base.equals(c.get("base"))||!secret.equals(c.get("secret"))||!iv.equals(c.get("iv")))throw new MediaWorkGuard.Deferred();};
             bound.check();try(CloudApi api=new CloudApi(context,base,c.token(),c.cellular())){
                 JSONObject identity=api.call("/v1/device",null);bound.check();
                 require(scope.equals(base+"|"+identity.getJSONObject("event").getString("id")+"|"+identity.getString("device_id")),"usb_event_identity_mismatch");
@@ -34,7 +34,7 @@ public final class UsbUploadBridge {
                 bound.check();JSONObject r=api.call("/v1/uploads",body);response(r,size,sha);String uid=r.getString("upload_id");
                 try(RandomAccessFile in=new RandomAccessFile(file,"r")){
                     while(!r.getString("state").equals("complete")&&r.getLong("offset")<size){
-                        bound.check();ThermalControl.pace(300);bound.check();long offset=r.getLong("offset");require(in.length()==size,"usb_source_size_changed");byte[] bytes=new byte[(int)Math.min(UploadEngine.CHUNK,size-offset)];in.seek(offset);in.readFully(bytes);bound.check();r=api.chunk("/v1/uploads/"+uid+"/chunks?offset="+offset,bytes);response(r,size,sha);require(uid.equals(r.getString("upload_id"))&&r.getLong("offset")>=offset+bytes.length,"usb_no_progress");
+                        bound.check();ThermalControl.pace((int)app.lensdrop.transfer.usb.UsbSavedWork.chunkDelay(context));bound.check();long offset=r.getLong("offset");require(in.length()==size,"usb_source_size_changed");byte[] bytes=new byte[(int)Math.min(UploadEngine.CHUNK,size-offset)];in.seek(offset);in.readFully(bytes);bound.check();r=api.chunk("/v1/uploads/"+uid+"/chunks?offset="+offset,bytes);response(r,size,sha);require(uid.equals(r.getString("upload_id"))&&r.getLong("offset")>=offset+bytes.length,"usb_no_progress");
                     }
                 }
                 bound.check();if(!r.getString("state").equals("complete"))r=api.call("/v1/uploads/"+uid+"/complete",new JSONObject());response(r,size,sha);

@@ -1,7 +1,7 @@
 {
-  "release": "LensDrop H6.1 Beta 4.2.3 - ticket registration race repair and overlap diagnostics",
-  "version_name": "0.3.0-beta.4.2.3-h6.1",
-  "version_code": 38,
+  "release": "LensDrop H6.1 Beta 4.4 - combined operational test candidate",
+  "version_name": "0.3.0-beta.4.4-h6.1",
+  "version_code": 39,
   "application_id": "app.lensdrop.transfer",
   "branch": "experimental/lensdrop-beta4",
   "baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
@@ -12,12 +12,12 @@
   "usb_registry": 3,
   "apk_built": false,
   "production_approved": false,
-  "scope": "Foreground automatic Single and Group QR use shared legacy delivery ledger, preissue and uploader; standalone manual USB outbox retained; USB group pointer separate; optional pause and hard resource guards retained",
+  "scope": "Service-owned automatic USB and admitted manual saved-media transfers, derivative preparation, unified queue, gallery QR and local thumbnail fixes, adaptive pacing and diagnostics. Camera foreground only; publication policy and cloud/station unchanged.",
   "rollback": "Do not downgrade or clear application data. v3 automatic capture targets and shared QR jobs require Beta 4.2 or later. Use same installation/signing key.",
   "build_repair": "1 - explicitly declare locked Camera Probe AndroidX Core 1.15.0 dependency; normalize AndroidX setting",
   "repair_parent_zip_sha256": "5b3e637cd72a2e995636c36557d0fdb81ee89ff95a87c22cc4b6069ddb63804e",
   "usb_upload_outbox": 1,
-  "parent_zip_sha256": "87b8e813079cd67f4f78703f9e3def8ea7f69899a2afce9e0be5a1ee3d0422f9",
+  "parent_zip_sha256": "69eec3dfe6fb4149ad453aa797e08b1fc3c4122b0fc60e56c1af34fbde4d4e2b",
   "parent_apk_reported_built": true,
   "diagnostic_schema": 2,
   "usb_diagnostic_schema": 2,
@@ -26,5 +26,6 @@
   "usb_automatic_delivery_schema": 1,
   "beta42_build_repair": "Decouple MediaWorkGuard from Android USB bridge; compile and exercise exact shared classes in host regression suite.",
   "beta421_native_repair": "Import java.io.IOException in UploadEngine; Single QR collapsible display only; no delivery logic or schema changes.",
-  "beta423_ticket_repair": "Accept only validated provisional label aliases for unchanged guest identity and URL; retain explicit print intent; trace automatic upload and print stages. USB guard yields remain local deferrals, not counted retry failures."
+  "beta423_ticket_repair": "Accept only validated provisional label aliases for unchanged guest identity and URL; retain explicit print intent; trace automatic upload and print stages. USB guard yields remain local deferrals, not counted retry failures.",
+  "beta44": "Retain independent ledgers and original scope/guest identities. Explicit service resume. No database schema change. Native and hardware acceptance pending."
 }

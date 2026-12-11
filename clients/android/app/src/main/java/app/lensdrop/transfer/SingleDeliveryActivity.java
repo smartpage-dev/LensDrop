@@ -37,15 +37,16 @@ public final class SingleDeliveryActivity extends Activity {
   LinearLayout thumb=LuceUi.card(this,page,"Photo preview",null);preview=new ImageView(this);preview.setAdjustViewBounds(true);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);thumb.addView(preview,new LinearLayout.LayoutParams(-1,-2));preview.setOnClickListener(v->largePhoto());
   summary=LuceUi.label(this,thumb,"Waiting for verified photos",17,true);
   notice=LuceUi.notice(this,page,"Auto latest is on. Hold current photo while a guest scans.");
+  LuceUi.action(this,page,"Upload Queue",false,()->UsbTransferControl.open(this));
   LinearLayout r1=LuceUi.column(this);r1.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(r1);button(r1,"Previous",()->{hold=true;selected=Math.min(selected+1,Math.max(0,items.size()-1));show();});button(r1,"Latest",()->{hold=false;selected=0;show();});button(r1,"Hold / Resume",()->{hold=!hold;if(!hold)selected=0;show();});
-  LinearLayout r2=LuceUi.column(this);r2.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(r2);qrToggle=button(r2,"Show QR",this::toggleQr);qrToggle.setEnabled(false);button(r2,"Print QR",()->{if(items.isEmpty())return;Intent i=new Intent(this,TicketActivity.class);i.putExtra("ticket_single_job",items.get(Math.min(selected,items.size()-1)).id);startActivity(i);});button(r2,"Print Photo",()->startActivity(new Intent(this,PrintActivity.class)));
+  LinearLayout r2=LuceUi.column(this);r2.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(r2);qrToggle=button(r2,"Show QR",this::toggleQr);qrToggle.setEnabled(false);button(r2,"Print QR",()->{if(items.isEmpty())return;Intent i=new Intent(this,TicketActivity.class);i.putExtra("ticket_single_job",items.get(Math.min(selected,items.size()-1)).id);startActivity(i);});button(r2,"Print Photo",()->{if(!items.isEmpty())startActivity(new Intent(this,PrintActivity.class).putExtra("gallery_job_id",items.get(Math.min(selected,items.size()-1)).id));});
  }
  private Button button(LinearLayout row,String title,Runnable task){LinearLayout slot=LuceUi.column(this);row.addView(slot,new LinearLayout.LayoutParams(0,-2,1));Button b=LuceUi.action(this,slot,title,false,task);b.setTextSize(12);b.setMinHeight(LuceUi.dp(this,46));return b;}
  private void load(){if(worker.isShutdown()||config.get("scope").isEmpty())return;worker.execute(()->{
   ArrayList<Entry> rows=new ArrayList<>();long pending=0;
-  try(QueueDb q=new QueueDb(this);Cursor c=q.getReadableDatabase().rawQuery("SELECT id,photo_id,COALESCE(single_label,'Preparing QR'),COALESCE(single_path,'/p/'||early_token),name,uri,early_registered,early_next FROM jobs WHERE scope=? AND is_test=0 AND (single_id IS NOT NULL OR early_token IS NOT NULL) AND state NOT IN ('skipped','retired_local') ORDER BY created DESC,id DESC LIMIT 100",new String[]{config.get("scope")})){
+  try(QueueDb q=new QueueDb(this);Cursor c=q.getReadableDatabase().rawQuery("SELECT id,photo_id,COALESCE(single_label,'Preparing QR'),COALESCE(single_path,'/p/'||early_token),name,uri,early_registered,early_next FROM jobs WHERE scope=? AND is_test=0 AND uri NOT LIKE 'lensdrop-usb://capture/%' AND (single_id IS NOT NULL OR early_token IS NOT NULL) AND state NOT IN ('skipped','retired_local') ORDER BY created DESC,id DESC LIMIT 100",new String[]{config.get("scope")})){
    while(c.moveToNext())rows.add(new Entry(c.getString(0),c.getString(1),"Preparing QR".equals(c.getString(2))?TicketProtocol.earlySingleLabel(c.getString(0)):c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getInt(6)>=1,c.getInt(6)==0&&c.getLong(7)==Long.MAX_VALUE));
-   try(Cursor p=q.getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE scope=? AND is_test=0 AND early_token IS NOT NULL AND early_registered=0",new String[]{config.get("scope")})){if(p.moveToFirst())pending=p.getLong(0);}
+   try(Cursor p=q.getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE scope=? AND is_test=0 AND uri NOT LIKE 'lensdrop-usb://capture/%' AND early_token IS NOT NULL AND early_registered=0",new String[]{config.get("scope")})){if(p.moveToFirst())pending=p.getLong(0);}
   }catch(Exception e){return;}
   long wait=pending;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;String previous=selected<items.size()?items.get(selected).id:null;items.clear();items.addAll(rows);if(hold&&previous!=null){for(int i=0;i<items.size();i++)if(items.get(i).id.equals(previous)){selected=i;break;}}else selected=0;notice.setText((hold?"HOLD current QR":"Auto latest ON")+" · "+wait+" pending Cloud registration(s)");show();});
  });}
@@ -67,11 +68,12 @@ public final class SingleDeliveryActivity extends Activity {
  private void destroyQr(){if(qr!=null){qrPanel.removeView(qr);qr.stopLoading();qr.destroy();qr=null;}renderedQr="";}
  private void loadPhoto(Entry e){worker.execute(()->{
   try{
-   Bitmap b;
-   if(e.photo!=null&&!e.photo.isEmpty()){
+   Bitmap b=null;
+   try{if(app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(e.uri))b=app.lensdrop.transfer.usb.UsbDeliverySource.thumbnail(this,config.get("scope"),e.uri,480);else if(e.uri!=null&&e.uri.startsWith("content://"))b=DirectFolder.thumbnail(this,android.net.Uri.parse(e.uri),480);}catch(Exception ignored){}
+   if(b==null&&e.photo!=null&&!e.photo.isEmpty()){
     try(CloudApi api=new CloudApi(this,config.get("base"),config.token(),config.cellular())){byte[] bytes=api.thumbnail(e.photo);BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=2;b=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);}
-   }else{b=DirectFolder.thumbnail(this,android.net.Uri.parse(e.uri),480);}
-   runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&shown.equals(config.get("base")+e.path))preview.setImageBitmap(b);else if(b!=null)b.recycle();});
+   }
+   final Bitmap result=b;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&shown.equals(config.get("base")+e.path))preview.setImageBitmap(result);else if(result!=null)result.recycle();});
   }catch(Exception ignored){}
  });}
  private void largePhoto(){if(preview.getDrawable()==null)return;ImageView i=new ImageView(this);i.setImageDrawable(preview.getDrawable());i.setAdjustViewBounds(true);new AlertDialog.Builder(this).setView(i).setPositiveButton("Close",null).show();}

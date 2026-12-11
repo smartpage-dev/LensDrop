@@ -1,0 +1,18 @@
+package app.lensdrop.transfer;
+import android.content.Context;
+import org.json.*;
+import java.nio.file.*;
+import java.util.*;
+public final class Beta44TransferTest {
+ static int n;static void ok(boolean b,String m){if(!b)throw new AssertionError(m);n++;System.out.println("PASS "+m);}
+ static String label(String s,boolean e,boolean v,boolean g,boolean p){return TransferState.classify(s,e,v,g,p);}
+ public static void main(String[] args)throws Exception{
+  ok(TransferState.bound("event","iv","event","iv"),"bound session");ok(!TransferState.bound("event","iv","other","iv"),"reject other event");ok(!TransferState.bound("event","new","event","old"),"reject changed credential");ok(!TransferState.bound("event","","event",""),"reject empty credential");ok(!TransferState.bound("event","iv","",""),"explicit pause invalidates session");
+  ok(label("uploaded",true,false,false,false).equals("QR verification"),"receipt not QR verification");ok(label("uploaded",true,true,true,false).equals("Guest membership"),"receipt not group membership");ok(label("uploaded",true,true,false,false).equals("Uploaded"),"verified row uploaded");ok(label("uploaded",true,false,false,true).equals("Attention"),"parked QR needs attention");ok(!TransferState.pending(label("LOCAL_ONLY",false,false,false,false)),"unselected not pending");ok(!TransferState.pending(label("CANCELLED",false,false,false,false)),"cancelled excluded");ok(TransferState.pending(label("DISPATCHED",false,false,false,false)),"manual dispatch retained");ok(TransferState.pending(label("usb_preparing",true,false,false,false)),"preparation pending");
+  ok(TransferLane.enter(),"one normal lane");ok(!TransferLane.enter(),"no second dispatcher");TransferLane.requestRegistration();ok(TransferLane.registrationWaiting(),"registration signals yield");ok(!TransferLane.enterRegistration(),"registration cannot steal active lane");TransferLane.leave();ok(!TransferLane.enter(),"registration gets next lane");ok(TransferLane.enterRegistration(),"registration claims checkpoint");TransferLane.leave();TransferLane.endRegistration();ok(TransferLane.enter(),"normal resumes");TransferLane.leave();
+  Path tmp=Files.createTempDirectory("beta44-gallery");String s="event",other="other",id=UUID.randomUUID().toString(),groupPhoto=UUID.randomUUID().toString(),hash="a".repeat(64);
+  try(QueueDb q=new QueueDb(new Context(tmp.toString()))){WatchLedger w=new WatchLedger(q);String group=w.usbNext(s);UsbAutoLedger.admit(q,s,id,"single",1000,1,false,hash);UsbAutoLedger.admit(q,s,groupPhoto,group,1000,2,false,hash);GalleryLedger gallery=new GalleryLedger(q);JSONArray rows=gallery.page(s,30,false,"USB");ok(rows.length()==2,"USB source filter");ok(gallery.page(other,30).length()==0,"gallery scope isolated");ok(gallery.page(s,30,false,"Watch Folder").length()==0,"USB not Watch Folder");JSONObject g=rows.getJSONObject(0),single=rows.getJSONObject(1);ok(g.optBoolean("has_single")&&g.optString("group_path").startsWith("/p/"),"group retains group and individual QR");ok(single.optBoolean("has_single")&&single.optString("single_path").startsWith("/p/"),"single QR recognized on arrival");ok(!single.optString("guest_label").isEmpty(),"not incorrectly unassigned");gallery.mark(s,id,"hidden",true);ok(gallery.page(s,30,false,"USB").length()==1&&gallery.page(s,30,true,"USB").length()==2,"reversible hide");ok(q.jobState(s,id).equals("queued"),"gallery never alters delivery queue");}
+  finally{try(var paths=Files.walk(tmp)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
+  System.out.println("PASS Beta 4.4 transfer and gallery: "+n+" assertions (host logic and SQLite bridge)");
+ }
+}

@@ -1,7 +1,6 @@
 package app.lensdrop.transfer.usb;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import java.io.*;
 import app.lensdrop.transfer.MediaWorkGuard;
 /** Resolves only a registered automatic USB capture in the exact event scope. No arbitrary paths. */
@@ -13,6 +12,6 @@ public final class UsbDeliverySource {
  private static BetaCaptureStore store(Context c,String scope)throws IOException{return new BetaCaptureStore(new File(c.getFilesDir(),"lensdrop-usb-beta-v1"),scope,AndroidOutputDurability::syncDirectory,false);}
  private static BetaCaptureStore.Capture capture(BetaCaptureStore s,String uri)throws IOException{BetaCaptureStore.Capture c=s.readCapture(new File(s.records,id(uri)+".capture"));if(c.autoDelivery.isEmpty())throw new IOException("Not automatic delivery");return c;}
  public static Asset resolve(Context context,String scope,String uri,MediaWorkGuard guard)throws IOException{BetaCaptureStore s=store(context,scope);BetaCaptureStore.Capture c=capture(s,uri);BetaUploadStore.Asset a=new BetaUploadStore(s).asset(c,guard::check);return new Asset(a.file,a.hash,a.bytes);}
- public static Bitmap thumbnail(Context context,String scope,String uri,int edge)throws IOException{BetaCaptureStore s=store(context,scope);File f=s.original(capture(s,uri));BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),o);if(o.outWidth<=0||o.outHeight<=0||(long)o.outWidth*o.outHeight>100000000L)return null;o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>edge&&o.inSampleSize<1073741824)o.inSampleSize*=2;o.inJustDecodeBounds=false;return BitmapFactory.decodeFile(f.getPath(),o);}
+ public static Bitmap thumbnail(Context context,String scope,String uri,int edge)throws IOException{BetaCaptureStore s=store(context,scope);File f=s.original(capture(s,uri));if(!f.isFile()||java.nio.file.Files.isSymbolicLink(f.toPath()))throw new IOException("Local master unavailable");return UsbLocalGallerySection.decode(f,edge);}
  private UsbDeliverySource(){}
 }

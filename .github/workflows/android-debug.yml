@@ -103,7 +103,7 @@ jobs:
           python3 clients/android/slideshow-tests/check_slideshow_ui.py 2>&1 | tee ci-output/slideshow-ui-contracts.log
           bash clients/android/RUN_UI_SETUP_TESTS.sh 2>&1 | tee ci-output/ui-setup-tests.log
 
-      - name: Beta 4.2.3 local registry and automatic delivery regression tests
+      - name: Beta 4.4 local registry and automatic delivery regression tests
         run: |
           set -o pipefail
           bash clients/android/RUN_USB_BETA_TESTS.sh 2>&1 | tee ci-output/usb-beta-tests.log
@@ -111,6 +111,7 @@ jobs:
           bash clients/android/RUN_USB_GUEST_TESTS.sh 2>&1 | tee ci-output/usb-guest-tests.log
           bash clients/android/RUN_USB_THERMAL_TESTS.sh 2>&1 | tee ci-output/usb-thermal-tests.log
           bash clients/android/RUN_USB_AUTO_DELIVERY_TESTS.sh 2>&1 | tee ci-output/usb-auto-delivery-tests.log
+          bash clients/android/RUN_BETA44_TESTS.sh 2>&1 | tee ci-output/beta44-transfer-tests.log
           python3 clients/camera-probe/verify_source.py
           python3 tools/github/verify_h57_cloud_station_snapshot.py
 
@@ -126,9 +127,9 @@ jobs:
       - name: Upload verified debug APK and provenance
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta423-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
+          name: LensDrop-Beta44-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
           path: |
-            ci-output/LensDrop-Beta423-debug.apk
+            ci-output/LensDrop-Beta44-debug.apk
             ci-output/BUILD_INFO.json
             ci-output/SHA256SUMS.txt
             ci-output/README_INSTALL.txt
@@ -141,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta423-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-Beta44-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             ci-output/*.log
             ci-output/android-source-integrity.json

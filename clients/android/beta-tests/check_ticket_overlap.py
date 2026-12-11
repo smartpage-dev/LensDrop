@@ -1,6 +1,6 @@
 from pathlib import Path
 p=Path("app/src/main/java/app/lensdrop/transfer")
-t=(p/"TicketLedger.java").read_text();i=(p/"UsbInlineTicket.java").read_text();a=(p/"TicketActivity.java").read_text();u=(p/"UploadEngine.java").read_text();g=(p/"UsbAutomaticGuest.java").read_text();d=(p/"usb/UsbDiagnostics.java").read_text()
+t=(p/"TicketLedger.java").read_text();i=(p/"UsbInlineTicket.java").read_text();a=(p/"TicketActivity.java").read_text();u=(p/"UploadEngine.java").read_text();g=(p/"SavedTransferCoordinator.java").read_text();d=(p/"usb/UsbDiagnostics.java").read_text()
 checks={
  "Provisional aliases after exact guest URL validation": "groupLocalAlias(g,label)" in t and "singleLocalAlias(job,token,official,label)" in t and "!url.equals(TicketProtocol.guestUrl" in t,
  "Inline ticket preserves pinned confirmation and separate print lane": all(x in i for x in ["ledger.create(scope,id,delivery,label,url,printer,null)","TicketTransport.BUSY.compareAndSet(false,true)","op.send(TicketProtocol.packet(scope,id,delivery,label,url))"]) and "TransferLane" not in i and "uploadEnabled" not in i,

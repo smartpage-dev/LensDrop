@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta423-code38'
-VERSION = '0.3.0-beta.4.2.3-h6.1'
-CODE = 38
+RELEASE = 'lensdrop-android-h6.1-beta44-code39'
+VERSION = '0.3.0-beta.4.4-h6.1'
+CODE = 39
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -46,6 +46,9 @@ REQUIRED.update({'clients/android/beta-tests/UsbAutoLedgerTest.java', 'clients/a
 REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/MediaWorkGuard.java')
 REQUIRED.add('clients/android/beta-tests/check_single_qr_visibility.py')
 REQUIRED.update({'clients/android/ticket-tests/TicketRegistrationRaceTest.java','clients/android/beta-tests/check_ticket_overlap.py'})
+for name in ('UsbTransferControl','SavedTransferCoordinator','TransferQueueOverview','TransferQueueActivity','TransferState','usb/UsbSavedWork'):
+    REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + name + '.java')
+REQUIRED.update({'clients/android/RUN_BETA44_TESTS.sh','clients/android/beta-tests/Beta44TransferTest.java','clients/android/beta-tests/check_beta44.py'})
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 

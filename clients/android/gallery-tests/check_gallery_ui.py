@@ -32,7 +32,7 @@ checks={
  'local gallery event isolation': 'j.scope=? AND j.is_test=0' in l and 'scope=? AND id=? AND is_test=0' in l,
  'gallery entry': 'Open photo gallery' in m and 'GalleryActivity.class' in m,
  'photo print reuses existing confirmation': 'selectProfile(photo,route.getSelectedItemPosition())' in p and 'gallery_job_id' in p,
- 'QR ticket never auto printed by gallery': 'TicketActivity.class' not in g and 'gallery_ticket_hint' in g,
+ 'QR ticket routed to pinned existing guest and explicit confirmation': 'TicketActivity.class' in g and 'ticket_single_job' in g and 'ticket_scope' in g and 'Print ONE ticket' in read('TicketActivity.java') and 'ledger.create' not in g,
  'fixed footer': 'LuceUi.dockedScreen' in d and 'dockButton(row1' in d and 'dockButton(row2' in d,
  'QR preview above toolbar': 'display.addView(qr' in d and 'qrScroll.smoothScrollTo(0,0)' in d,
  'one-tap online group preparation': 'DeliveryCoordinator.prepare(q,scope,api)' in d and 'w.nextGroup(scope)' in d,

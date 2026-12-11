@@ -93,7 +93,7 @@ public final class TicketActivity extends Activity {
     private void preview(JSONObject prior){
         requireReady();final String scope=config.get("scope"),printer=config.get("ticket_printer"),printerName=config.get("ticket_printer_name");
         if(scope.isEmpty())throw new IllegalStateException("Pair the event and prepare a guest QR first");
-        if(prior==null&&pinnedDelivery!=null&&!scope.equals(pinnedScope))throw new IllegalStateException("Event changed. Reopen guest preview.");
+        if(prior==null&&(pinnedDelivery!=null||pinnedScope!=null)&&!scope.equals(pinnedScope))throw new IllegalStateException("Event changed. Reopen guest preview.");
         work(()->{try(QueueDb q=new QueueDb(this)){
             WatchLedger w=new WatchLedger(q);String delivery=prior==null?(pinnedDelivery!=null?pinnedDelivery:w.shown(scope)):prior.getString("delivery_id");JSONObject group=w.group(scope,delivery);
             String singleJob=getIntent().getStringExtra("ticket_single_job");

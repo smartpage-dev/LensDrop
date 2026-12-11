@@ -10,7 +10,7 @@ checks={
  'New group blocks add until creation confirmed': '!groupDraftPending&&displayedGroup==null' in s and 'inlineGuest.draft()!=null' in s,
  'Group confirmation pins a named target before cloud upload': 'targetName=inlineGuest.linkLabel(target)' in s and s.index('inlineGuest.requestGroup(c.id,guestTarget)')<s.index('if(out.admit(c))'),
  'Ordinary upload explicitly enables dispatch, no Queue only choice': '"Upload now"' in s and '"Queue only"' not in s and 'controlEpoch==uploadControlEpoch' in s and '!settled.isEmpty()' in s,
- 'Actual pause reasons distinguished': all(x in s for x in ('PAUSED by operator','Waiting for camera / quiet window','Waiting for network retry','Image preparation paused')),
+ 'Actual pause reasons distinguished': all(x in s for x in ('PAUSED / resume from queue','Waiting for camera / quiet window','Waiting for network retry','Image preparation paused')),
  'Guest processing runs in same media lane with camera guard': 'inlineGuest.processOne(receipts,this::mediaGuard)' in s and 'guard(gate)' in g and 'TransferLane.enter()' in g,
  'Guest target persists and is verified against receipt before confirmation': 'journal.pin(photo,target)' in g and 'journal.confirmCaptureGroup(capture,target)' in g and 'UsbGuestRules.pinned(captureGroup(id),group)' in j,
  'Inline guest path uses same-host dialogs, never opens another Activity for QR/ticket': 'GuestQrDialog.show(host' in g and 'tickets.confirm(g)' in g and 'startActivity' not in g and 'startActivity' not in t,
