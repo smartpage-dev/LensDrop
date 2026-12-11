@@ -22,22 +22,25 @@ import java.util.concurrent.Executors;
  * Viewing history never changes a group receiver. */
 public final class SingleDeliveryActivity extends Activity {
  private Config config;private TextView summary,notice;private WebView qr;private ImageView preview;
+ private LinearLayout qrPanel,page;private Button qrToggle;private boolean qrVisible=false;private int qrSize;private String renderedQr="";
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private final ArrayList<Entry> items=new ArrayList<>();private int selected=0;private boolean hold=false;private String shown="";
  private final Runnable refresh=new Runnable(){public void run(){load();handler.postDelayed(this,5000);}};
  private static final class Entry {String id,photo,label,path,name,uri;boolean registered,needsAction;Entry(String id,String photo,String label,String path,String name,String uri,boolean registered,boolean needsAction){this.id=id;this.photo=photo;this.label=label;this.path=path;this.name=name;this.uri=uri;this.registered=registered;this.needsAction=needsAction;}}
- @Override public void onCreate(Bundle b){super.onCreate(b);config=new Config(this);LinearLayout[] dock=new LinearLayout[1];LinearLayout page=LuceUi.dockedScreen(this,"Single Photo QR","Stable private QR on arrival; photo becomes visible after Cloud upload and release.",dock);
-  LinearLayout box=LuceUi.card(this,page,"Latest Single Photo QR","New photos get a durable local QR immediately. Guest page waits for upload; Cloud registration runs in the background.");
-  summary=LuceUi.label(this,box,"Waiting for verified photos",17,true);
-  qr=new WebView(this);qr.getSettings().setJavaScriptEnabled(true);qr.getSettings().setBlockNetworkLoads(true);qr.getSettings().setAllowFileAccess(false);qr.getSettings().setAllowContentAccess(false);qr.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView w,String url){return true;}});
-  int w=getResources().getDisplayMetrics().widthPixels;int dp=(int)(w/getResources().getDisplayMetrics().density);int heightDp=Math.round(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density);int size=Math.min(Math.max(160,heightDp-315),Math.min(350,Math.max(160,dp-64)));box.addView(qr,new LinearLayout.LayoutParams(-1,LuceUi.dp(this,size)));
-  notice=LuceUi.notice(this,page,"Auto latest is on. Hold current QR while a guest scans.");
-  LinearLayout thumb=LuceUi.card(this,page,"Photo preview","Below the fixed QR controls. Tap the image for a larger preview.");preview=new ImageView(this);preview.setAdjustViewBounds(true);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);thumb.addView(preview,new LinearLayout.LayoutParams(-1,-2));preview.setOnClickListener(v->largePhoto());
+ @Override public void onCreate(Bundle b){super.onCreate(b);config=new Config(this);LinearLayout[] dock=new LinearLayout[1];page=LuceUi.dockedScreen(this,"Single Photo QR","Stable private QR on arrival; photo becomes visible after Cloud upload and release.",dock);
+  if(b!=null)qrVisible=b.getBoolean("single_qr_visible",false);
+  // Collapse the entire card, including its margins. Photo is the first content when hidden.
+  qrPanel=LuceUi.card(this,page,"Single Photo QR", "Guest photo becomes available after upload and release.");
+  qrPanel.setVisibility(View.GONE);
+  int w=getResources().getDisplayMetrics().widthPixels;int dp=(int)(w/getResources().getDisplayMetrics().density);int heightDp=Math.round(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density);qrSize=Math.min(Math.max(160,heightDp-315),Math.min(350,Math.max(160,dp-64)));
+  LinearLayout thumb=LuceUi.card(this,page,"Photo preview",null);preview=new ImageView(this);preview.setAdjustViewBounds(true);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);thumb.addView(preview,new LinearLayout.LayoutParams(-1,-2));preview.setOnClickListener(v->largePhoto());
+  summary=LuceUi.label(this,thumb,"Waiting for verified photos",17,true);
+  notice=LuceUi.notice(this,page,"Auto latest is on. Hold current photo while a guest scans.");
   LinearLayout r1=LuceUi.column(this);r1.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(r1);button(r1,"Previous",()->{hold=true;selected=Math.min(selected+1,Math.max(0,items.size()-1));show();});button(r1,"Latest",()->{hold=false;selected=0;show();});button(r1,"Hold / Resume",()->{hold=!hold;if(!hold)selected=0;show();});
-  LinearLayout r2=LuceUi.column(this);r2.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(r2);button(r2,"Full QR",this::fullQr);button(r2,"Print QR",()->{if(items.isEmpty())return;Intent i=new Intent(this,TicketActivity.class);i.putExtra("ticket_single_job",items.get(Math.min(selected,items.size()-1)).id);startActivity(i);});button(r2,"Print Photo",()->startActivity(new Intent(this,PrintActivity.class)));
+  LinearLayout r2=LuceUi.column(this);r2.setOrientation(LinearLayout.HORIZONTAL);dock[0].addView(r2);qrToggle=button(r2,"Show QR",this::toggleQr);qrToggle.setEnabled(false);button(r2,"Print QR",()->{if(items.isEmpty())return;Intent i=new Intent(this,TicketActivity.class);i.putExtra("ticket_single_job",items.get(Math.min(selected,items.size()-1)).id);startActivity(i);});button(r2,"Print Photo",()->startActivity(new Intent(this,PrintActivity.class)));
  }
- private void button(LinearLayout row,String title,Runnable task){LinearLayout slot=LuceUi.column(this);row.addView(slot,new LinearLayout.LayoutParams(0,-2,1));Button b=LuceUi.action(this,slot,title,false,task);b.setTextSize(12);b.setMinHeight(LuceUi.dp(this,46));}
+ private Button button(LinearLayout row,String title,Runnable task){LinearLayout slot=LuceUi.column(this);row.addView(slot,new LinearLayout.LayoutParams(0,-2,1));Button b=LuceUi.action(this,slot,title,false,task);b.setTextSize(12);b.setMinHeight(LuceUi.dp(this,46));return b;}
  private void load(){if(worker.isShutdown()||config.get("scope").isEmpty())return;worker.execute(()->{
   ArrayList<Entry> rows=new ArrayList<>();long pending=0;
   try(QueueDb q=new QueueDb(this);Cursor c=q.getReadableDatabase().rawQuery("SELECT id,photo_id,COALESCE(single_label,'Preparing QR'),COALESCE(single_path,'/p/'||early_token),name,uri,early_registered,early_next FROM jobs WHERE scope=? AND is_test=0 AND (single_id IS NOT NULL OR early_token IS NOT NULL) AND state NOT IN ('skipped','retired_local') ORDER BY created DESC,id DESC LIMIT 100",new String[]{config.get("scope")})){
@@ -48,7 +51,20 @@ public final class SingleDeliveryActivity extends Activity {
  });}
  private String url(){return items.isEmpty()?"":config.get("base")+items.get(Math.min(selected,items.size()-1)).path;}
  private String html(String link){try(java.io.InputStream in=getAssets().open("qr.js")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] block=new byte[8192];int n;while((n=in.read(block))!=-1)out.write(block,0,n);byte[] js=out.toByteArray();return "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:white}svg{width:min(90vw,90vh);height:auto}</style><div id='q'></div><script>"+new String(js,StandardCharsets.UTF_8)+"</script><script>document.getElementById('q').innerHTML=LensDropQR.toSvg("+JSONObject.quote(link)+");</script>";}catch(Exception e){return "<p>QR unavailable. Check installation.</p>";}}
- private void show(){if(items.isEmpty()){summary.setText("No Single QR yet. New eligible photos will generate a local QR without waiting for upload.");return;}Entry e=items.get(Math.min(selected,items.size()-1));summary.setText(e.label+" · "+e.name+" · "+(e.registered?"Cloud registered":e.needsAction?"QR registration blocked - use Retry blocked uploads / links":"Local QR / Preparing")+" · "+(selected+1)+" / "+items.size());String link=url();if(!link.equals(shown)){shown=link;qr.loadDataWithBaseURL("https://lensdrop.invalid/",html(link),"text/html","UTF-8",null);loadPhoto(e);}}
+ private void show(){
+  if(items.isEmpty()){shown="";preview.setImageDrawable(null);summary.setText("No Single QR yet. New eligible photos will generate a local QR without waiting for upload.");updateQrVisibility();return;}
+  selected=Math.min(selected,items.size()-1);Entry e=items.get(selected);summary.setText(e.label+" · "+e.name+" · "+(e.registered?"Cloud registered":e.needsAction?"QR registration blocked - use Retry blocked uploads / links":"Local QR / Preparing")+" · "+(selected+1)+" / "+items.size());String link=url();
+  if(!link.equals(shown)){shown=link;preview.setImageDrawable(null);loadPhoto(e);}updateQrVisibility();
+ }
+ private void toggleQr(){if(items.isEmpty()&&!qrVisible)return;qrVisible=!qrVisible;updateQrVisibility();if(page.getParent() instanceof ScrollView){ScrollView sc=(ScrollView)page.getParent();sc.post(()->sc.scrollTo(0,0));}}
+ private void updateQrVisibility(){
+  qrToggle.setText(qrVisible?"Hide QR":"Show QR");qrToggle.setEnabled(qrVisible||!items.isEmpty());
+  if(!qrVisible||items.isEmpty()){qrPanel.setVisibility(View.GONE);destroyQr();return;}
+  qrPanel.setVisibility(View.VISIBLE);
+  if(qr==null){qr=new WebView(this);qr.getSettings().setJavaScriptEnabled(true);qr.getSettings().setBlockNetworkLoads(true);qr.getSettings().setAllowFileAccess(false);qr.getSettings().setAllowContentAccess(false);qr.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView w,String url){return true;}});qrPanel.addView(qr,new LinearLayout.LayoutParams(-1,LuceUi.dp(this,qrSize)));}
+  String link=url();if(!link.equals(renderedQr)){renderedQr=link;qr.loadDataWithBaseURL("https://lensdrop.invalid/",html(link),"text/html","UTF-8",null);}
+ }
+ private void destroyQr(){if(qr!=null){qrPanel.removeView(qr);qr.stopLoading();qr.destroy();qr=null;}renderedQr="";}
  private void loadPhoto(Entry e){worker.execute(()->{
   try{
    Bitmap b;
@@ -58,9 +74,9 @@ public final class SingleDeliveryActivity extends Activity {
    runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&shown.equals(config.get("base")+e.path))preview.setImageBitmap(b);else if(b!=null)b.recycle();});
   }catch(Exception ignored){}
  });}
- private void fullQr(){if(items.isEmpty())return;WebView v=new WebView(this);v.getSettings().setJavaScriptEnabled(true);v.getSettings().setBlockNetworkLoads(true);v.loadDataWithBaseURL("https://lensdrop.invalid/",html(url()),"text/html","UTF-8",null);new AlertDialog.Builder(this).setTitle(items.get(selected).label+" — scan this QR").setView(v).setPositiveButton("Close",(d,n)->v.destroy()).show();}
  private void largePhoto(){if(preview.getDrawable()==null)return;ImageView i=new ImageView(this);i.setImageDrawable(preview.getDrawable());i.setAdjustViewBounds(true);new AlertDialog.Builder(this).setView(i).setPositiveButton("Close",null).show();}
+ @Override protected void onSaveInstanceState(Bundle b){b.putBoolean("single_qr_visible",qrVisible);super.onSaveInstanceState(b);}
  @Override protected void onResume(){super.onResume();handler.post(refresh);}
  @Override protected void onPause(){handler.removeCallbacks(refresh);super.onPause();}
- @Override protected void onDestroy(){handler.removeCallbacks(refresh);worker.shutdown();qr.stopLoading();qr.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){handler.removeCallbacks(refresh);worker.shutdown();destroyQr();super.onDestroy();}
 }
