@@ -3,6 +3,8 @@ package app.lensdrop.transfer;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import app.lensdrop.transfer.usb.UsbDiagnostics;
+import app.lensdrop.transfer.usb.UsbDiagnostics.Flow;
 import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -110,27 +112,30 @@ public final class TicketActivity extends Activity {
             final String url=TicketProtocol.guestUrl(scope.split("\\|",-1)[0],group.getString("guest_path"));
             if(prior!=null&&!url.equals(prior.getString("guest_url")))throw new IllegalStateException("Saved link changed. Reprint blocked.");
             final String label=prior==null?group.getString("label"):prior.getString("label"),id=UUID.randomUUID().toString(),parent=prior==null?null:prior.getString("id"),selectedDelivery=delivery;
-            TicketProtocol.packet(scope,id,selectedDelivery,label,url);
+            TicketProtocol.packet(scope,id,selectedDelivery,label,url);ticketTrace(scope,Flow.TICKET_PREVIEW,0);
             String note=(prior==null?"PRINT SELECTED QR - NOT AUTOMATICALLY THE RECEIVING GROUP":"EXPLICIT REPRINT - SAME ORIGINAL GUEST LINK")+"\n\nPrinter: "+printerName+"\n"+label+"\nGuest URL (private):\n"+url+"\n\n1 ticket. Native Model 2 / ECC M / 4-dot modules. ASCII only. No photo image. Photos may still be uploading or pending approval. A saved QR can be printed offline; current server availability is not guaranteed.\n\nLong-link scannability must be checked on paper before handing it to a guest.\n\nIf a previous ticket may already have printed, inspect it before confirming. This is NOT a 4x6 photo request.";
-            runOnUiThread(()->{if(!foreground||isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle(parent==null?"Confirm ONE QR ticket":"Confirm intentional ticket reprint").setMessage(note).setPositiveButton("Print ONE ticket",(d,n)->send(scope,id,selectedDelivery,label,url,printer,parent)).setNegativeButton("Cancel",null).show();});
+            runOnUiThread(()->{if(!foreground||isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle(parent==null?"Confirm ONE QR ticket":"Confirm intentional ticket reprint").setMessage(note).setPositiveButton("Print ONE ticket",(d,n)->send(scope,id,selectedDelivery,label,url,printer,parent)).setNegativeButton("Cancel",(d,n)->ticketTrace(scope,Flow.TICKET_CANCELLED,0)).setOnCancelListener(d->ticketTrace(scope,Flow.TICKET_CANCELLED,0)).show();});
         }});
     }
+    private void ticketTrace(String scope,Flow event,long detail){UsbDiagnostics.flow(this,scope,event,1,detail);}
     private void send(String scope,String id,String delivery,String label,String url,String printer,String parent){
-        if(!foreground||!allowed()){say("Ticket not sent: foreground screen and Bluetooth permission required.");return;}
-        if(!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer)){say("Event/printer changed. Reopen preview.");return;}
-        if(!TicketTransport.BUSY.compareAndSet(false,true)){say("Another ticket operation is active; nothing added.");return;}
+        ticketTrace(scope,Flow.TICKET_REQUEST,0);
+        if(!foreground||!allowed()){ticketTrace(scope,Flow.TICKET_REJECTED,1);say("Ticket not sent: foreground screen and Bluetooth permission required.");return;}
+        if(!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer)){ticketTrace(scope,Flow.TICKET_REJECTED,2);say("Event/printer changed. Reopen preview.");return;}
+        if(!TicketTransport.BUSY.compareAndSet(false,true)){ticketTrace(scope,Flow.TICKET_REJECTED,2);say("Another ticket operation is active; nothing added.");return;}
         TicketTransport op=new TicketTransport();operation=op;say("Saving immutable ticket, then connecting. Do not press again. Check paper after sending.");
         work(()->{
-            boolean claimed=false;
+            boolean claimed=false;int phase=1;
             try(QueueDb q=new QueueDb(this)){
                 TicketLedger ledger=new TicketLedger(q);
                 if(!foreground||!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer))throw new IllegalStateException("Event, printer or foreground changed before dispatch");
-                ledger.create(scope,id,delivery,label,url,printer,parent);claimed=ledger.claim(scope,id);
+                ledger.create(scope,id,delivery,label,url,printer,parent);ticketTrace(scope,Flow.TICKET_LEDGER_SAVED,0);claimed=ledger.claim(scope,id);
                 if(!claimed){say("This saved ticket has already been attempted. No automatic resend.");return;}
                 byte[] packet=TicketProtocol.packet(scope,id,delivery,label,url);
-                if(!foreground)op.cancel();op.connect(adapter(),printer);op.send(packet);
-                ledger.end(scope,id,"sent_unconfirmed",null);say("Ticket "+id.substring(0,8)+" sent. Physical outcome UNCONFIRMED. Inspect paper, scan QR with another phone and record its exact-link result in Ticket history.");
+                phase=2;ticketTrace(scope,Flow.TICKET_CONNECT,0);if(!foreground)op.cancel();op.connect(adapter(),printer);ticketTrace(scope,Flow.TICKET_CONNECTED,0);phase=3;ticketTrace(scope,Flow.TICKET_WRITE,0);op.send(packet);
+                ledger.end(scope,id,"sent_unconfirmed",null);ticketTrace(scope,Flow.TICKET_SENT,0);say("Ticket "+id.substring(0,8)+" sent. Physical outcome UNCONFIRMED. Inspect paper, scan QR with another phone and record its exact-link result in Ticket history.");
             }catch(Exception e){
+                ticketTrace(scope,op.writeAttempted()?Flow.TICKET_UNKNOWN:Flow.TICKET_FAILED_BEFORE_SEND,phase);
                 if(claimed)try(QueueDb q=new QueueDb(this)){new TicketLedger(q).end(scope,id,op.writeAttempted()?"outcome_unknown":"failed_before_send",op.writeAttempted()?"connection_interrupted":"connect_or_permission");}catch(Exception ignored){}
                 say(op.writeAttempted()?"Outcome UNKNOWN: some/all bytes may have reached the printer. Check paper before any explicit reprint. Nothing will retry automatically.":"Not sent to printer. Check connection/permission or changed selection. Open history before making a new explicit attempt.");
             }finally{op.close();if(operation==op)operation=null;TicketTransport.BUSY.set(false);refresh();}

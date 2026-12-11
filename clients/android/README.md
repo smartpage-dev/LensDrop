@@ -1,6 +1,6 @@
-# Experimental H6.1 Beta 4.2.2 Android source
+# Experimental H6.1 Beta 4.2.3 Android source
 
-Version `0.3.0-beta.4.2.2-h6.1` / code 37. See [Beta 4.2.2 build repair and photo-first QR display](../../START_LensDrop_Beta422.md). The retained H5 notes below are historical. No APK included.
+Version `0.3.0-beta.4.2.3-h6.1` / code 38. See [Beta 4.2.3 ticket/registration race repair](../../START_LensDrop_Beta423.md). The retained H5 notes below are historical. No APK included.
 
 ---
 

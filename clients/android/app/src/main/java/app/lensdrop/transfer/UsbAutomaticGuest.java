@@ -7,6 +7,9 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.webkit.WebView;
 import app.lensdrop.transfer.usb.UsbDeliverySource;
+import app.lensdrop.transfer.usb.UsbDiagnostics;
+import app.lensdrop.transfer.usb.UsbDiagnostics.Flow;
+import android.os.SystemClock;
 import java.io.IOException;
 import java.util.*;
 import java.util.function.*;
@@ -43,9 +46,14 @@ public final class UsbAutomaticGuest {
     }
     public String linkLabel(String id)throws Exception{JSONObject g=link(id);return g==null?"QR preparing":g.getString("label");}
     public WebView qrView(String id)throws Exception{JSONObject g=link(id);if(g==null)return null;return GuestQrDialog.view(host,scope,g.getString("guest_path"));}
-    public void show(String id,boolean print){try{check();JSONObject g=link(id);if(g==null){status.accept("QR preparing automatically; no manual upload required.");return;}if(print&&g.optBoolean("attention")){status.accept("This QR needs cloud reconciliation. Retry guest link before printing another ticket.");return;}if(print)tickets.confirm(g);else GuestQrDialog.show(host,scope,g.getString("label"),g.getString("guest_path"),true);}catch(Exception e){status.accept("QR unavailable; check event and retained job.");}}
+    public void show(String id,boolean print){try{check();JSONObject g=link(id);if(g==null){if(print)UsbDiagnostics.flow(host,scope,Flow.TICKET_REJECTED,0,3);status.accept("QR preparing automatically; no manual upload required.");return;}if(print&&g.optBoolean("attention")){UsbDiagnostics.flow(host,scope,Flow.TICKET_REJECTED,0,3);status.accept("This QR needs cloud reconciliation. Retry guest link before printing another ticket.");return;}if(print)tickets.confirm(g);else GuestQrDialog.show(host,scope,g.getString("label"),g.getString("guest_path"),true);}catch(Exception e){status.accept("QR unavailable; check event and retained job.");}}
     public void history(Consumer<String> viewGroup){try(QueueDb q=new QueueDb(host)){JSONArray a=new WatchLedger(q).usbHistory(scope);if(a.length()==0){status.accept("No USB groups yet.");return;}String[] labels=new String[a.length()];for(int i=0;i<a.length();i++)labels[i]=a.getJSONObject(i).getString("label");new AlertDialog.Builder(host).setTitle("Previous group QR · display only").setItems(labels,(d,n)->{try{JSONObject g=a.getJSONObject(n);String id=g.getString("id");new AlertDialog.Builder(host).setTitle(g.getString("label")).setMessage("The receiving group remains unchanged.").setPositiveButton("View photos",(x,y)->viewGroup.accept(id)).setNeutralButton("Show QR",(x,y)->show(id,false)).setNegativeButton("Close",null).show();}catch(Exception e){status.accept("Group unavailable.");}}).setNegativeButton("Close",null).show();}catch(Exception e){status.accept("Group history unavailable.");}}
-    public boolean processOne(MediaWorkGuard guard)throws Exception{check();guard.check();try(UploadEngine engine=new UploadEngine(host,true)){return engine.tickUsb(()->{check();guard.check();});}}
+    public boolean processOne(MediaWorkGuard guard)throws Exception{
+        long start=SystemClock.elapsedRealtime();UsbDiagnostics.flow(host,scope,Flow.AUTO_MEDIA_START,0,0);
+        try{check();guard.check();try(UploadEngine engine=new UploadEngine(host,true)){boolean work=engine.tickUsb(()->{check();guard.check();});UsbDiagnostics.flow(host,scope,Flow.AUTO_MEDIA_END,SystemClock.elapsedRealtime()-start,work?1:0);return work;}}
+        catch(MediaWorkGuard.Deferred e){UsbDiagnostics.flow(host,scope,Flow.AUTO_MEDIA_DEFERRED,SystemClock.elapsedRealtime()-start,0);throw e;}
+        catch(Exception e){UsbDiagnostics.flow(host,scope,Flow.AUTO_MEDIA_ERROR,SystemClock.elapsedRealtime()-start,0);throw e;}
+    }
     public boolean hasPending(){try(QueueDb q=new QueueDb(host);Cursor c=q.getReadableDatabase().rawQuery("SELECT 1 FROM jobs WHERE scope=? AND uri LIKE 'lensdrop-usb://capture/%' AND ((state IN ('queued','retry','uploading') AND early_registered=1 AND next_try<=?) OR ((early_registered=0 AND state NOT IN ('usb_preparing','retired_local','skipped') OR early_registered=1 AND state='uploaded') AND early_next<=?) OR (state='uploaded' AND early_registered=2 AND delivery_id IS NOT NULL AND delivery_synced=0 AND delivery_next<=?)) LIMIT 1",new String[]{scope,Long.toString(System.currentTimeMillis()),Long.toString(System.currentTimeMillis()),Long.toString(System.currentTimeMillis())})){if(c.moveToFirst())return true;return new WatchLedger(q).usbToSync(scope).length()>0;}catch(Exception e){return false;}}
     public void retry(){try(QueueDb q=new QueueDb(host)){q.getWritableDatabase().execSQL("UPDATE jobs SET state=CASE WHEN state='blocked' THEN 'retry' ELSE state END,next_try=0,early_next=0,delivery_next=0,file_failures=0 WHERE scope=? AND uri LIKE 'lensdrop-usb://capture/%' AND state NOT IN ('retired_local','skipped')",new Object[]{scope});}}
     public void pause(){tickets.pause();}public void close(){tickets.close();}

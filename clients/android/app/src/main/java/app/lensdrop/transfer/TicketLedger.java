@@ -11,6 +11,19 @@ final class TicketLedger {
     private final QueueDb queue;
     TicketLedger(QueueDb queue){this.queue=queue;}
     private SQLiteDatabase db(){return queue.getWritableDatabase();}
+    // Registration can occur while the confirmation dialog is open. A local
+    // display label is not the guest identity. Keep the exact confirmed label
+    // on the paper, but ONLY after the unchanged scoped target and URL have
+    // been checked. Never accept a different official label as a local alias.
+    private static boolean groupLocalAlias(JSONObject g,String label){
+        if(!g.optBoolean("cloud_registered"))return false;
+        String kind=g.optString("kind"),official=g.optString("label");
+        return ("group".equals(kind)&&official.matches("G[0-9]{4,8}")&&label.matches("Group [0-9]{4,12}"))
+            ||("single".equals(kind)&&official.matches("S[0-9]{4,8}")&&label.matches("Photo [0-9]{4,12}"));
+    }
+    private static boolean singleLocalAlias(String job,String token,String official,String label){
+        return token!=null&&official!=null&&official.matches("S[0-9]{4,8}")&&TicketProtocol.earlySingleLabel(job).equals(label);
+    }
     void create(String scope,String id,String delivery,String label,String url,String printer,String parent)throws Exception{
         TicketProtocol.packet(scope,id,delivery,label,url);TicketProtocol.printer(printer);if(parent!=null)TicketProtocol.uuid(parent);
         SQLiteDatabase d=db();d.beginTransaction();try{
@@ -20,7 +33,7 @@ final class TicketLedger {
             JSONObject g=new WatchLedger(queue).group(scope,delivery);
             if(g==null)g=UsbGuestJournal.cached(queue.context(),scope,delivery);
             if(g!=null){
-                if(!"open".equals(g.optString("state"))||!url.equals(TicketProtocol.guestUrl(origin,g.getString("guest_path")))||!(label.equals(g.optString("label"))||(previous!=null&&label.equals(previous.optString("label")))))throw new IllegalStateException("Group link changed or became unavailable. Reopen ticket preview.");
+                if(!"open".equals(g.optString("state"))||!url.equals(TicketProtocol.guestUrl(origin,g.getString("guest_path")))||!(label.equals(g.optString("label"))||(parent==null&&groupLocalAlias(g,label))||(previous!=null&&label.equals(previous.optString("label")))))throw new IllegalStateException("Group link changed or became unavailable. Reopen ticket preview.");
             }else{
                 // Single print identity may be the local job UUID (before preissue) or
                 // the immutable Cloud Single ID (after preissue). Both resolve to one job.
@@ -31,7 +44,7 @@ final class TicketLedger {
                     String expected=path!=null?path:token!=null?InstantQr.path(token):null;
                     if(expected==null||!url.equals(TicketProtocol.guestUrl(origin,expected)))throw new IllegalStateException("Single QR changed or became unavailable. Reopen ticket preview.");
                     String current=official==null?TicketProtocol.earlySingleLabel(job):official;
-                    if(!label.equals(current)&&!(previous!=null&&label.equals(previous.optString("label"))))throw new IllegalStateException("Single label changed. Reopen ticket preview.");
+                    if(!label.equals(current)&&!(parent==null&&singleLocalAlias(job,token,official,label))&&!(previous!=null&&label.equals(previous.optString("label"))))throw new IllegalStateException("Single label changed. Reopen ticket preview.");
                 }
             }
             JSONObject old=get(scope,id);

@@ -8,3 +8,4 @@ javac --release 17 -d "$OUT" $(find ledger-tests -name '*.java') "$SRC/QueueDb.j
 java -Dledger.bridge="$(pwd)/ledger-tests/bridge.py" -cp "$OUT" app.lensdrop.transfer.UsbAutoLedgerTest
 python3 beta-tests/check_usb_beta42_ui.py
 python3 beta-tests/check_single_qr_visibility.py
+python3 beta-tests/check_ticket_overlap.py

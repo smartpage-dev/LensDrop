@@ -103,7 +103,7 @@ jobs:
           python3 clients/android/slideshow-tests/check_slideshow_ui.py 2>&1 | tee ci-output/slideshow-ui-contracts.log
           bash clients/android/RUN_UI_SETUP_TESTS.sh 2>&1 | tee ci-output/ui-setup-tests.log
 
-      - name: Beta 4.2.2 local registry and automatic delivery regression tests
+      - name: Beta 4.2.3 local registry and automatic delivery regression tests
         run: |
           set -o pipefail
           bash clients/android/RUN_USB_BETA_TESTS.sh 2>&1 | tee ci-output/usb-beta-tests.log
@@ -126,9 +126,9 @@ jobs:
       - name: Upload verified debug APK and provenance
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta422-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
+          name: LensDrop-Beta423-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
           path: |
-            ci-output/LensDrop-Beta422-debug.apk
+            ci-output/LensDrop-Beta423-debug.apk
             ci-output/BUILD_INFO.json
             ci-output/SHA256SUMS.txt
             ci-output/README_INSTALL.txt
@@ -141,7 +141,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta422-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-Beta423-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             ci-output/*.log
             ci-output/android-source-integrity.json
