@@ -54,12 +54,12 @@ def prepare() -> None:
     for item in OUT.iterdir():
         if item.is_file():
             item.unlink()
-    (OUT / 'setup.log').write_text('LensDrop H6.1 Beta 3 manual SDK build. No production deployment or credentials required.\n', encoding='utf-8')
+    (OUT / 'setup.log').write_text('LensDrop H6.1 Beta 4 manual SDK build. No production deployment or credentials required.\n', encoding='utf-8')
     selected = mode()
     consent()
     if not (ANDROID / 'app' / 'build.gradle').is_file():
         raise ValueError('Project must be extracted: clients/android/app/build.gradle is missing.')
-    summary('## LensDrop H6.1 Beta 3 Android build\nTesting only. A successful compile does not validate camera transfer or phone recovery.')
+    summary('## LensDrop H6.1 Beta 4 Android build\nTesting only. A successful compile does not validate camera transfer or phone recovery.')
     if selected == 'temporary-test':
         summary('**Temporary signing key:** this APK is for a disposable test installation. Subsequent temporary builds may not update it. Never uninstall an app with an unfinished queue to fix signing.')
     print('Build configuration accepted. Signing mode:', selected)
@@ -127,20 +127,20 @@ def collect() -> None:
     (OUT / 'apk-verification.txt').write_text(result.stdout + result.stderr, encoding='utf-8')
     if result.returncode:
         raise ValueError('APK signature verification failed. See the build log.')
-    destination = OUT / 'LensDrop-Beta3-debug.apk'
+    destination = OUT / 'LensDrop-Beta4-debug.apk'
     shutil.copy2(source, destination)
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     gradle = (ANDROID / 'app' / 'build.gradle').read_text(encoding='utf-8')
     name = re.search(r"versionName\s+'([^']+)'", gradle)
     code = re.search(r'versionCode\s+(\d+)', gradle)
     info = {
-        'product': 'LensDrop Photographer H6.1 Beta 3', 'build_type': 'debug',
+        'product': 'LensDrop Photographer H6.1 Beta 4', 'build_type': 'debug',
         'version_name': name.group(1) if name else 'unknown',
         'version_code': int(code.group(1)) if code else None,
         'application_id': 'app.lensdrop.transfer', 'minimum_android_api': 29,
         'jdk_major': 17, 'gradle': '8.11.1', 'agp': '8.9.1', 'compile_sdk': 35,
         'sdk_build_tools': '35.0.0', 'signing_mode': selected,
-        'source_snapshot': 'lensdrop-android-h6.1-beta3-code32',
+        'source_snapshot': 'lensdrop-android-h6.1-beta4-code33',
         'source_snapshot_manifest_sha256': hashlib.sha256((ROOT / 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json').read_bytes()).hexdigest(),
         'source_snapshot_verified': True,
         'git_commit': os.environ.get('GITHUB_SHA', 'local'),
@@ -151,9 +151,9 @@ def collect() -> None:
         'production_approved': False,
     }
     (OUT / 'BUILD_INFO.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
-    (OUT / 'SHA256SUMS.txt').write_text(digest + '  LensDrop-Beta3-debug.apk\n', encoding='utf-8')
+    (OUT / 'SHA256SUMS.txt').write_text(digest + '  LensDrop-Beta4-debug.apk\n', encoding='utf-8')
     (OUT / 'README_INSTALL.txt').write_text(
-        'LensDrop H6.1 Beta 3 DEBUG APK - controlled testing only.\n'
+        'LensDrop H6.1 Beta 4 DEBUG APK - controlled testing only.\n'
         'This file was compiled and signature-verified, not field validated.\n'
         'Use Android 10+ with retained H6 RC2 Cloud (schema 18). Preserve the existing Windows station.\n'
         'Do not use an administrator key as the phone device token.\n'
@@ -163,7 +163,7 @@ def collect() -> None:
         'repeat tests from the FIRST installation and keep that key backed up privately.\n'
         'Do not distribute a debuggable APK as a production photographer app.\n'
         'GitHub compilation does not deploy or change your Hostinger server.\n', encoding='utf-8')
-    summary('APK assembled and signature-verified. Download the **LensDrop-Beta3-APK** artifact below.\n\n'
+    summary('APK assembled and signature-verified. Download the **LensDrop-Beta4-APK** artifact below.\n\n'
             'Physical camera, MediaStore, QR, lifecycle, heat and recovery tests are still required.')
     print('APK collected with SHA-256:', digest)
 

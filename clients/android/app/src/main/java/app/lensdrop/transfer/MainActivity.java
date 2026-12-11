@@ -65,17 +65,19 @@ public final class MainActivity extends Activity {
         primary=LuceUi.action(this,event,"Join your event",true,this::primaryAction);
         LuceUi.action(this,event,"Stop ALL background transfers",false,this::confirmStopAll);
         LuceUi.action(this,event,"Stop transfers and close LensDrop",false,()->confirmStopAll(true));
+        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 · capture locally, upload, then deliver. No Watch Folder required.");
+        LuceUi.action(this,usbDesk,"USB Direct · Photos & uploads",true,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
+        LuceUi.action(this,usbDesk,"USB Group QR · 3-column gallery",false,()->startActivity(new Intent(this,UsbGuestActivity.class).putExtra("single",false)));
+        LuceUi.action(this,usbDesk,"USB Single Photo QR",false,()->startActivity(new Intent(this,UsbGuestActivity.class).putExtra("single",true)));
+        LuceUi.label(this,usbDesk,"USB thermal settings: Photos & uploads → Settings. Guest QR requires a verified upload.",13,false);
         LinearLayout progress=LuceUi.card(this,panes[0],"Photo transfer", "Cloud storage, guest delivery and printing have separate statuses.");
         counts=LuceUi.label(this,progress,"Received  0     Verified  0\nWaiting  0     Need attention  0",19,true);
         LinearLayout gallery=LuceUi.card(this,panes[0],"Photo gallery","Three-column, live local gallery. Tap a photo for details, star, guest QR and staff print actions.");
         LuceUi.action(this,gallery,"Open photo gallery",true,()->open(GalleryActivity.class));
-        LuceUi.action(this,gallery,"USB Direct · Photos & uploads",false,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
         LuceUi.action(this,gallery,"Camera FTPS photographer inbox",false,()->open(CameraInboxActivity.class));
-        LinearLayout guest=LuceUi.card(this,panes[0],"Guest delivery","Choose the intended guest before confirming a photo. A displayed history QR does not change the receiver.");
+        LinearLayout guest=LuceUi.card(this,panes[0],"Watch Folder / existing guest delivery","Choose the intended guest before confirming a photo. A displayed history QR does not change the receiver. For USB use the USB Direct card above.");
         LuceUi.action(this,guest,"Single Photo QR",true,()->open(SingleDeliveryActivity.class));
-        LuceUi.action(this,guest,"USB Single Photo QR",false,()->startActivity(new Intent(this,UsbGuestActivity.class).putExtra("single",true)));
         LuceUi.action(this,guest,"Group Photo QR",true,()->{Intent i=new Intent(this,DeliveryActivity.class);i.putExtra("group_only",true);startActivity(i);});
-        LuceUi.action(this,guest,"Group gallery · USB + cloud",false,()->startActivity(new Intent(this,UsbGuestActivity.class)));
         LuceUi.action(this,guest,"Print a photo",false,()->open(PrintActivity.class));
         LuceUi.action(this,guest,"Print a QR ticket",false,()->open(TicketActivity.class));
         LinearLayout join=LuceUi.card(this,panes[1],"1  Join event","Use a fresh staff QR. Manual credentials are under Advanced, not required after QR pairing.");
@@ -104,7 +106,7 @@ public final class MainActivity extends Activity {
         instantQr.setOnCheckedChangeListener((view,enabled)->{config.prefs.edit().putBoolean("instant_qr_enabled",enabled).apply();say(enabled?"New eligible photos get local QR immediately. Cloud sync continues in background.":"New photos use the previous Cloud verified QR workflow. Existing tokens are preserved.");});
         LuceUi.action(this,source,"Photo / notification permissions",false,this::permissions);
         LuceUi.notice(this,source,"First start: pause capture/export while existing files are excluded. Begin shooting only after Watching is ready.");
-        LinearLayout thermal=LuceUi.card(this,panes[1],"Photo transfer - thermal protection", "H5.12.3.2 thermal candidate. Applies to phone photo uploads, not Android system or print protection.");
+        LinearLayout thermal=LuceUi.card(this,panes[1],"Photo transfer - thermal protection", "Watch Folder thermal setting. USB Direct has its own profile under USB Settings. No Android system or print protection is changed.");
         thermalSummary=LuceUi.label(this,thermal,ThermalControl.describe(this,config.prefs),14,false);
         LuceUi.action(this,thermal,"Change thermal protection mode",false,this::showThermalModes);
         LuceUi.label(this,thermal,"Adaptive is the default. Keep the phone cool. Critical status, 43 C battery limit and low-battery guard cannot be disabled. A thermal pause retains the queue; an enabled transfer can resume at a safe checkpoint.",14,false);
@@ -287,7 +289,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta3.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta4.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}

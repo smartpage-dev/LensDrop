@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta3-code32'
-VERSION = '0.3.0-beta.3-h6.1'
-CODE = 32
+RELEASE = 'lensdrop-android-h6.1-beta4-code33'
+VERSION = '0.3.0-beta.4-h6.1'
+CODE = 33
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -40,6 +40,7 @@ REQUIRED.update({"clients/android/beta-tests/UsbMediaScheduleTest.java", "client
 REQUIRED.update({'clients/android/RUN_USB_GUEST_TESTS.sh','clients/android/beta-tests/UsbGuestJournalTest.java','clients/android/beta-tests/check_usb_guest_ui.py','clients/android/ticket-tests/UsbGuestTicketIntegrationTest.java'})
 for name in ('UsbGuestActivity','UsbGuestJournal','UsbGuestRules','GuestQrDialog','usb/UsbGuestAccess'):
     REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + name + '.java')
+REQUIRED.update({"clients/android/RUN_USB_THERMAL_TESTS.sh","clients/android/beta-tests/UsbThermalPolicyTest.java","clients/android/beta-tests/check_usb_beta4_ui.py","clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbThermalPolicy.java"})
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 
@@ -158,7 +159,7 @@ def main() -> int:
     print('ERROR: incomplete or mixed LensDrop Android source. No SDK/signing/printing workaround is appropriate.', file=sys.stderr)
     for problem in result['problems'][:80]:
         print(f"  {problem['reason']}: {problem['path']}", file=sys.stderr)
-    print('Restore the complete H6.1 Beta 3 Android source bundle at repository root, including hidden .github; commit and start a NEW workflow. Do not disable this check or clear app data.', file=sys.stderr)
+    print('Restore the complete H6.1 Beta 4 Android source bundle at repository root, including hidden .github; commit and start a NEW workflow. Do not disable this check or clear app data.', file=sys.stderr)
     return 2
 
 

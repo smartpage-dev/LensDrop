@@ -1,6 +1,6 @@
-# Experimental H6.1 Beta 3 Android source
+# Experimental H6.1 Beta 4 Android source
 
-Version `0.3.0-beta.3-h6.1` / code 32. See [Beta 3 setup and acceptance](../../START_LensDrop_Beta3.md). The retained H5 notes below are historical. No APK included.
+Version `0.3.0-beta.4-h6.1` / code 33. See [Beta 4 setup and acceptance](../../START_LensDrop_Beta4.md). The retained H5 notes below are historical. No APK included.
 
 ---
 

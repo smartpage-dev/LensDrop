@@ -7,6 +7,9 @@ public final class UsbDiagnosticsSnapshotTest {
             Context c=new Context(dir);String a="https://private.example|event-secret|device-secret",b="other-event";
             ok(UsbDiagnostics.snapshot(c,"").getString("registry_status").equals("no_selected_event"),"no scope");
             ok(UsbDiagnostics.snapshot(c,a).getString("registry_status").equals("no_usb_registry"),"no old registry");
+            ok(UsbDiagnostics.snapshot(c,a).getString("usb_thermal_profile").equals("EXTRA_OFF"),"default thermal mode in report");
+            c.getSharedPreferences("transfer",Context.MODE_PRIVATE).edit().putString(UsbThermalPolicy.KEY,"ADAPTIVE").apply();
+            ok(UsbDiagnostics.snapshot(c,a).getString("usb_thermal_profile").equals("ADAPTIVE"),"saved mode in report");
             File base=new File(dir,"lensdrop-usb-beta-v1");ok(!base.exists(),"report never creates registry");
             BetaCaptureStore s=new BetaCaptureStore(base,a,BetaCaptureStoreTest::sync);File f=BetaCaptureStoreTest.jpeg(s.masters,123);JpegStructure.Report r=JpegStructure.scan(f);String run=UUID.randomUUID().toString();
             BetaOutputPolicy orig=new BetaOutputPolicy(BetaOutputPolicy.Mode.ORIGINAL,null,null),opt=new BetaOutputPolicy(BetaOutputPolicy.Mode.OPTIMIZED,new OutputProfile("delivery",800,85,0),null);
