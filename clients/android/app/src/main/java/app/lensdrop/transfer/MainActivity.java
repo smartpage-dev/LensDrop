@@ -289,7 +289,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta42.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta421.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}

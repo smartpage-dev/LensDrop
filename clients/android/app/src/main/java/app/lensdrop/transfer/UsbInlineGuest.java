@@ -31,7 +31,7 @@ public final class UsbInlineGuest {
         journal=new UsbGuestJournal(a,scope);pending.putAll(journal.pendingLiveRequests());draftPending=journal.liveDraft()!=null;tickets=new UsbInlineTicket(a,scope,this::current,resourceSafe,status);
     }
     public boolean current(){return foreground.getAsBoolean()&&scope.equals(config.get("scope"))&&base.equals(config.get("base"))&&secret.equals(config.get("secret"))&&iv.equals(config.get("iv"));}
-    private void guard(UsbUploadBridge.Guard gate)throws IOException{gate.check();if(!current())throw new UsbUploadBridge.Deferred();}
+    private void guard(MediaWorkGuard gate)throws IOException{gate.check();if(!current())throw new MediaWorkGuard.Deferred();}
     public String group()throws IOException{return journal.liveGroup();}
     public String draft()throws IOException{return journal.liveDraft();}
     public String groupFor(String capture)throws IOException{return journal.captureGroup(capture);}
@@ -50,9 +50,9 @@ public final class UsbInlineGuest {
     public void history(Consumer<String> viewGroup){try{List<JSONObject> groups=journal.cachedGroups();if(groups.isEmpty()){status.accept("No saved group QR yet.");return;}String[] labels=new String[groups.size()];for(int i=0;i<labels.length;i++)labels[i]=groups.get(i).getString("label");new AlertDialog.Builder(host).setTitle("Previous group QR · display only").setItems(labels,(d,n)->{JSONObject g=groups.get(n);String id=g.optString("id");new AlertDialog.Builder(host).setTitle(g.optString("label")).setMessage("Showing a saved link does not change the current receiving group. Check guest access before delivery.").setPositiveButton("View photos",(x,y)->viewGroup.accept(id)).setNeutralButton("Show QR",(x,y)->show(id,false)).setNegativeButton("Close",null).show();}).setNegativeButton("Close",null).show();}catch(Exception e){status.accept("Group history needs inspection.");}}
     public void pause(){tickets.pause();}
     public void close(){tickets.close();}
-    private JSONObject groupLink(CloudApi api,String id,UsbUploadBridge.Guard gate)throws Exception{guard(gate);JSONObject g=api.call("/v1/device/deliveries/"+UsbGuestRules.uuid(id),null);if(!id.equals(g.getString("id"))||!"open".equals(g.getString("state")))throw new IllegalStateException("Group no longer open");journal.save(g,"group");return g;}
+    private JSONObject groupLink(CloudApi api,String id,MediaWorkGuard gate)throws Exception{guard(gate);JSONObject g=api.call("/v1/device/deliveries/"+UsbGuestRules.uuid(id),null);if(!id.equals(g.getString("id"))||!"open".equals(g.getString("state")))throw new IllegalStateException("Group no longer open");journal.save(g,"group");return g;}
     /** At most one verified group creation, single link, or group membership operation per media turn. */
-    public boolean processOne(Map<String,String> uploaded,UsbUploadBridge.Guard gate)throws IOException {
+    public boolean processOne(Map<String,String> uploaded,MediaWorkGuard gate)throws IOException {
         if(!current()||SystemClock.elapsedRealtime()<retryAt)return false;
         String draft=draftPending&&SystemClock.elapsedRealtime()>=delayed.getOrDefault("draft",0L)?journal.liveDraft():null,capture=null,target=null,key="draft";boolean single=false;
         if(draft==null){for(Map.Entry<String,String> e:new TreeMap<>(pending).entrySet()){guard(gate);String id=e.getKey().substring(7);if(!uploaded.containsKey(id)||SystemClock.elapsedRealtime()<delayed.getOrDefault(e.getKey(),0L))continue;key=e.getKey();capture=id;single="single".equals(e.getValue());target=single?null:e.getValue();break;}}
@@ -65,7 +65,7 @@ public final class UsbInlineGuest {
             if(single){guard(gate);JSONObject r=api.call("/v1/device/photos/"+photo+"/single",new JSONObject());if(!photo.equals(r.getString("photo_id"))||!r.optBoolean("ready"))throw new IllegalStateException("Single receipt mismatch");guard(gate);JSONObject g=api.call("/v1/device/deliveries/"+UsbGuestRules.uuid(r.getString("id")),null);if(!r.getString("id").equals(g.getString("id"))||!r.getString("guest_path").equals(g.getString("guest_path"))||!"open".equals(g.getString("state")))throw new IllegalStateException("Single link unavailable");journal.save(g,"single");journal.confirmCaptureSingle(capture,g.getString("id"));post("Single QR ready.");}
             else {groupLink(api,target,gate);journal.pin(photo,target);guard(gate);JSONObject r=api.call("/v1/device/photos/"+photo+"/delivery",new JSONObject().put("delivery_id",target));if(!photo.equals(r.getString("photo_id"))||!target.equals(r.getString("delivery_id")))throw new IllegalStateException("Group receipt mismatch");boolean found=false;JSONArray rows=r.getJSONArray("collections");for(int i=0;i<rows.length();i++){JSONObject g=rows.getJSONObject(i);if(target.equals(g.getString("id"))&&"group".equals(g.getString("kind"))&&"open".equals(g.getString("state")))found=true;}if(!found)throw new IllegalStateException("Group membership not confirmed");journal.confirm(photo,target);journal.confirmCaptureGroup(capture,target);post("Photo linked to its selected group.");}
             pending.remove(key);delayed.remove(key);return true;
-        }}catch(UsbUploadBridge.Deferred e){throw e;}catch(Exception e){delayed.put(key,SystemClock.elapsedRealtime()+15000);post("Guest link waiting / needs attention. Same capture and guest retained; retry after 15s or tap Retry guest.");return false;}finally{TransferLane.leave();}
+        }}catch(MediaWorkGuard.Deferred e){throw e;}catch(Exception e){delayed.put(key,SystemClock.elapsedRealtime()+15000);post("Guest link waiting / needs attention. Same capture and guest retained; retry after 15s or tap Retry guest.");return false;}finally{TransferLane.leave();}
     }
     private void post(String text){host.runOnUiThread(()->{if(current())status.accept(text);});}
 }

@@ -27,7 +27,7 @@ final class UploadEngine implements AutoCloseable {
     final Config config;final QueueDb queue;
     private final String boundScope;private final Context context;private final MediaScanner scanner;private final CloudApi api;
     private long lastScan,lastHeartbeat,lastDeliverySync;volatile boolean stopped,dirty=true;
-    private UsbUploadBridge.Guard usbGuard;
+    private MediaWorkGuard usbGuard;
     private String boundBase,boundSecret,boundIv;
     UploadEngine(Context context)throws Exception{this(context,false);}
     UploadEngine(Context context,boolean usb)throws Exception{
@@ -93,7 +93,7 @@ final class UploadEngine implements AutoCloseable {
         try{api.call("/v1/device/heartbeat",h);JSONObject remote=api.call("/v1/device/summary",null);JSONObject safe=new JSONObject();for(String k:new String[]{"verified_photos","verified_uploads","live","review","hidden","personal_available","incomplete","reconciled","selection_accounted_for","heartbeat_fresh"})safe.put(k,remote.opt(k));safe.put("fetched_at",System.currentTimeMillis());config.prefs.edit().putString("cloud_snapshot",safe.toString()).apply();}catch(Exception ignored){}
         lastHeartbeat=System.currentTimeMillis();
     }
-    boolean tickUsb(UsbUploadBridge.Guard guard)throws Exception {
+    boolean tickUsb(MediaWorkGuard guard)throws Exception {
         if(!TransferLane.enter())return false;
         if(!IN_FLIGHT.compareAndSet(false,true)){TransferLane.leave();return false;}
         usbGuard=guard;try{
@@ -101,12 +101,12 @@ final class UploadEngine implements AutoCloseable {
             queue.recoverUsb(boundScope);JSONObject identity=api.call("/v1/device",null);checkUsb();
             if(!boundScope.equals(api.origin()+"|"+identity.getJSONObject("event").getString("id")+"|"+identity.getString("device_id")))throw new IOException("USB pairing changed");
             JSONObject caps=identity.getJSONObject("capabilities");if(!caps.optBoolean("personal_delivery_v1")||!caps.optBoolean("archive_delivery_v1")||!caps.optBoolean("early_guest_qr_v1")||!caps.optBoolean("dual_collections_v1"))throw new IOException("Cloud QR contract unavailable");
-            try{DeliveryCoordinator.sync(queue,boundScope,api,true,this::checkUsb);}catch(UsbUploadBridge.Deferred e){throw e;}catch(Exception ignored){}
+            try{DeliveryCoordinator.sync(queue,boundScope,api,true,this::checkUsb);}catch(MediaWorkGuard.Deferred e){throw e;}catch(Exception ignored){}
             SingleSync.verifyUsb(queue,boundScope,api,this::checkUsb);DeliveryCoordinator.syncAssignments(queue,boundScope,api,true,this::checkUsb);SingleSync.one(queue,boundScope,api,true,this::checkUsb);
             checkUsb();QueueDb.Job job=queue.dueUsb(boundScope);if(job==null)return false;transfer(job);return true;
         }finally{usbGuard=null;IN_FLIGHT.set(false);TransferLane.leave();}
     }
-    private void checkUsb()throws IOException{if(usbGuard==null)return;usbGuard.check();if(stopped||!boundScope.equals(config.get("scope"))||!boundBase.equals(config.get("base"))||!boundSecret.equals(config.get("secret"))||!boundIv.equals(config.get("iv")))throw new UsbUploadBridge.Deferred();}
+    private void checkUsb()throws IOException{if(usbGuard==null)return;usbGuard.check();if(stopped||!boundScope.equals(config.get("scope"))||!boundBase.equals(config.get("base"))||!boundSecret.equals(config.get("secret"))||!boundIv.equals(config.get("iv")))throw new MediaWorkGuard.Deferred();}
     private String gate(){
         if(usbGuard!=null){try{checkUsb();return null;}catch(IOException e){return "USB camera / resource / user pause";}}
         if(stopped||!config.active()||Thread.currentThread().isInterrupted())return "Paused by user";
@@ -121,7 +121,7 @@ final class UploadEngine implements AutoCloseable {
             if(usbGuard==null)throw new CloudApi.Failure("usb_workspace_required",true,5000);
             if(!app.lensdrop.transfer.usb.UsbDeliverySource.id(j.uri).equals(j.id))throw new CloudApi.Failure("source_changed",false,0);
             app.lensdrop.transfer.usb.UsbDeliverySource.Asset asset;
-            try{asset=app.lensdrop.transfer.usb.UsbDeliverySource.resolve(context,boundScope,j.uri,this::checkUsb);}catch(UsbUploadBridge.Deferred e){throw e;}catch(IOException e){throw new CloudApi.Failure("source_missing_or_changed",false,0);}
+            try{asset=app.lensdrop.transfer.usb.UsbDeliverySource.resolve(context,boundScope,j.uri,this::checkUsb);}catch(MediaWorkGuard.Deferred e){throw e;}catch(IOException e){throw new CloudApi.Failure("source_missing_or_changed",false,0);}
             if(j.sha==null||!j.sha.equals(asset.hash)||j.size!=asset.bytes)throw new CloudApi.Failure("source_changed",false,0);
             return new Staged(asset.file,asset.hash);
         }
@@ -188,7 +188,7 @@ final class UploadEngine implements AutoCloseable {
             // Remove only this app's duplicate spool after the durable cloud receipt.
             // The vendor-app/MediaStore original is NEVER deleted.
             if(!app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(j.uri)&&file.delete()){ContentValues cleared=new ContentValues();cleared.putNull("spool");queue.update(j.id,cleared);}if(usbGuard==null)config.status("Cloud receipt verified. Original retained on phone.");
-        }catch(UsbUploadBridge.Deferred e){queue.state(j.id,"retry",null,j.attempts,0);}
+        }catch(MediaWorkGuard.Deferred e){queue.state(j.id,"retry",null,j.attempts,0);}
         catch(CloudApi.Failure e){
             int attempts=j.attempts+1;long cap=Math.min(60000,1000L*(1L<<Math.min(attempts,6)));
             long delay=Math.max(e.retryAfter,ThreadLocalRandom.current().nextLong(1000,Math.max(1001,cap+1)));

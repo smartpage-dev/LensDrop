@@ -6,13 +6,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 
-/** Reuse the authenticated chunk contract and shared network lane, but never admit USB into the
- * legacy photo/QR/print queue. Camera ingress forces review/no slideshow on new server photos. */
+/** Reuse the authenticated chunk contract and shared network lane, for the standalone manual USB outbox. Automatic delivery uses the shared UploadEngine. Camera ingress forces review/no slideshow on new server photos. */
 public final class UsbUploadBridge {
     private UsbUploadBridge(){}
-    public interface Guard {void check()throws IOException;}
-    /** Local scheduling yield, not a network failure. Resume the immutable dispatch on the next quiet window. */
-    public static final class Deferred extends IOException {public Deferred(){super("Local media work deferred");}}
     public static final class Result {
         public final String photo,error;public final boolean retry,deferred;public final long delay;
         Result(String photo,String error,boolean retry,long delay){this.photo=photo;this.error=error;this.retry=retry;this.delay=delay;this.deferred="local_work_deferred".equals(error);}
@@ -24,11 +20,11 @@ public final class UsbUploadBridge {
         long offset=r.getLong("offset");require(offset>=0&&offset<=size&&(offset==size||offset%UploadEngine.CHUNK==0),"usb_invalid_offset");
         require(r.getString("state").equals("receiving")||r.getString("state").equals("complete"),"usb_invalid_state");
     }
-    public static Result send(Context context,String scope,String id,File file,String sha,long size,Guard guard){
+    public static Result send(Context context,String scope,String id,File file,String sha,long size,MediaWorkGuard guard){
         if(!TransferLane.enter())return new Result(null,"network_lane_busy",true,2000);
         try{
             Config c=new Config(context);String base=c.get("base"),secret=c.get("secret"),iv=c.get("iv");
-            Guard bound=()->{guard.check();if(!scope.equals(c.get("scope"))||!base.equals(c.get("base"))||!secret.equals(c.get("secret"))||!iv.equals(c.get("iv")))throw new IOException("Scope or credentials changed");};
+            MediaWorkGuard bound=()->{guard.check();if(!scope.equals(c.get("scope"))||!base.equals(c.get("base"))||!secret.equals(c.get("secret"))||!iv.equals(c.get("iv")))throw new IOException("Scope or credentials changed");};
             bound.check();try(CloudApi api=new CloudApi(context,base,c.token(),c.cellular())){
                 JSONObject identity=api.call("/v1/device",null);bound.check();
                 require(scope.equals(base+"|"+identity.getJSONObject("event").getString("id")+"|"+identity.getString("device_id")),"usb_event_identity_mismatch");
@@ -45,7 +41,7 @@ public final class UsbUploadBridge {
                 JSONObject receipt=r.getJSONObject("receipt");String photo=receipt.getString("photo_id");require(uid.equals(r.getString("upload_id"))&&r.getString("state").equals("complete")&&r.getLong("offset")==size&&sha.equals(receipt.getString("sha256"))&&receipt.getLong("bytes")==size&&!receipt.optBoolean("is_test")&&photo.matches("[0-9a-f-]{36}"),"usb_receipt_mismatch");
                 return new Result(photo,null,false,0);
             }
-        }catch(Deferred e){return new Result(null,"local_work_deferred",true,0);}
+        }catch(MediaWorkGuard.Deferred e){return new Result(null,"local_work_deferred",true,0);}
         catch(CloudApi.Failure e){return new Result(null,e.code,e.retry,Math.max(5000,Math.min(600000,e.retryAfter)));}
         catch(IOException e){return new Result(null,"paused_or_network_io",true,10000);}
         catch(Exception e){return new Result(null,"network_or_protocol_error",true,30000);}

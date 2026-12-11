@@ -88,6 +88,26 @@ public final class H5122P1RegressionTest {
    q.recoverParkedLinks(S);ok("0".equals(col(q,job,"early_next")),"old Single not recovered");ok(token.equals(col(q,job,"early_token")),"guest link changed");
    q.recoverParkedLinks(S);ok("0".equals(col(q,job,"early_next")),"second recovery should be idempotent");
   });
+  test("USB guard yield during Single preissue preserves token and retry state",(q,w)->{
+   String job=UUID.randomUUID().toString();UsbAutoLedger.admit(q,S,job,"single",120,1,false,"a".repeat(64));
+   String token=col(q,job,"early_token");CloudApi.handler=(route,body)->new JSONObject().put("id",UUID.randomUUID().toString()).put("kind","single").put("label","S0001").put("guest_path","/p/"+body.getString("token"));
+   CloudApi api=new CloudApi();try{SingleSync.one(q,S,api,true,()->{throw new MediaWorkGuard.Deferred();});throw new AssertionError("yield swallowed");}catch(MediaWorkGuard.Deferred expected){}
+   ok(CloudApi.calls.isEmpty(),"USB guard did not prevent network call");ok("0".equals(col(q,job,"early_attempts")),"yield counted as failure");ok("0".equals(col(q,job,"early_next")),"yield caused retry delay");ok(token.equals(col(q,job,"early_token")),"token changed");
+   SingleSync.one(q,S,api);ok(CloudApi.calls.isEmpty(),"legacy sync claimed USB row");
+   SingleSync.one(q,S,api,true,()->{});ok("1".equals(col(q,job,"early_registered")),"USB registration did not resume");ok(token.equals(col(q,job,"early_token")),"token changed after resume");
+  });
+  test("USB guard yield during Group registration and assignment preserves identity",(q,w)->{
+   String group=w.usbNext(S),path=w.group(S,group).getString("guest_path"),job=UUID.randomUUID().toString(),photo=UUID.randomUUID().toString();
+   UsbAutoLedger.admit(q,S,job,group,120,1,false,"b".repeat(64));
+   q.getWritableDatabase().execSQL("UPDATE jobs SET state='uploaded',photo_id=?,early_registered=2 WHERE id=?",new Object[]{photo,job});
+   CloudApi.handler=(route,body)->{if(route.equals("/v1/device/deliveries"))return new JSONObject().put("id",group).put("kind","group").put("guest_path",path).put("label","G0001");if(route.endsWith("/delivery"))return new JSONObject().put("photo_id",photo).put("delivery_id",group);return new CloudApi.Failure("unexpected",false,0);};
+   CloudApi api=new CloudApi();try{DeliveryCoordinator.sync(q,S,api,true,()->{throw new MediaWorkGuard.Deferred();});throw new AssertionError("yield swallowed");}catch(MediaWorkGuard.Deferred expected){}
+   ok(CloudApi.calls.isEmpty(),"group registration escaped guard");ok(path.equals(w.group(S,group).getString("guest_path")),"group QR changed");
+   DeliveryCoordinator.sync(q,S,api,true,()->{});CloudApi.calls.clear();
+   try{DeliveryCoordinator.syncAssignments(q,S,api,true,()->{throw new MediaWorkGuard.Deferred();});throw new AssertionError("yield swallowed");}catch(MediaWorkGuard.Deferred expected){}
+   ok(CloudApi.calls.isEmpty(),"assignment escaped guard");ok("0".equals(col(q,job,"delivery_attempts")),"yield counted as failure");ok(group.equals(col(q,job,"delivery_id")),"guest target changed");
+   DeliveryCoordinator.syncAssignments(q,S,api,true,()->{});ok("1".equals(col(q,job,"delivery_synced")),"assignment did not resume");
+  });
   System.out.println("H5.12.2 Claude P1 regression: "+tests+"/"+tests+" PASS (SQLite/JVM bridge, not physical device)");
  }
 }
