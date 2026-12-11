@@ -39,7 +39,7 @@ final class RecoveryLedger {
     static String replacement(QueueDb q,String scope,String oldId,String name,long size,long modified,String sha,String spool,String newId)throws Exception{
         if(size<4||size>64L*1024*1024||!sha.matches("[0-9a-f]{64}")||spool.isEmpty()||name.contains("/")||name.contains("\\"))throw new IllegalStateException("Invalid replacement snapshot");
         UUID.fromString(newId);SQLiteDatabase d=q.getWritableDatabase();d.beginTransaction();try{
-            String uri,state,oldSha;try(Cursor c=d.rawQuery("SELECT uri,state,sha FROM jobs WHERE scope=? AND id=?",new String[]{scope,oldId})){if(!c.moveToFirst())throw new IllegalStateException("Source record unavailable");uri=c.getString(0);state=c.getString(1);oldSha=c.getString(2);}
+            String uri,state,oldSha;try(Cursor c=d.rawQuery("SELECT uri,state,sha FROM jobs WHERE scope=? AND id=?",new String[]{scope,oldId})){if(!c.moveToFirst())throw new IllegalStateException("Source record unavailable");uri=c.getString(0);state=c.getString(1);oldSha=c.getString(2);if(uri.startsWith("lensdrop-usb://capture/"))throw new IllegalStateException("USB master is immutable. Recover a new local capture explicitly.");}
             if(!state.equals("retired_local")&&!state.equals("uploaded")&&!state.equals("skipped"))throw new IllegalStateException("Retire the old local work first. Its remote result and guest assignment will be preserved.");
             if(sha.equals(oldSha))throw new IllegalStateException("Content is identical to the saved version; no replacement created");
             long revision;try(Cursor c=d.rawQuery("SELECT coalesce(max(source_revision),0)+1 FROM jobs WHERE scope=? AND uri=?",new String[]{scope,uri})){c.moveToFirst();revision=c.getLong(0);}

@@ -27,18 +27,21 @@ final class UploadEngine implements AutoCloseable {
     final Config config;final QueueDb queue;
     private final String boundScope;private final Context context;private final MediaScanner scanner;private final CloudApi api;
     private long lastScan,lastHeartbeat,lastDeliverySync;volatile boolean stopped,dirty=true;
-    UploadEngine(Context context)throws Exception{
+    private UsbUploadBridge.Guard usbGuard;
+    private String boundBase,boundSecret,boundIv;
+    UploadEngine(Context context)throws Exception{this(context,false);}
+    UploadEngine(Context context,boolean usb)throws Exception{
         this.context=context.getApplicationContext();config=new Config(context);queue=new QueueDb(context);scanner=new MediaScanner(context);
         boundScope=config.get("scope");
         // H5.12.1 had terminally parked cloud links. Perform this additive recovery
         // exactly ONCE per paired scope; do not resurrect persistent invalid 400s
         // after every app/process restart. The operator can explicitly Retry.
         String recoveryKey="h5122-parked-"+java.util.UUID.nameUUIDFromBytes(boundScope.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        if(!config.prefs.getBoolean(recoveryKey,false)){
+        if(!usb&&!config.prefs.getBoolean(recoveryKey,false)){
             queue.recoverParkedLinks(boundScope);
             if(!config.prefs.edit().putBoolean(recoveryKey,true).commit())throw new IllegalStateException("Could not persist one-time QR recovery marker");
         }
-        api=new CloudApi(context,config.get("base"),config.token(),config.cellular());
+        boundBase=config.get("base");boundSecret=config.get("secret");boundIv=config.get("iv");api=new CloudApi(context,boundBase,config.token(),config.cellular());
     }
     void tick(){
         if(stopped||!config.active()||!boundScope.equals(config.get("scope"))||!TransferLane.enter())return;
@@ -72,7 +75,7 @@ final class UploadEngine implements AutoCloseable {
             }
             if(!testId.isEmpty()&&queue.jobState(boundScope,testId).equals("blocked")){reportHeartbeat(true);config.active(false);config.status("Preflight needs attention. Export diagnostics; the test and queue are retained.");return;}
             if(config.prefs.getBoolean("drain",false)&&job==null){
-                JSONObject totals=queue.snapshot(boundScope).getJSONObject("production"),tests=queue.snapshot(boundScope).getJSONObject("preflight");
+                JSONObject totals=queue.snapshot(boundScope,false).getJSONObject("production"),tests=queue.snapshot(boundScope,false).getJSONObject("preflight");
                 if(totals.optLong("queued")+tests.optLong("queued")==0&&!queue.assignmentRetryPending(boundScope)){reportHeartbeat(true);config.active(false);config.status("Archive queue drained or blocked. Review guest-link status, unassigned selections and failures separately; keep originals.");return;}
             }
             if(job==null)config.status("Watching selected folder ("+(scanner.direct(config,queue)?"direct access":"MediaStore")+"). "+scanner.stats()+". No upload due; review candidates if not archiving.");else transfer(job);
@@ -90,7 +93,22 @@ final class UploadEngine implements AutoCloseable {
         try{api.call("/v1/device/heartbeat",h);JSONObject remote=api.call("/v1/device/summary",null);JSONObject safe=new JSONObject();for(String k:new String[]{"verified_photos","verified_uploads","live","review","hidden","personal_available","incomplete","reconciled","selection_accounted_for","heartbeat_fresh"})safe.put(k,remote.opt(k));safe.put("fetched_at",System.currentTimeMillis());config.prefs.edit().putString("cloud_snapshot",safe.toString()).apply();}catch(Exception ignored){}
         lastHeartbeat=System.currentTimeMillis();
     }
+    boolean tickUsb(UsbUploadBridge.Guard guard)throws Exception {
+        if(!TransferLane.enter())return false;
+        if(!IN_FLIGHT.compareAndSet(false,true)){TransferLane.leave();return false;}
+        usbGuard=guard;try{
+            checkUsb();if(System.currentTimeMillis()<config.prefs.getLong("cooldown",0))return false;
+            queue.recoverUsb(boundScope);JSONObject identity=api.call("/v1/device",null);checkUsb();
+            if(!boundScope.equals(api.origin()+"|"+identity.getJSONObject("event").getString("id")+"|"+identity.getString("device_id")))throw new IOException("USB pairing changed");
+            JSONObject caps=identity.getJSONObject("capabilities");if(!caps.optBoolean("personal_delivery_v1")||!caps.optBoolean("archive_delivery_v1")||!caps.optBoolean("early_guest_qr_v1")||!caps.optBoolean("dual_collections_v1"))throw new IOException("Cloud QR contract unavailable");
+            try{DeliveryCoordinator.sync(queue,boundScope,api,true,this::checkUsb);}catch(UsbUploadBridge.Deferred e){throw e;}catch(Exception ignored){}
+            SingleSync.verifyUsb(queue,boundScope,api,this::checkUsb);DeliveryCoordinator.syncAssignments(queue,boundScope,api,true,this::checkUsb);SingleSync.one(queue,boundScope,api,true,this::checkUsb);
+            checkUsb();QueueDb.Job job=queue.dueUsb(boundScope);if(job==null)return false;transfer(job);return true;
+        }finally{usbGuard=null;IN_FLIGHT.set(false);TransferLane.leave();}
+    }
+    private void checkUsb()throws IOException{if(usbGuard==null)return;usbGuard.check();if(stopped||!boundScope.equals(config.get("scope"))||!boundBase.equals(config.get("base"))||!boundSecret.equals(config.get("secret"))||!boundIv.equals(config.get("iv")))throw new UsbUploadBridge.Deferred();}
     private String gate(){
+        if(usbGuard!=null){try{checkUsb();return null;}catch(IOException e){return "USB camera / resource / user pause";}}
         if(stopped||!config.active()||Thread.currentThread().isInterrupted())return "Paused by user";
         return thermalControl.decision(context,config.prefs).pause;
     }
@@ -99,6 +117,14 @@ final class UploadEngine implements AutoCloseable {
         Staged(File file,String sha){this.file=file;this.sha=sha;}
     }
     private Staged stage(QueueDb.Job j)throws Exception{
+        if(app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(j.uri)){
+            if(usbGuard==null)throw new CloudApi.Failure("usb_workspace_required",true,5000);
+            if(!app.lensdrop.transfer.usb.UsbDeliverySource.id(j.uri).equals(j.id))throw new CloudApi.Failure("source_changed",false,0);
+            app.lensdrop.transfer.usb.UsbDeliverySource.Asset asset;
+            try{asset=app.lensdrop.transfer.usb.UsbDeliverySource.resolve(context,boundScope,j.uri,this::checkUsb);}catch(UsbUploadBridge.Deferred e){throw e;}catch(IOException e){throw new CloudApi.Failure("source_missing_or_changed",false,0);}
+            if(j.sha==null||!j.sha.equals(asset.hash)||j.size!=asset.bytes)throw new CloudApi.Failure("source_changed",false,0);
+            return new Staged(asset.file,asset.hash);
+        }
         if(j.spool!=null&&j.sha!=null){File f=new File(j.spool);if(f.isFile()&&f.length()==j.size)return new Staged(f,j.sha);}
         if(!scanner.unchanged(j))throw new CloudApi.Failure("source_missing_or_changed",false,0);
         File dir=new File(context.getFilesDir(),"spool");if(!dir.exists()&&!dir.mkdirs())throw new CloudApi.Failure("spool_unavailable",true,60000);
@@ -125,18 +151,19 @@ final class UploadEngine implements AutoCloseable {
     }
     private void transfer(QueueDb.Job j){
         try{
-            if(!j.scope.equals(boundScope))throw new CloudApi.Failure("queue_scope_mismatch",false,0);
+            checkUsb();if(!j.scope.equals(boundScope))throw new CloudApi.Failure("queue_scope_mismatch",false,0);
             if(j.delivery!=null&&!j.archivePrivate&&j.upload==null){
                 if(queue.waitingGroupRegistration(boundScope,j.delivery))throw new CloudApi.Failure("group_registration_pending",true,5000);
                 JSONObject ident=api.call("/v1/device",null);if(ident.optJSONObject("capabilities")==null||!ident.getJSONObject("capabilities").optBoolean("personal_delivery_v1"))throw new CloudApi.Failure("personal_delivery_requires_h4",false,0);}
             if(j.isTest&&j.upload==null){JSONObject identity=api.call("/v1/device",null);if(identity.optJSONObject("capabilities")==null||!identity.getJSONObject("capabilities").optBoolean("isolated_preflight"))throw new CloudApi.Failure("preflight_requires_h2_server",false,0);}
             if(j.archivePrivate&&j.upload==null){JSONObject identity=api.call("/v1/device",null);if(identity.optJSONObject("capabilities")==null||!identity.getJSONObject("capabilities").optBoolean("archive_delivery_v1"))throw new CloudApi.Failure("private_archive_requires_h55",false,0);}
-            config.status("Transferring one photograph; other files remain queued.");
+            checkUsb();if(usbGuard==null)config.status("Transferring one photograph; other files remain queued.");
             Staged staged=stage(j);File file=staged.file;String sha=staged.sha;
             queue.state(j.id,"uploading",null,j.attempts,0);
             JSONObject r;
-            if(j.upload==null){JSONObject body=new JSONObject();body.put("client_id",j.id);body.put("filename",j.name);body.put("size",j.size);body.put("sha256",sha);body.put("is_test",j.isTest);if(j.archivePrivate)body.put("archive_private",true);else if(j.delivery!=null)body.put("delivery_id",j.delivery);r=api.call("/v1/uploads",body);}
+            checkUsb();if(j.upload==null){JSONObject body=new JSONObject();body.put("client_id",j.id);body.put("filename",j.name);body.put("size",j.size);body.put("sha256",sha);body.put("is_test",j.isTest);if(j.archivePrivate)body.put("archive_private",true);else if(j.delivery!=null)body.put("delivery_id",j.delivery);r=api.call("/v1/uploads",body);}
             else r=api.call("/v1/uploads/"+j.upload,null);
+            if(usbGuard!=null&&(r.getInt("chunk_size")!=CHUNK||r.optBoolean("is_test")||!r.isNull("delivery_id")||r.getLong("offset")<0||r.getLong("offset")>j.size))throw new CloudApi.Failure("server_identity_mismatch",false,0);
             if(j.archivePrivate&&!r.optBoolean("archive_private"))throw new CloudApi.Failure("private_archive_not_acknowledged",false,0);
             if(!j.archivePrivate&&j.delivery!=null&&!j.delivery.equals(r.optString("delivery_id")))throw new CloudApi.Failure("delivery_identity_mismatch",false,0);
             if(j.isTest&&!r.optBoolean("is_test"))throw new CloudApi.Failure("preflight_requires_h2_server",false,0);
@@ -144,9 +171,9 @@ final class UploadEngine implements AutoCloseable {
             String uid=r.getString("upload_id");ContentValues update=new ContentValues();update.put("upload",uid);update.put("offset",r.getLong("offset"));update.put("last_progress",System.currentTimeMillis());queue.update(j.id,update);
             try(RandomAccessFile in=new RandomAccessFile(file,"r")){
                 while(!r.getString("state").equals("complete")&&r.getLong("offset")<j.size){
-                    String guard=gate();if(guard!=null)throw new CloudApi.Failure("resource_or_user_pause",true,15000);
-                    ThermalControl.pace(thermalControl.decision(context,config.prefs).chunkDelayMs);
-                    guard=gate();if(guard!=null)throw new CloudApi.Failure("resource_or_user_pause",true,15000);
+                    checkUsb();String guard=gate();if(guard!=null)throw new CloudApi.Failure("resource_or_user_pause",true,15000);
+                    if(usbGuard==null)ThermalControl.pace(thermalControl.decision(context,config.prefs).chunkDelayMs);else ThermalControl.pace(300);
+                    checkUsb();guard=gate();if(guard!=null)throw new CloudApi.Failure("resource_or_user_pause",true,15000);
                     long offset=r.getLong("offset");if(offset<0||offset%CHUNK!=0)throw new CloudApi.Failure("invalid_server_offset",false,0);
                     byte[] bytes=new byte[(int)Math.min(CHUNK,j.size-offset)];in.seek(offset);in.readFully(bytes);
                     r=api.chunk("/v1/uploads/"+uid+"/chunks?offset="+offset,bytes);
@@ -154,23 +181,24 @@ final class UploadEngine implements AutoCloseable {
                     update.clear();update.put("offset",r.getLong("offset"));update.put("last_progress",System.currentTimeMillis());queue.update(j.id,update);
                 }
             }
-            if(!r.getString("state").equals("complete"))r=api.call("/v1/uploads/"+uid+"/complete",new JSONObject());
+            checkUsb();if(!r.getString("state").equals("complete"))r=api.call("/v1/uploads/"+uid+"/complete",new JSONObject());
             JSONObject receipt=r.getJSONObject("receipt");
             if(!receipt.getString("sha256").equals(sha)||receipt.getLong("bytes")!=j.size||receipt.optString("photo_id").isEmpty())throw new CloudApi.Failure("receipt_mismatch",false,0);
             update.clear();update.put("state","uploaded");update.put("offset",j.size);update.putNull("error");update.put("receipt",receipt.toString());update.put("photo_id",receipt.getString("photo_id"));update.put("last_progress",System.currentTimeMillis());queue.update(j.id,update);
             // Remove only this app's duplicate spool after the durable cloud receipt.
             // The vendor-app/MediaStore original is NEVER deleted.
-            if(file.delete()){ContentValues cleared=new ContentValues();cleared.putNull("spool");queue.update(j.id,cleared);}config.status("Cloud receipt verified. Original retained on phone.");
-        }catch(CloudApi.Failure e){
+            if(!app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(j.uri)&&file.delete()){ContentValues cleared=new ContentValues();cleared.putNull("spool");queue.update(j.id,cleared);}if(usbGuard==null)config.status("Cloud receipt verified. Original retained on phone.");
+        }catch(UsbUploadBridge.Deferred e){queue.state(j.id,"retry",null,j.attempts,0);}
+        catch(CloudApi.Failure e){
             int attempts=j.attempts+1;long cap=Math.min(60000,1000L*(1L<<Math.min(attempts,6)));
             long delay=Math.max(e.retryAfter,ThreadLocalRandom.current().nextLong(1000,Math.max(1001,cap+1)));
             boolean retry=UploadRetryPolicy.retry(e.code,e.retry,j.fileFailures);
             if(UploadRetryPolicy.fileLocal(e.code)){ContentValues local=new ContentValues();local.put("file_failures",j.fileFailures+1);queue.update(j.id,local);}
             if(UploadRetryPolicy.sharedCooldown(e.code,retry))config.prefs.edit().putLong("cooldown",System.currentTimeMillis()+Math.min(60000,Math.max(2000,delay))).commit();
-            if(e.code.equals("device_token_invalid_or_revoked")||e.code.equals("device_revoked"))config.active(false);
-            queue.state(j.id,retry?"retry":"blocked",e.code,attempts,System.currentTimeMillis()+delay);config.status(retry?"Retry queued: "+e.code:"Action needed: "+e.code);
+            if(usbGuard==null&&(e.code.equals("device_token_invalid_or_revoked")||e.code.equals("device_revoked")))config.active(false);
+            queue.state(j.id,retry?"retry":"blocked",e.code,attempts,System.currentTimeMillis()+delay);if(usbGuard==null)config.status(retry?"Retry queued: "+e.code:"Action needed: "+e.code);
         }catch(SecurityException e){queue.state(j.id,"blocked","photo_permission_required",j.attempts,System.currentTimeMillis());}
-        catch(Exception e){config.prefs.edit().putLong("cooldown",System.currentTimeMillis()+30000).commit();queue.state(j.id,"retry","network_or_io_error",j.attempts+1,System.currentTimeMillis()+30000);config.status("Connection or storage interrupted; queue retained.");}
+        catch(Exception e){config.prefs.edit().putLong("cooldown",System.currentTimeMillis()+30000).commit();queue.state(j.id,"retry","network_or_io_error",j.attempts+1,System.currentTimeMillis()+30000);if(usbGuard==null)config.status("Connection or storage interrupted; queue retained.");}
     }
     @Override public void close(){stopped=true;api.close();queue.close();}
 }

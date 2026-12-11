@@ -6,8 +6,8 @@ import java.nio.file.*;
 import java.security.MessageDigest;
 import java.util.*;
 
-/** Event-scoped local-only registry. Each observed capture has its own UUID, independent of byte identity.
- * Registry is the durable output outbox; no admission into the Photographer upload or print ledgers. */
+/** Event-scoped immutable capture registry. Each observed capture has its own UUID, independent of byte identity.
+ * Automatic QR targets are persisted here before shared delivery-queue admission. */
 final class BetaCaptureStore {
     static final long CAP = 8L*1024*1024*1024; // global private USB budget, no eviction
     static final int MAX_CAPTURE = 3000;
@@ -19,14 +19,18 @@ final class BetaCaptureStore {
     void budget(long value){if(value!=1024L*1024*1024&&value!=4L*1024*1024*1024&&value!=CAP)throw new IllegalArgumentException("Invalid storage budget");budget=value;}
     static final class Capture {
         final String id,session,source,name,hash,scope; final long time,bytes; final int width,height,orientation;
-        final BetaOutputPolicy policy; final boolean autoUpload;
+        final BetaOutputPolicy policy; final boolean autoUpload; final String autoDelivery;
         Capture(String id,String session,String source,String name,String hash,String scope,long time,long bytes,int w,int h,int o,BetaOutputPolicy policy) throws IOException {this(id,session,source,name,hash,scope,time,bytes,w,h,o,policy,false);}
         Capture(String id,String session,String source,String name,String hash,String scope,long time,long bytes,int w,int h,int o,BetaOutputPolicy policy,boolean autoUpload) throws IOException {
+            this(id,session,source,name,hash,scope,time,bytes,w,h,o,policy,autoUpload,"");
+        }
+        Capture(String id,String session,String source,String name,String hash,String scope,long time,long bytes,int w,int h,int o,BetaOutputPolicy policy,boolean autoUpload,String autoDelivery) throws IOException {
             try { UUID.fromString(id); UUID.fromString(session); } catch(IllegalArgumentException e){throw new IOException("Invalid capture identity",e);}
             if(!hash.matches("[a-f0-9]{64}")||scope.isEmpty()||bytes<4||bytes>CopyVerifier.LIMIT||w<1||h<1||(long)w*h>100_000_000L||o<0||o>8||time<0||!Arrays.asList("USB","RECOVERED_SD","RECOVERED_LOCAL").contains(source))throw new IOException("Invalid capture record");
-            this.id=id;this.session=session;this.source=source;this.name=name;this.hash=hash;this.scope=scope;this.time=time;this.bytes=bytes;this.width=w;this.height=h;this.orientation=o;this.policy=policy;this.autoUpload=autoUpload;if(autoUpload&&!source.equals("USB"))throw new IOException("Recovered captures require explicit upload selection");
+            this.id=id;this.session=session;this.source=source;this.name=name;this.hash=hash;this.scope=scope;this.time=time;this.bytes=bytes;this.width=w;this.height=h;this.orientation=o;this.policy=policy;this.autoUpload=autoUpload;this.autoDelivery=autoDelivery;
+            if(autoDelivery==null||!autoDelivery.isEmpty()&&(!source.equals("USB")||autoUpload||!(autoDelivery.equals("single")||autoDelivery.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))))throw new IOException("Invalid automatic guest target");if(autoUpload&&!source.equals("USB"))throw new IOException("Recovered captures require explicit upload selection");
         }
-        String line(){return String.join("\t","2",id,session,source,enc(name),hash,enc(scope),""+time,""+bytes,""+width,""+height,""+orientation,policy.mode.name(),BetaOutputPolicy.profile(policy.delivery),BetaOutputPolicy.profile(policy.print),autoUpload?"1":"0");}
+        String line(){String old=String.join("\t",autoDelivery.isEmpty()?"2":"3",id,session,source,enc(name),hash,enc(scope),""+time,""+bytes,""+width,""+height,""+orientation,policy.mode.name(),BetaOutputPolicy.profile(policy.delivery),BetaOutputPolicy.profile(policy.print),autoUpload?"1":"0");return autoDelivery.isEmpty()?old:old+"\t"+autoDelivery;}
     }
     BetaCaptureStore(File global,String scope,Sync sync)throws IOException {this(global,scope,sync,true);}
     BetaCaptureStore(File global,String scope,Sync sync,boolean create)throws IOException {
@@ -51,8 +55,8 @@ final class BetaCaptureStore {
     }
     static String read(File f)throws IOException{if(!f.isFile()||Files.isSymbolicLink(f.toPath())||f.length()>8192)throw new IOException("Invalid USB registry record");return new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8).trim();}
     Capture readCapture(File f)throws IOException {
-        try{String[] v=read(f).split("\t",-1);if(!((v.length==15&&v[0].equals("1"))||(v.length==16&&v[0].equals("2")&&(v[15].equals("0")||v[15].equals("1"))))||!f.getName().equals(v[1]+".capture")||!scope.equals(dec(v[6])))throw new IOException("Capture scope/identity mismatch");
-            return new Capture(v[1],v[2],v[3],dec(v[4]),v[5],dec(v[6]),Long.parseLong(v[7]),Long.parseLong(v[8]),Integer.parseInt(v[9]),Integer.parseInt(v[10]),Integer.parseInt(v[11]),new BetaOutputPolicy(BetaOutputPolicy.Mode.valueOf(v[12]),BetaOutputPolicy.parseProfile(v[13],"delivery"),BetaOutputPolicy.parseProfile(v[14],"print")),v.length==16&&v[15].equals("1"));
+        try{String[] v=read(f).split("\t",-1);if(!((v.length==15&&v[0].equals("1"))||(v.length==16&&v[0].equals("2")&&(v[15].equals("0")||v[15].equals("1")))||(v.length==17&&v[0].equals("3")&&v[15].equals("0")&&!v[16].isEmpty()))||!f.getName().equals(v[1]+".capture")||!scope.equals(dec(v[6])))throw new IOException("Capture scope/identity mismatch");
+            return new Capture(v[1],v[2],v[3],dec(v[4]),v[5],dec(v[6]),Long.parseLong(v[7]),Long.parseLong(v[8]),Integer.parseInt(v[9]),Integer.parseInt(v[10]),Integer.parseInt(v[11]),new BetaOutputPolicy(BetaOutputPolicy.Mode.valueOf(v[12]),BetaOutputPolicy.parseProfile(v[13],"delivery"),BetaOutputPolicy.parseProfile(v[14],"print")),v.length>=16&&v[15].equals("1"),v.length==17?v[16]:"");
         }catch(IllegalArgumentException e){throw new IOException("Malformed USB capture",e);}
     }
     private int captureCount()throws IOException {String[] fs=records.list((d,n)->n.endsWith(".capture"));if(fs==null)throw new IOException("Registry unreadable");return fs.length;}
@@ -67,10 +71,13 @@ final class BetaCaptureStore {
     void capacity(long incoming,long concurrentReserve)throws IOException {CopyVerifier.checkSize(incoming,global.getUsableSpace());if(!UsbLiveWork.fits(used(global),budget,global.getUsableSpace(),incoming,concurrentReserve)||captureCount()>=MAX_CAPTURE)throw new IOException("USB storage/capture limit reached. Export/retain files; no automatic deletion.");}
     Capture commit(String session,String source,String name,File file,JpegStructure.Report r,BetaOutputPolicy p)throws IOException {return commit(session,source,name,file,r,p,false);}
     Capture commit(String session,String source,String name,File file,JpegStructure.Report r,BetaOutputPolicy p,boolean autoUpload)throws IOException {
+        return commit(session,source,name,file,r,p,autoUpload,"");
+    }
+    Capture commit(String session,String source,String name,File file,JpegStructure.Report r,BetaOutputPolicy p,boolean autoUpload,String autoDelivery)throws IOException {
         if(!file.getCanonicalFile().getParentFile().equals(masters.getCanonicalFile())||r==null||!r.accepted())throw new IOException("Validated master required");
         String hash=OutputStore.sourceId(file);if(!CopyVerifier.rawHash(file,file.length()).equals(hash))throw new IOException("Master changed before registry commit");
         if(captureCount()>=MAX_CAPTURE)throw new IOException("Capture limit; master retained for recovery");
-        sync.directory(masters);Capture c=new Capture(UUID.randomUUID().toString(),session,source,name,hash,scope,System.currentTimeMillis(),file.length(),r.width,r.height,r.orientation,p,autoUpload);
+        sync.directory(masters);Capture c=new Capture(UUID.randomUUID().toString(),session,source,name,hash,scope,System.currentTimeMillis(),file.length(),r.width,r.height,r.orientation,p,autoUpload,autoDelivery);
         write(new File(records,c.id+".capture"),c.line()+"\n",false);return c;
     }
     List<File> orphans()throws IOException {Set<String> known=new HashSet<>();for(Capture c:list())known.add(c.hash);File[] fs=masters.listFiles((d,n)->n.matches("[a-f0-9]{64}\\.jpg"));if(fs==null)throw new IOException("Master directory unavailable");List<File> o=new ArrayList<>();for(File f:fs)if(!known.contains(OutputStore.sourceId(f)))o.add(f);return o;}

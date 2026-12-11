@@ -26,7 +26,7 @@ public final class PrintActivity extends Activity {
                 try(QueueDb q=new QueueDb(this);android.database.Cursor c=q.getReadableDatabase().rawQuery(
                         "SELECT uri,state,is_test FROM jobs WHERE scope=? AND id=?",new String[]{config.get("scope"),fromGallery})){
                     if(!c.moveToFirst()||c.getInt(2)!=0||"retired_local".equals(c.getString(1)))throw new IllegalStateException("Photo is no longer available for a new print request.");
-                    Uri photo=Uri.parse(c.getString(0));if(!"content".equals(photo.getScheme()))throw new IllegalStateException("Local photo URI unavailable; use cloud Staff Photo Desk.");
+                    String source=c.getString(0);if(app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(source)){String capture=app.lensdrop.transfer.usb.UsbDeliverySource.id(source),scope=config.get("scope");runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){usbCapture=capture;usbScope=scope;chooseUsb();}});return;}Uri photo=Uri.parse(source);if(!"content".equals(photo.getScheme()))throw new IllegalStateException("Local photo URI unavailable; use cloud Staff Photo Desk.");
                     try(java.io.InputStream stream=getContentResolver().openInputStream(photo)){if(stream==null)throw new java.io.IOException("No local source");}
                     runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())selectProfile(photo,route.getSelectedItemPosition());});
                 }catch(Exception e){say("Local original unavailable. Use the Cloud Staff Photo Desk to print this archived photo.");}

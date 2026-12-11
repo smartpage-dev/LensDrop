@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta4-code33'
-VERSION = '0.3.0-beta.4-h6.1'
-CODE = 33
+RELEASE = 'lensdrop-android-h6.1-beta42-code35'
+VERSION = '0.3.0-beta.4.2-h6.1'
+CODE = 35
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -41,6 +41,8 @@ REQUIRED.update({'clients/android/RUN_USB_GUEST_TESTS.sh','clients/android/beta-
 for name in ('UsbGuestActivity','UsbGuestJournal','UsbGuestRules','GuestQrDialog','usb/UsbGuestAccess'):
     REQUIRED.add('clients/android/app/src/main/java/app/lensdrop/transfer/' + name + '.java')
 REQUIRED.update({"clients/android/RUN_USB_THERMAL_TESTS.sh","clients/android/beta-tests/UsbThermalPolicyTest.java","clients/android/beta-tests/check_usb_beta4_ui.py","clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbThermalPolicy.java"})
+REQUIRED.update({'clients/android/app/src/main/java/app/lensdrop/transfer/UsbInlineGuest.java','clients/android/app/src/main/java/app/lensdrop/transfer/UsbInlineTicket.java','clients/android/beta-tests/check_usb_beta41_ui.py'})
+REQUIRED.update({'clients/android/beta-tests/UsbAutoLedgerTest.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/UsbAutomaticGuest.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/UsbAutoLedger.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDeliverySource.java', 'clients/android/RUN_USB_AUTO_DELIVERY_TESTS.sh', 'clients/android/beta-tests/check_usb_beta42_ui.py'})
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 

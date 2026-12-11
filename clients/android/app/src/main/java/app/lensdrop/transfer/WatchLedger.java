@@ -90,12 +90,12 @@ final class WatchLedger {
         }
     }
     JSONArray history(String scope,int offset)throws Exception{
-        JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT id FROM guest_groups WHERE scope=? AND state<>'reserved' ORDER BY created DESC,id DESC LIMIT 50 OFFSET ?",new String[]{scope,Integer.toString(offset)})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;
+        usbReceiverTable();JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT id FROM guest_groups WHERE scope=? AND state<>'reserved' AND id NOT IN (SELECT id FROM usb_auto_groups WHERE scope=guest_groups.scope) ORDER BY created DESC,id DESC LIMIT 50 OFFSET ?",new String[]{scope,Integer.toString(offset)})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;
     }
     String latestGroup(String scope){
-        String id=null;
+        usbReceiverTable();String id=null;
         // Prefer last group with an explicitly assigned photo, even if a newer group is empty.
-        try(Cursor c=db().rawQuery("SELECT g.id FROM guest_groups g WHERE g.scope=? AND g.kind='group' AND g.state='open' ORDER BY EXISTS(SELECT 1 FROM jobs j WHERE j.scope=g.scope AND j.delivery_id=g.id AND j.is_test=0) DESC, g.created DESC,g.id DESC LIMIT 1",new String[]{scope})){
+        try(Cursor c=db().rawQuery("SELECT g.id FROM guest_groups g WHERE g.scope=? AND g.kind='group' AND g.state='open' AND g.id NOT IN (SELECT id FROM usb_auto_groups WHERE scope=g.scope) ORDER BY EXISTS(SELECT 1 FROM jobs j WHERE j.scope=g.scope AND j.delivery_id=g.id AND j.is_test=0) DESC, g.created DESC,g.id DESC LIMIT 1",new String[]{scope})){
             if(c.moveToFirst())id=c.getString(0);
         }
         if(id!=null)db().execSQL("UPDATE watch_sessions SET shown_group=? WHERE scope=?",new Object[]{id,scope});
@@ -107,7 +107,7 @@ final class WatchLedger {
         db().execSQL("UPDATE watch_sessions SET shown_group=? WHERE scope=?",new Object[]{id,scope});
     }
     void resume(String scope,String id)throws Exception{
-        JSONObject g=group(scope,id);if(g==null||!g.getString("state").equals("open")||!g.getString("kind").equals("group"))throw new IllegalStateException("Only an open group can receive additional photographs");
+        if(isUsbGroup(scope,id))throw new IllegalStateException("Open USB Group QR to receive photos in this group");JSONObject g=group(scope,id);if(g==null||!g.getString("state").equals("open")||!g.getString("kind").equals("group"))throw new IllegalStateException("Only an open group can receive additional photographs");
         db().execSQL("UPDATE watch_sessions SET active_group=?,shown_group=?,previous_group=NULL,undo_until=0,mode='group',auto_assign=0 WHERE scope=?",new Object[]{id,id,scope});
     }
     private String takeReserved(String scope,String kind){
@@ -173,8 +173,20 @@ final class WatchLedger {
             d.setTransactionSuccessful();
         }finally{d.endTransaction();}
     }
+    // The USB receiver pointer is independent of Watch Folder. Guest records and cloud sync are shared.
+    void usbReceiverTable(){db().execSQL("CREATE TABLE IF NOT EXISTS usb_auto_groups(scope TEXT NOT NULL,id TEXT PRIMARY KEY,active INTEGER NOT NULL,created INTEGER NOT NULL)");db().execSQL("CREATE UNIQUE INDEX IF NOT EXISTS usb_one_receiver ON usb_auto_groups(scope) WHERE active=1");}
+    boolean isUsbGroup(String scope,String id){usbReceiverTable();try(Cursor c=db().rawQuery("SELECT 1 FROM usb_auto_groups WHERE scope=? AND id=?",new String[]{scope,id})){return c.moveToFirst();}}
+    String usbActive(String scope){usbReceiverTable();try(Cursor c=db().rawQuery("SELECT id FROM usb_auto_groups WHERE scope=? AND active=1",new String[]{scope})){return c.moveToFirst()?c.getString(0):null;}}
+    String usbNext(String scope){usbReceiverTable();SQLiteDatabase d=db();d.beginTransaction();try{
+        long count;try(Cursor c=d.rawQuery("SELECT count(*) FROM guest_groups WHERE scope=? AND kind='group'",new String[]{scope})){c.moveToFirst();count=c.getLong(0)+1;}
+        String id=UUID.randomUUID().toString(),token=InstantQr.token();long now=System.currentTimeMillis();
+        d.execSQL("INSERT INTO guest_groups(id,scope,kind,label,guest_path,state,created,local_token,cloud_registered) VALUES(?,?,'group',?,?,'open',?,?,0)",new Object[]{id,scope,"Group "+String.format(java.util.Locale.ROOT,"%04d",count),InstantQr.path(token),now,token});
+        d.execSQL("UPDATE usb_auto_groups SET active=0 WHERE scope=?",new Object[]{scope});d.execSQL("INSERT INTO usb_auto_groups(scope,id,active,created) VALUES(?,?,1,?)",new Object[]{scope,id,now});d.setTransactionSuccessful();return id;
+    }finally{d.endTransaction();}}
+    JSONArray usbToSync(String scope)throws Exception{usbReceiverTable();JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT g.id FROM guest_groups g JOIN usb_auto_groups u ON u.id=g.id AND u.scope=g.scope WHERE g.scope=? AND (g.cloud_registered=0 OR g.state='cancel_pending') ORDER BY g.created LIMIT 12",new String[]{scope})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;}
+    JSONArray usbHistory(String scope)throws Exception{usbReceiverTable();JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT id FROM usb_auto_groups WHERE scope=? ORDER BY created DESC,id DESC LIMIT 100",new String[]{scope})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;}
     JSONArray toSync(String scope)throws Exception{
-        JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT id FROM guest_groups WHERE scope=? AND (cloud_registered=0 OR state='cancel_pending') ORDER BY created LIMIT 12",new String[]{scope})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;
+        usbReceiverTable();JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT id FROM guest_groups WHERE scope=? AND (cloud_registered=0 OR state='cancel_pending') AND id NOT IN (SELECT id FROM usb_auto_groups WHERE scope=guest_groups.scope) ORDER BY created LIMIT 12",new String[]{scope})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;
     }
     // Legacy test/client compatibility: preserves the local label when no cloud label is provided.
     void cloudGroup(String id,String path){if(!path.matches("/p/[a-f0-9]{32}"))throw new IllegalStateException("Invalid QR response");db().execSQL("UPDATE guest_groups SET guest_path=?,cloud_registered=1 WHERE id=?",new Object[]{path,id});}

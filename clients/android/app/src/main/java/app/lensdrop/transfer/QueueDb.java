@@ -105,7 +105,7 @@ final class QueueDb extends SQLiteOpenHelper {
             d.setTransactionSuccessful();
         }finally{d.endTransaction();}
     }
-    boolean assignmentRetryPending(String scope){try(Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM jobs WHERE scope=? AND archive_private=1 AND state='uploaded' AND delivery_id IS NOT NULL AND photo_id IS NOT NULL AND delivery_synced=0 AND delivery_next<? LIMIT 1",new String[]{scope,Long.toString(Long.MAX_VALUE)})){return c.moveToFirst();}}
+    boolean assignmentRetryPending(String scope){try(Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM jobs WHERE scope=? AND uri NOT LIKE 'lensdrop-usb://capture/%' AND archive_private=1 AND state='uploaded' AND delivery_id IS NOT NULL AND photo_id IS NOT NULL AND delivery_synced=0 AND delivery_next<? LIMIT 1",new String[]{scope,Long.toString(Long.MAX_VALUE)})){return c.moveToFirst();}}
     void retryAssignments(String scope){getWritableDatabase().execSQL("UPDATE jobs SET delivery_error=NULL,delivery_next=0,delivery_attempts=0 WHERE scope=? AND archive_private=1 AND state='uploaded' AND delivery_synced=0",new Object[]{scope});}
     /** Re-pair/retry never changes a guest's already displayed early token. */
     void retryEarlySingles(String scope){getWritableDatabase().execSQL("UPDATE jobs SET early_next=0,early_attempts=0 WHERE scope=? AND early_token IS NOT NULL AND early_registered=0 AND is_test=0 AND state NOT IN ('skipped','retired_local')",new Object[]{scope});}
@@ -141,7 +141,7 @@ final class QueueDb extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX group_scope ON guest_groups(scope,kind,state,created)");
         db.execSQL("CREATE INDEX job_delivery ON jobs(delivery_id)");
     }
-    void recover() { getWritableDatabase().execSQL("UPDATE jobs SET state='retry',next_try=0 WHERE state='uploading'"); }
+    void recover() { getWritableDatabase().execSQL("UPDATE jobs SET state='retry',next_try=0 WHERE state='uploading' AND uri NOT LIKE 'lensdrop-usb://capture/%'"); }
     void retryBlocked(String scope) {
         getWritableDatabase().execSQL("UPDATE jobs SET state='retry',next_try=0,file_failures=0 WHERE state='blocked' AND scope=?",new Object[]{scope});
         retryEarlySingles(scope);
@@ -163,10 +163,14 @@ final class QueueDb extends SQLiteOpenHelper {
         getWritableDatabase().execSQL("UPDATE jobs SET state='queued',next_try=0,error=NULL WHERE scope=? AND uri=? AND size=? AND modified=? AND state='blocked' AND error='source_missing'",new Object[]{scope,uri,size,modified});
     }
     Job due(String scope) {
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT * FROM jobs WHERE scope=? AND state IN ('queued','retry') AND next_try<=? ORDER BY (spool IS NULL),next_try,created,id LIMIT 1",new String[]{scope,Long.toString(System.currentTimeMillis())})) {
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT * FROM jobs WHERE scope=? AND uri NOT LIKE 'lensdrop-usb://capture/%' AND state IN ('queued','retry') AND next_try<=? ORDER BY (spool IS NULL),next_try,created,id LIMIT 1",new String[]{scope,Long.toString(System.currentTimeMillis())})) {
             return c.moveToFirst()?new Job(c):null;
         }
     }
+    Job dueUsb(String scope) {
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT * FROM jobs WHERE scope=? AND uri LIKE 'lensdrop-usb://capture/%' AND state IN ('queued','retry') AND early_registered=1 AND next_try<=? ORDER BY next_try,created,id LIMIT 1",new String[]{scope,Long.toString(System.currentTimeMillis())})){return c.moveToFirst()?new Job(c):null;}
+    }
+    void recoverUsb(String scope){getWritableDatabase().execSQL("UPDATE jobs SET state='retry',next_try=0 WHERE scope=? AND uri LIKE 'lensdrop-usb://capture/%' AND state='uploading'",new Object[]{scope});}
     void update(String id,ContentValues values) { getWritableDatabase().update("jobs",values,"id=? AND state<>'retired_local'",new String[]{id}); }
     void state(String id,String state,String error,int attempts,long next) {
         ContentValues v=new ContentValues();v.put("state",state);v.put("error",error);v.put("attempts",attempts);v.put("next_try",next);update(id,v);
@@ -251,17 +255,19 @@ final class QueueDb extends SQLiteOpenHelper {
     String jobState(String scope,String id){
         try(Cursor c=getReadableDatabase().rawQuery("SELECT state FROM jobs WHERE scope=? AND id=?",new String[]{scope,id})){return c.moveToFirst()?c.getString(0):"missing";}
     }
-    JSONObject snapshot(String scope)throws Exception{
+    JSONObject snapshot(String scope)throws Exception{return snapshot(scope,true);}
+    JSONObject snapshot(String scope,boolean includeUsb)throws Exception{
+        String source=includeUsb?"":" AND uri NOT LIKE 'lensdrop-usb://capture/%'";
         JSONObject result=new JSONObject();result.put("version","0.2.0-alpha.9-h5.12.3");result.put("generated_at",System.currentTimeMillis());result.put("scope","files-observed-by-this-client-only");result.put("camera_card_complete",false);result.put("source_originals_may_be_deleted",false);
         for(int flag=0;flag<=1;flag++){
             JSONObject group=new JSONObject();long received=0,uploaded=0,queued=0,blocked=0,candidates=0,skipped=0,retired=0;
-            try(Cursor c=getReadableDatabase().rawQuery("SELECT state,count(*) FROM jobs WHERE scope=? AND is_test=? GROUP BY state",new String[]{scope,Integer.toString(flag)})){
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT state,count(*) FROM jobs WHERE scope=? AND is_test=?"+source+" GROUP BY state",new String[]{scope,Integer.toString(flag)})){
                 while(c.moveToNext()){long n=c.getLong(1);received+=n;String state=c.getString(0);if(state.equals("uploaded"))uploaded+=n;else if(state.equals("blocked"))blocked+=n;else if(state.equals("candidate"))candidates+=n;else if(state.equals("skipped"))skipped+=n;else if(state.equals("retired_local"))retired+=n;else queued+=n;}
             }
-            try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE scope=? AND is_test=? AND archive_private=1 AND delivery_id IS NULL AND selection_hidden=0 AND state NOT IN ('skipped','retired_local')",new String[]{scope,Integer.toString(flag)})){c.moveToFirst();group.put("unassigned_archives",c.getLong(0));}
-            try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE scope=? AND is_test=? AND archive_private=1 AND delivery_id IS NOT NULL AND delivery_synced=0 AND state<>'retired_local'",new String[]{scope,Integer.toString(flag)})){c.moveToFirst();group.put("pending_assignments",c.getLong(0));}
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE scope=? AND is_test=? AND archive_private=1 AND delivery_id IS NULL AND selection_hidden=0 AND state NOT IN ('skipped','retired_local')"+source,new String[]{scope,Integer.toString(flag)})){c.moveToFirst();group.put("unassigned_archives",c.getLong(0));}
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT count(*) FROM jobs WHERE scope=? AND is_test=? AND archive_private=1 AND delivery_id IS NOT NULL AND delivery_synced=0 AND state<>'retired_local'"+source,new String[]{scope,Integer.toString(flag)})){c.moveToFirst();group.put("pending_assignments",c.getLong(0));}
             group.put("received",received);group.put("uploaded",uploaded);group.put("queued",queued);group.put("blocked",blocked);group.put("candidates",candidates);group.put("skipped",skipped);group.put("retired",retired);
-            try(Cursor c=getReadableDatabase().rawQuery("SELECT coalesce(max(created),0),coalesce(max(last_progress),0),coalesce(sum(CASE WHEN state IN ('queued','retry','uploading','blocked') THEN size-offset ELSE 0 END),0) FROM jobs WHERE scope=? AND is_test=?",new String[]{scope,Integer.toString(flag)})){
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT coalesce(max(created),0),coalesce(max(last_progress),0),coalesce(sum(CASE WHEN state IN ('queued','retry','uploading','blocked') THEN size-offset ELSE 0 END),0) FROM jobs WHERE scope=? AND is_test=?"+source,new String[]{scope,Integer.toString(flag)})){
                 if(c.moveToFirst()){group.put("last_received",c.getLong(0));group.put("last_progress",c.getLong(1));group.put("queue_bytes",c.getLong(2));}
             }
             result.put(flag==0?"production":"preflight",group);

@@ -65,11 +65,11 @@ public final class MainActivity extends Activity {
         primary=LuceUi.action(this,event,"Join your event",true,this::primaryAction);
         LuceUi.action(this,event,"Stop ALL background transfers",false,this::confirmStopAll);
         LuceUi.action(this,event,"Stop transfers and close LensDrop",false,()->confirmStopAll(true));
-        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 · capture locally, upload, then deliver. No Watch Folder required.");
-        LuceUi.action(this,usbDesk,"USB Direct · Photos & uploads",true,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
-        LuceUi.action(this,usbDesk,"USB Group QR · 3-column gallery",false,()->startActivity(new Intent(this,UsbGuestActivity.class).putExtra("single",false)));
-        LuceUi.action(this,usbDesk,"USB Single Photo QR",false,()->startActivity(new Intent(this,UsbGuestActivity.class).putExtra("single",true)));
-        LuceUi.label(this,usbDesk,"USB thermal settings: Photos & uploads → Settings. Guest QR requires a verified upload.",13,false);
+        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 · choose Single or Group to shoot and deliver on one screen. No Watch Folder required.");
+        LuceUi.action(this,usbDesk,"USB Direct · Photos & uploads (advanced)",false,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
+        LuceUi.action(this,usbDesk,"USB Group QR · 3-column gallery",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class).putExtra("delivery_mode","group")));
+        LuceUi.action(this,usbDesk,"USB Single Photo QR",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class).putExtra("delivery_mode","single")));
+        LuceUi.label(this,usbDesk,"Start USB Direct on the selected QR page. Photos upload and receive QR links automatically. Camera stays connected for QR tickets. Settings includes USB thermal.",13,false);
         LinearLayout progress=LuceUi.card(this,panes[0],"Photo transfer", "Cloud storage, guest delivery and printing have separate statuses.");
         counts=LuceUi.label(this,progress,"Received  0     Verified  0\nWaiting  0     Need attention  0",19,true);
         LinearLayout gallery=LuceUi.card(this,panes[0],"Photo gallery","Three-column, live local gallery. Tap a photo for details, star, guest QR and staff print actions.");
@@ -289,7 +289,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta4.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta42.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}
@@ -334,7 +334,7 @@ public final class MainActivity extends Activity {
         io.execute(()->{
             try(QueueDb q=new QueueDb(this);OutputStream out=getContentResolver().openOutputStream(data.getData())){
                 String reportScope=config.get("scope");JSONObject report=mode.equals("diagnostics")?q.diagnostics(reportScope):q.snapshot(reportScope);
-                if(mode.equals("diagnostics")){report.put("legacy_queue_version",report.optString("version"));report.put("version",LuceUi.version(this));report.put("schema","lensdrop.diagnostics/2");report.put("legacy_counts_scope","Watch Folder / SAF legacy transfer queue, excludes USB");try{report.put("usb",app.lensdrop.transfer.usb.UsbDiagnostics.snapshot(this,reportScope));}catch(Exception e){report.put("usb",new JSONObject().put("registry_status","diagnostic_unavailable"));}try{report.put("usb_guest",new UsbGuestJournal(this,reportScope).diagnostics());}catch(Exception e){report.put("usb_guest",new JSONObject().put("status","unavailable"));}try{report.put("all_source_qr_ticket_counts",new TicketLedger(q).diagnostics(reportScope));}catch(Exception e){report.put("all_source_qr_ticket_counts",new JSONObject().put("status","unavailable"));}}
+                if(mode.equals("diagnostics")){report.put("legacy_queue_version",report.optString("version"));report.put("version",LuceUi.version(this));report.put("schema","lensdrop.diagnostics/2");report.put("legacy_counts_scope","Shared delivery queue: Watch Folder / SAF and automatic USB QR; excludes standalone USB manual outbox");try{report.put("usb",app.lensdrop.transfer.usb.UsbDiagnostics.snapshot(this,reportScope));}catch(Exception e){report.put("usb",new JSONObject().put("registry_status","diagnostic_unavailable"));}try{report.put("usb_auto_delivery",UsbAutomaticGuest.diagnostics(q,reportScope));}catch(Exception e){report.put("usb_auto_delivery",new JSONObject().put("status","unavailable"));}try{report.put("usb_guest",new UsbGuestJournal(this,reportScope).diagnostics());}catch(Exception e){report.put("usb_guest",new JSONObject().put("status","unavailable"));}try{report.put("all_source_qr_ticket_counts",new TicketLedger(q).diagnostics(reportScope));}catch(Exception e){report.put("all_source_qr_ticket_counts",new JSONObject().put("status","unavailable"));}}
                 report.put("android_api",Build.VERSION.SDK_INT);
                 report.put("photo_thermal_mode",ThermalControl.mode(config.prefs).name());
                 report.put("photo_thermal_reading",ThermalControl.describe(this,config.prefs));

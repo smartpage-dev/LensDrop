@@ -35,6 +35,7 @@ final class DirectFolder {
         }return count;
     }
     static android.graphics.Bitmap thumbnail(Context context,Uri uri,int px)throws java.io.IOException{
+        if(app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(uri.toString()))return app.lensdrop.transfer.usb.UsbDeliverySource.thumbnail(context,new Config(context).get("scope"),uri.toString(),px);
         try{return context.getContentResolver().loadThumbnail(uri,new android.util.Size(px,px),null);}
         catch(java.io.IOException|RuntimeException e){if(!document(uri))throw e;}
         android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inJustDecodeBounds=true;
