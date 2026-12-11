@@ -1,3 +1,7 @@
+# Current experimental source: H6.1 Beta 4.4.1
+
+Version `0.3.0-beta.4.4.1-h6.1` / code 40. See [current build repair guide](../../START_LensDrop_Beta441.md) and [Beta 4.4 combined guide](../../START_LensDrop_Beta44.md). Earlier notes below are historical. No APK included.
+
 # Experimental H6.1 Beta 4.2.3 Android source
 
 Version `0.3.0-beta.4.2.3-h6.1` / code 38. See [Beta 4.2.3 ticket/registration race repair](../../START_LensDrop_Beta423.md). The retained H5 notes below are historical. No APK included.

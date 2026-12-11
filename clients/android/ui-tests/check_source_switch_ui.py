@@ -15,7 +15,18 @@ ok('Periodic recovery cancellation in stop all','RecoveryJob.cancel(context)' in
 ok('Stop notification action belongs to non-exported receiver','TransferStopReceiver.class' in e and 'TransferStopReceiver.class' in p and 'TransferControls.stopAll(context)' in s)
 ok('Event service removes foreground notification on destroy','stopForeground(STOP_FOREGROUND_REMOVE);' in e)
 ok('Print service removes foreground notification on destroy','stopForeground(STOP_FOREGROUND_REMOVE);' in p)
-ok('RecoveryJob will not reschedule after user stop','return new Config(this).active()' in r)
+# Beta 4.4 shares recovery across explicit legacy and scope-bound USB sessions.
+# Verify both inputs to the real predicate, both stop paths, and the start/stop gates.
+u=(J/'UsbTransferControl.java').read_text();state=(J/'TransferState.java').read_text()
+stop=r[r.index('boolean onStopJob('):];start=r[r.index('boolean onStartJob('):r.index('boolean onStopJob(')]
+any_gate='return TransferState.recoveryAllowed(c.active(),requested(c));'
+ok('Recovery checks both legacy and bound USB sessions',any_gate in u and 'return legacyActive||usbRequested;' in state and 'TransferState.bound(c.get("scope"),c.get("iv"),c.get("usb_background_scope"),c.get("usb_background_iv"))' in u)
+ok('RecoveryJob checks combined gate at start and reschedule','!UsbTransferControl.any(new Config(this))' in start and 'return UsbTransferControl.any(new Config(this));' in stop and 'r.stopped=true' in stop and 'r.engine.stopped=true' in stop)
+ok('Stop all disables both recovery inputs','putBoolean("active",false)' in t and 'remove("usb_background_scope")' in t and 'remove("usb_background_iv")' in t and '.commit()' in t and 'RecoveryJob.cancel(context)' in t)
+pause=u[u.index('static void pause('):]
+ok('Pause disables both inputs and cancels recovery','putBoolean("active",false)' in pause and 'remove("usb_background_scope")' in pause and 'remove("usb_background_iv")' in pause and 'RecoveryJob.cancel(context)' in pause)
+ok('Timeout disables both inputs before rescheduling','config.active(false)' in e[e.index('void onTimeout('):e.index('void onDestroy(')] and 'UsbTransferControl.clear(config)' in e[e.index('void onTimeout('):e.index('void onDestroy(')] and 'remove("usb_background_scope").remove("usb_background_iv").commit()' in u)
+
 ok('Android FGS timeout pauses and cancels recovery','config.active(false)' in e[e.index('void onTimeout('):e.index('void onDestroy(')] and 'RecoveryJob.cancel(this)' in e[e.index('void onTimeout('):e.index('void onDestroy(')])
 ok('Source change is a separate operator-confirmed action','Switch to selected folder (preserve old queue)' in m and 'Switch watch folder without losing queue?' in m)
 ok('Source history never removed when changing folder','CREATE TABLE IF NOT EXISTS source_history' in q and 'DELETE FROM source_history' not in q)

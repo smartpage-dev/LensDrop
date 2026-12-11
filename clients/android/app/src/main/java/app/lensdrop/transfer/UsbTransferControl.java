@@ -8,7 +8,7 @@ import android.content.Intent;
 public final class UsbTransferControl {
     private UsbTransferControl(){}
     static boolean requested(Config c){return TransferState.bound(c.get("scope"),c.get("iv"),c.get("usb_background_scope"),c.get("usb_background_iv"));}
-    static boolean any(Config c){return c.active()||requested(c);}
+    static boolean any(Config c){return TransferState.recoveryAllowed(c.active(),requested(c));}
     static void clear(Config c){c.prefs.edit().remove("usb_background_scope").remove("usb_background_iv").commit();}
     public static boolean enabled(Context c){return requested(new Config(c));}
     public static boolean resume(Activity a){Config c=new Config(a);String scope=c.get("scope");if(scope.isEmpty()||c.get("iv").isEmpty())return false;
