@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
         primary=LuceUi.action(this,event,"Join your event",true,this::primaryAction);
         LuceUi.action(this,event,"Stop ALL background transfers",false,this::confirmStopAll);
         LuceUi.action(this,event,"Stop transfers and close LensDrop",false,()->confirmStopAll(true));
-        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 · choose Single or Group to shoot and deliver on one screen. No Watch Folder required.");
+        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 / experimental S5IIX & S1IIE · choose Single or Group to shoot and deliver on one screen. No Watch Folder required.");
         LuceUi.action(this,usbDesk,"USB Direct · Photos & uploads (advanced)",false,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
         LuceUi.action(this,usbDesk,"USB Group QR · 3-column gallery",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class).putExtra("delivery_mode","group")));
         LuceUi.action(this,usbDesk,"USB Single Photo QR",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class).putExtra("delivery_mode","single")));
@@ -290,7 +290,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta442.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta46.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}

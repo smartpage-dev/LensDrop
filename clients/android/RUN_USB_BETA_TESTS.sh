@@ -18,3 +18,8 @@ javac --release 17 -cp "$OUT" -d "$OUT" "$U/PtpWire.java" "$U/ProbeEnumeration.j
 for t in CopyVerifierTest PtpWireTest ProbeEnumerationTest DiagnosticTest MpfIndexTest AutoIntakeTest AcquisitionOptionsTest BurstQueueTest InterruptPumpTest OutputProfileTest; do
   java -cp "$OUT" "app.lensdrop.transfer.usb.$t"
 done
+
+# Camera compatibility policy and source contracts (physical tests still required).
+javac --release 17 -cp "$OUT" -d "$OUT" "$U/UsbCameraCompatibility.java" beta-tests/UsbCameraCompatibilityTest.java
+java -cp "$OUT" app.lensdrop.transfer.usb.UsbCameraCompatibilityTest
+python3 beta-tests/check_camera_compatibility.py

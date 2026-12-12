@@ -11,28 +11,42 @@ final class DirectPtpSession implements AutoCloseable {
     interface Guard{void check()throws IOException;}
     private final UsbDeviceConnection connection; private final UsbInterface face; private final UsbEndpoint in,out,event;
     private final Guard guard;private final java.util.function.BooleanSupplier physicallyAttached;private final PtpWire wire;private int tx=1;private boolean standard,closed,interruptUncertain;
-    private PtpWire.Info info;private int[] stores;private final EventGate seen=new EventGate();private final RepeatHashes hashes=new RepeatHashes();
+    private PtpWire.Info info;private int[] stores;private int vendorId,productId;private UsbCameraCompatibility.Profile profile=UsbCameraCompatibility.Profile.UNRECOGNIZED;private final EventGate seen=new EventGate();private final RepeatHashes hashes=new RepeatHashes();
     private DirectPtpSession(UsbDeviceConnection connection,UsbInterface face,UsbEndpoint in,UsbEndpoint out,UsbEndpoint event,Guard guard,java.util.function.BooleanSupplier physicallyAttached){
         this.connection=connection;this.face=face;this.in=in;this.out=out;this.event=event;this.guard=guard;this.physicallyAttached=physicallyAttached;
         wire=new PtpWire(new PtpWire.Link(){public int send(byte[] b,int timeout){return connection.bulkTransfer(out,b,b.length,timeout);}public int receive(byte[] b,int timeout){return connection.bulkTransfer(in,b,b.length,timeout);}public void check()throws IOException{guard.check();}});
     }
+    static boolean isCandidate(UsbDevice d){if(d==null)return false;for(int i=0;i<d.getInterfaceCount();i++)if(UsbCameraCompatibility.discover(d.getVendorId(),d.getInterface(i).getInterfaceClass()))return true;return false;}
+    static String discoveryReport(UsbManager manager){StringBuilder b=new StringBuilder("USB camera compatibility / 1\nAndroid API: ").append(android.os.Build.VERSION.SDK_INT);if(manager==null)return b.append("\nUSB host service unavailable").toString();int count=0,eligible=0;
+        try{for(UsbDevice d:manager.getDeviceList().values()){if(d.getVendorId()!=UsbCameraCompatibility.PANASONIC)continue;if(isCandidate(d))eligible++;if(++count>8)continue;b.append(String.format(Locale.ROOT,"\nVID/PID %04x:%04x, configurations=%d, permission=%s",d.getVendorId(),d.getProductId(),d.getConfigurationCount(),manager.hasPermission(d)));
+            for(int c=0;c<Math.min(d.getConfigurationCount(),4);c++){UsbConfiguration cfg=d.getConfiguration(c);for(int i=0;i<Math.min(cfg.getInterfaceCount(),8);i++){UsbInterface f=cfg.getInterface(i);b.append(String.format(Locale.ROOT,"\n config=%d if=%d alt=%d class/sub/proto=%02x/%02x/%02x",cfg.getId(),f.getId(),f.getAlternateSetting(),f.getInterfaceClass(),f.getInterfaceSubclass(),f.getInterfaceProtocol()));for(int j=0;j<Math.min(f.getEndpointCount(),8);j++){UsbEndpoint e=f.getEndpoint(j);b.append(String.format(Locale.ROOT," ep=%02x(type=%d,max=%d)",e.getAddress(),e.getType(),e.getMaxPacketSize()));}}}}
+        return b.append("\nPanasonic devices: ").append(count).append("; PTP candidates: ").append(eligible).toString();}catch(RuntimeException e){return b.append("\nUSB enumeration changed or failed; reconnect and retry").toString();}}
+    boolean verifiedS9(){return profile==UsbCameraCompatibility.Profile.S9;}
     static DirectPtpSession connect(UsbManager manager,UsbDevice d,Guard guard,java.util.function.BooleanSupplier physicallyAttached)throws IOException{
-        if(d==null||d.getVendorId()!=0x04da||d.getProductId()!=0x2382)throw new IOException("Raw PTP is limited to observed Panasonic 04da:2382 in Alpha 2.4");
+        if(!isCandidate(d))throw new IOException("No Panasonic still-image USB interface; use PC(Tether)");
         guard.check();UsbInterface face=null;UsbEndpoint in=null,out=null,event=null;
         for(int i=0;i<d.getInterfaceCount();i++){UsbInterface candidate=d.getInterface(i);if(candidate.getInterfaceClass()!=6)continue;UsbEndpoint a=null,b=null,c=null;
             for(int j=0;j<candidate.getEndpointCount();j++){UsbEndpoint e=candidate.getEndpoint(j);if(e.getType()==UsbConstants.USB_ENDPOINT_XFER_BULK){if(e.getDirection()==UsbConstants.USB_DIR_IN)a=e;else b=e;}else if(e.getType()==UsbConstants.USB_ENDPOINT_XFER_INT&&e.getDirection()==UsbConstants.USB_DIR_IN)c=e;}
             if(a!=null&&b!=null){face=candidate;in=a;out=b;event=c;break;}}
         if(face==null)throw new IOException("No PTP bulk endpoint pair");UsbDeviceConnection connection=manager.openDevice(d);if(connection==null)throw new IOException("USB open failed");
         try{if(!connection.claimInterface(face,false))throw new IOException("PTP interface in use; close Android Files and camera apps; reconnect");}catch(IOException|RuntimeException e){connection.close();throw e;}
-        return new DirectPtpSession(connection,face,in,out,event,guard,physicallyAttached);
+        DirectPtpSession session=new DirectPtpSession(connection,face,in,out,event,guard,physicallyAttached);session.vendorId=d.getVendorId();session.productId=d.getProductId();return session;
     }
-    void open(StringBuilder log)throws IOException{
-        PtpWire.Result dev=wire.query(0x1001,0);trace(log,0x1001,0,dev);dev.require();info=PtpWire.deviceInfo(dev.data);
-        log.append("\nModel: ").append(redact(info.model)).append("; firmware: ").append(redact(info.version)).append("; vendor extension: ").append(PtpWire.hex(info.vendor));
-        if(!"DC-S9".equalsIgnoreCase(info.model)||info.vendor!=0x1c)throw new IOException("Only observed DC-S9 Panasonic vendor profile allowed");
+    void open(StringBuilder log,boolean allowExperimental,boolean probeOnly)throws IOException{
+        log.append(String.format(Locale.ROOT,"\nSelected interface=%d alt=%d bulk IN=%02x OUT=%02x interrupt=%s",face.getId(),face.getAlternateSetting(),in.getAddress(),out.getAddress(),event==null?"none":String.format(Locale.ROOT,"%02x",event.getAddress())));log.append("\nStage: GetDeviceInfo");PtpWire.Result dev=wire.query(0x1001,0);trace(log,0x1001,0,dev);dev.require();info=PtpWire.deviceInfo(dev.data);
+        log.append("\nModel: ").append(UsbCameraCompatibility.descriptorText(info.model)).append("; firmware: ").append(UsbCameraCompatibility.descriptorText(info.version)).append("; vendor extension: ").append(PtpWire.hex(info.vendor));
+        profile=UsbCameraCompatibility.profile(vendorId,productId,info.vendor,info.model);log.append("\nProfile: ").append(profile);
         log.append("\nOperations:");for(int n:info.operations)log.append(String.format(Locale.ROOT," %04x",n));log.append("\nEvents:");for(int n:info.events)log.append(String.format(Locale.ROOT," %04x",n));
-        PtpWire.Result opened=wire.query(0x1002,0,1);trace(log,0x1002,0,opened);if(opened.code==0x201e)throw new IOException("Session already open (201E): close Files/other apps, unplug and power-cycle camera; no foreign session closed");opened.require();standard=true;
-        log.append("\nStandard session open. Interrupt IN: ").append(event!=null);readStores(log);
+        if(profile==UsbCameraCompatibility.Profile.UNRECOGNIZED){log.append("\nUnrecognized camera profile; identification only");throw new IOException("Unrecognized camera profile; identification only");}
+        if(!verifiedS9()&&!probeOnly&&!allowExperimental){log.append("\nExperimental acquisition not enabled");throw new IOException("Enable experimental S5IIX / S1IIE acquisition in Advanced settings");}
+        if(!verifiedS9()&&(!info.supports(0x1002)||!info.supports(0x1003)||!info.supports(0x1004))){log.append("\nRequired standard session/storage operations not advertised");throw new IOException("Required standard session/storage operations not advertised");}
+        log.append("\nStage: OpenSession");PtpWire.Result opened=wire.query(0x1002,0,1);trace(log,0x1002,0,opened);if(opened.code==0x201e)throw new IOException("Session already open (201E): close Files/other apps, unplug and power-cycle camera; no foreign session closed");opened.require();standard=true;
+        log.append("\nStandard session open. Interrupt IN: ").append(event!=null);log.append("\nStage: GetStorageIDs");readStores(log);
+        String issue=UsbCameraCompatibility.acquisitionIssue(profile,probeOnly||allowExperimental,event!=null,info.operations,info.events,stores);
+        if(probeOnly&&(stores==null||stores.length==0))issue="No readable storage IDs";
+        if(verifiedS9()&&(event==null||!info.supports(0x1008)||!info.supports(0x1009)))issue="Existing runtime event/object-read requirements not met";
+        log.append("\nAutomatic acquisition prerequisite: ").append(issue.isEmpty()?"PASS (physical shutter / JPEG not tested)":issue);
+        if(!probeOnly&&!issue.isEmpty())throw new IOException(issue);
     }
     private static String redact(String s){return s==null?"unknown":s.replaceAll("[\\p{Cntrl}]","?").substring(0,Math.min(s.length(),80));}
     private static void trace(StringBuilder log,int op,int transaction,PtpWire.Result r){log.append(String.format(Locale.ROOT,"\nPTP %04x tx=%08x -> %04x (%d data bytes)",op,transaction,r.code,r.size));}
