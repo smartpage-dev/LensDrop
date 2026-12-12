@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta471-code45'
-VERSION = '0.3.0-beta.4.7.1-h6.1'
-CODE = 45
+RELEASE = 'lensdrop-android-h6.1-beta48-code46'
+VERSION = '0.3.0-beta.4.8-h6.1'
+CODE = 46
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -54,6 +54,7 @@ REQUIRED.update({'clients/android/app/src/main/java/app/lensdrop/transfer/usb/Us
 REQUIRED.update({'START_LensDrop_Beta47.md','clients/android/ticket-tests/TicketLayoutTest.java','clients/android/ticket-tests/check_ticket_layout.py','clients/android/app/src/main/java/app/lensdrop/transfer/TicketLayout.java','clients/android/app/src/main/java/app/lensdrop/transfer/TicketArtwork.java','clients/android/app/src/main/java/app/lensdrop/transfer/TicketDesignerActivity.java'})
 REQUIRED.update({'clients/android/app/src/main/java/app/lensdrop/transfer/TicketPhotoSelection.java','clients/android/ticket-tests/TicketPhotoSelectionTest.java'})
 REQUIRED.update(['clients/android/RUN_TICKET_PACING_TESTS.sh', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketTransport.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketWirePacing.java', 'clients/android/ticket-pacing-tests/TicketInfoLayout.java', 'clients/android/ticket-pacing-tests/TicketWirePacingTest.java'])
+REQUIRED.update(['clients/android/app/src/main/java/app/lensdrop/transfer/GameBoyPhoto48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketLayout48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketLayoutMigration48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketPacket48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketBitmap48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketPreview48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketDesigner48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketRasterReport48.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketPrintReport48.java', 'clients/android/RUN_TICKET48_TESTS.sh', 'clients/android/ticket48-tests/Ticket48Test.java', 'clients/android/ticket48-tests/check_ticket48.py', 'START_LensDrop_Beta48.md'])
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 

@@ -95,6 +95,7 @@ jobs:
           bash clients/android/RUN_INSTANT_QR_TESTS.sh 2>&1 | tee ci-output/instant-qr-tests.log
           bash clients/android/RUN_TICKET_TESTS.sh 2>&1 | tee ci-output/ticket-tests.log
           bash clients/android/RUN_TICKET_PACING_TESTS.sh 2>&1 | tee ci-output/ticket-pacing-tests.log
+          bash clients/android/RUN_TICKET48_TESTS.sh 2>&1 | tee ci-output/ticket48-tests.log
           bash clients/android/RUN_CLAUDE_P1_TESTS.sh 2>&1 | tee ci-output/claude-p1-regression.log
           bash clients/android/RUN_RELIABILITY_TESTS.sh 2>&1 | tee ci-output/reliability-tests.log
           bash clients/android/RUN_WORKFLOW_TESTS.sh 2>&1 | tee ci-output/archive-workflow-tests.log
@@ -128,9 +129,9 @@ jobs:
       - name: Upload verified debug APK and provenance
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta471-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
+          name: LensDrop-Beta48-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
           path: |
-            ci-output/LensDrop-Beta471-debug.apk
+            ci-output/LensDrop-Beta48-debug.apk
             ci-output/BUILD_INFO.json
             ci-output/SHA256SUMS.txt
             ci-output/README_INSTALL.txt
@@ -143,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta471-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-Beta48-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             ci-output/*.log
             ci-output/android-source-integrity.json

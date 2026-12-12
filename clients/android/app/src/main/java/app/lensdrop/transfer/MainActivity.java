@@ -291,7 +291,7 @@ public final class MainActivity extends Activity {
         try{startForegroundService(new Intent(this,EventService.class));}catch(RuntimeException e){config.active(false);say("Android could not start foreground transfer. Queue retained; reopen and retry.");}
     }
     private void export(String kind){
-        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta47.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
+        exportMode=kind;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,kind.equals("diagnostics")?"LensDrop-diagnostics-Beta48.json":"LensDrop-"+kind+"-H5.json");startActivityForResult(i,9);
     }
     private void chooseDirectFolder(){
         if(config.get("scope").isEmpty()||config.get("folder").isEmpty()){say("Save the exact shared photo folder first (Advanced > Edit folder path manually if not listed).");return;}
@@ -337,6 +337,7 @@ public final class MainActivity extends Activity {
             try(QueueDb q=new QueueDb(this);OutputStream out=getContentResolver().openOutputStream(data.getData())){
                 String reportScope=config.get("scope");JSONObject report=mode.equals("diagnostics")?q.diagnostics(reportScope):q.snapshot(reportScope);
                 if(mode.equals("diagnostics")){report.put("usb_background_requested",UsbTransferControl.requested(config));report.put("transfer_service_running",EventService.RUNNING.get());report.put("transfer_os_timeout",config.prefs.getBoolean("transfer_os_timeout",false));report.put("network_status",TransferQueueActivity.network(this));report.put("legacy_queue_version",report.optString("version"));report.put("version",LuceUi.version(this));report.put("schema","lensdrop.diagnostics/2");report.put("legacy_counts_scope","Shared delivery queue: Watch Folder / SAF and automatic USB QR; excludes standalone USB manual outbox");try{report.put("usb",app.lensdrop.transfer.usb.UsbDiagnostics.snapshot(this,reportScope));}catch(Exception e){report.put("usb",new JSONObject().put("registry_status","diagnostic_unavailable"));}try{report.put("usb_auto_delivery",UsbAutomaticGuest.diagnostics(q,reportScope));}catch(Exception e){report.put("usb_auto_delivery",new JSONObject().put("status","unavailable"));}try{report.put("usb_guest",new UsbGuestJournal(this,reportScope).diagnostics());}catch(Exception e){report.put("usb_guest",new JSONObject().put("status","unavailable"));}try{report.put("all_source_qr_ticket_counts",new TicketLedger(q).diagnostics(reportScope));}catch(Exception e){report.put("all_source_qr_ticket_counts",new JSONObject().put("status","unavailable"));}}
+                if(mode.equals("diagnostics"))try{report.put("ticket_raster_last",TicketPrintReport48.read(this,reportScope));}catch(Exception e){report.put("ticket_raster_last",new JSONObject().put("status","unavailable"));}
                 report.put("android_api",Build.VERSION.SDK_INT);
                 report.put("photo_thermal_mode",ThermalControl.mode(config.prefs).name());
                 report.put("photo_thermal_reading",ThermalControl.describe(this,config.prefs));

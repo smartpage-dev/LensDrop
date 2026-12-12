@@ -40,7 +40,7 @@ final class TicketTransport implements AutoCloseable {
         try{check();s.connect();check();}finally{deadline.cancel(false);}
     }
     void send(byte[] packet)throws Exception{
-        if(packet==null||packet.length==0||packet.length>TicketLayout.MAX_PACKET)throw new IllegalArgumentException("ticket_size");
+        if(packet==null||packet.length==0||packet.length>TicketPacket48.MAX_PACKET)throw new IllegalArgumentException("ticket_size");
         BluetoothSocket s;synchronized(this){s=socket;}
         if(s==null||!s.isConnected())throw new IOException("printer_not_connected");
         TicketWirePacing.Plan pacing=TicketWirePacing.plan(packet,TicketProtocol.CHUNK_BYTES,TicketProtocol.CHUNK_DELAY_MS);
