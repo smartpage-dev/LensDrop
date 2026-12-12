@@ -43,18 +43,11 @@ final class TicketTransport implements AutoCloseable {
         if(packet==null||packet.length==0||packet.length>TicketLayout.MAX_PACKET)throw new IllegalArgumentException("ticket_size");
         BluetoothSocket s;synchronized(this){s=socket;}
         if(s==null||!s.isConnected())throw new IOException("printer_not_connected");
-        ScheduledFuture<?> deadline=timer.schedule(this::cancel,30,TimeUnit.SECONDS);
+        TicketWirePacing.Plan pacing=TicketWirePacing.plan(packet,TicketProtocol.CHUNK_BYTES,TicketProtocol.CHUNK_DELAY_MS);
+        ScheduledFuture<?> deadline=timer.schedule(this::cancel,pacing.timeoutSeconds,TimeUnit.SECONDS);
         try{
             check();OutputStream out=s.getOutputStream();
-            for(int at=0;at<packet.length;){
-                check();int n=Math.min(TicketProtocol.CHUNK_BYTES,packet.length-at);
-                writeAttempted=true; // BEFORE write: an exception can occur after partial transmission.
-                out.write(packet,at,n);at+=n;
-                if(at<packet.length)Thread.sleep(TicketProtocol.CHUNK_DELAY_MS);
-            }
-            out.flush();check();
-            // Small bounded drain interval, not proof that printer accepted or printed the packet.
-            Thread.sleep(400);check();
+            TicketWirePacing.write(out,packet,pacing,this::check,()->writeAttempted=true,Thread::sleep);
         }finally{deadline.cancel(false);}
     }
     void cancel(){cancelled.set(true);BluetoothSocket s;synchronized(this){s=socket;socket=null;}if(s!=null)try{s.close();}catch(IOException ignored){}}

@@ -1,7 +1,7 @@
 {
-  "release": "LensDrop H6.1 Beta 4.7 - QR Ticket Designer and S5IIX profile",
-  "version_name": "0.3.0-beta.4.7-h6.1",
-  "version_code": 44,
+  "release": "LensDrop H6.1 Beta 4.7.1 photo transport test (transport only)",
+  "version_name": "0.3.0-beta.4.7.1-h6.1",
+  "version_code": 45,
   "application_id": "app.lensdrop.transfer",
   "branch": "experimental/lensdrop-beta4",
   "baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
@@ -17,7 +17,7 @@
   "build_repair": "1 - explicitly declare locked Camera Probe AndroidX Core 1.15.0 dependency; normalize AndroidX setting",
   "repair_parent_zip_sha256": "5b3e637cd72a2e995636c36557d0fdb81ee89ff95a87c22cc4b6069ddb63804e",
   "usb_upload_outbox": 1,
-  "parent_zip_sha256": "bd59c1e4fa1b77eaeb0fe442764825779fa76481f3d0c5579ad4b98b584beecd",
+  "parent_zip_sha256": "eb6d1e415765665432edb27f4433ccc3d1c75065498bc03867bc10254380f47c",
   "parent_apk_reported_built": true,
   "diagnostic_schema": 2,
   "usb_diagnostic_schema": 2,
@@ -32,5 +32,6 @@
   "beta442": "Refresh committed local records during camera bursts; allow bounded local thumbnails during background uploads; preserve thermal/memory safety, camera priority, guest targets and background service. Native acceptance pending.",
   "camera_compatibility_parent": "0.3.0-beta.4.4.2-h6.1",
   "camera_compatibility": "S9 unchanged; S5IIX normal profile with capability checks (operator reports JPEG transfer from both slots); S1IIE opt-in; unknown diagnostic-only",
-  "beta47": "Event/device-local QR ticket layout, optional bounded monochrome photo raster, exact pinned guest identity, unchanged QR-only default. No DB migration. Native and printer hardware acceptance pending."
+  "beta47": "Event/device-local QR ticket layout, optional bounded monochrome photo raster, exact pinned guest identity, unchanged QR-only default. No DB migration. Native and printer hardware acceptance pending.",
+  "ticket_photo_transport_repair": "64-byte paced photo writes, settle before trailing QR, longer drain; original confirmed bytes unchanged; field-layout UI integration pending exact source review"
 }

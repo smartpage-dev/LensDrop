@@ -1,0 +1,3 @@
+# Beta 4.7.1 photo ticket transport test
+
+This cumulative test preserves all parent files except the guarded transport and build metadata changes. New field-visibility/alignment component is a test/development source only, not a new UI. No native or physical acceptance is implied. QR-only behavior is unchanged for the original bounded text/native-QR packet. Photo packets are transmitted byte-for-byte with conservative pacing; actual printer firmware compatibility and raster layout remain unverified. Inspect paper and scan the full original guest link; never auto-reprint. Use the same APK signing key and do not clear application data. Cloud, station and Camera Probe unchanged.

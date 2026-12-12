@@ -3,11 +3,11 @@
   "files": {
     ".github/workflows/android-debug.yml": {
       "encoding": "utf8-lf",
-      "sha256": "fb4628ebbf2478f795f4c67ee8da9e49b32bf5e903d8a275ac8a7850e5b0be11"
+      "sha256": "c3028dde53b7e668916ca82ccb3fc53cd86c863f216e29cf3a27115b4f39e547"
     },
     "BETA_RELEASE.json": {
       "encoding": "utf8-lf",
-      "sha256": "c453b4f90aa86617cf0998ef6e22120a16b5c297ba2e7dab6587943f60255fcb"
+      "sha256": "af5346d7ee5771081ad52b07975fbcaa744493dbccb19bc619d847d78df867a7"
     },
     "CURRENT_RELEASE.json": {
       "encoding": "utf8-lf",
@@ -32,6 +32,10 @@
     "START_LensDrop_Beta47.md": {
       "encoding": "utf8-lf",
       "sha256": "5a46067c6d1cc67286d26d9b8d9f7dd54b6925ed5d3640b187b6eca957bcb794"
+    },
+    "START_LensDrop_Beta471_Transport.md": {
+      "encoding": "utf8-lf",
+      "sha256": "4d51be120fa4ee4110713e80a2fee8b29cdc658d21c4a03a8fe5391a18727630"
     },
     "clients/android/BUILD_ANDROID.cmd": {
       "encoding": "utf8-lf",
@@ -97,6 +101,10 @@
       "encoding": "utf8-lf",
       "sha256": "e954e350f8d6c8d50fa46fd91f4ccbcd432bf63907dd8ec316190c43ee0cc697"
     },
+    "clients/android/RUN_TICKET_PACING_TESTS.sh": {
+      "encoding": "utf8-lf",
+      "sha256": "db9ff67b95e7bc11b932552371d904417a73c28ff557b949f27b79ebe6b09600"
+    },
     "clients/android/RUN_TICKET_TESTS.sh": {
       "encoding": "utf8-lf",
       "sha256": "a39a1295afe7ee8955bd0dc33733feb1a2d4158a5ef273b5fffbd9fda9b8c2fc"
@@ -135,7 +143,7 @@
     },
     "clients/android/app/build.gradle": {
       "encoding": "utf8-lf",
-      "sha256": "00f456c90e40c6fd0a0e3473d36bd4cd5f09e769f919acb772dceb2bed38b204"
+      "sha256": "50739f6564749cfe69817a2ecaab91eca2f16d536549f64daf28e80d51ae6be2"
     },
     "clients/android/app/src/main/AndroidManifest.xml": {
       "encoding": "utf8-lf",
@@ -351,7 +359,11 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TicketTransport.java": {
       "encoding": "utf8-lf",
-      "sha256": "7e1b5a98b3b5315b0edb48dbc903bd253af4713c76bbd527605fb6b3ae918e97"
+      "sha256": "157fe4b7283505fbc93d1b2485e822d8ef317b33b9d26a756fb9d95790d904e1"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/TicketWirePacing.java": {
+      "encoding": "utf8-lf",
+      "sha256": "373ec92cfb097fe42b33ba1415745b4fbb9d9b4b7f30d860c9476522393176d3"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TransferControls.java": {
       "encoding": "utf8-lf",
@@ -825,6 +837,14 @@
       "encoding": "utf8-lf",
       "sha256": "2472a0af9d0d674d2ba27f16e458e49872e2ed1eea4e0931c3eb5cf9182370d2"
     },
+    "clients/android/ticket-pacing-tests/TicketInfoLayout.java": {
+      "encoding": "utf8-lf",
+      "sha256": "00c212f58edf769a0195a73b872a65b4cf6ea6498e23bccc894529921e64f977"
+    },
+    "clients/android/ticket-pacing-tests/TicketWirePacingTest.java": {
+      "encoding": "utf8-lf",
+      "sha256": "2e374651b708be567651254328c32677bab47c5310e7e3145292f3787444c013"
+    },
     "clients/android/ticket-tests/LabProtocolReference.java": {
       "encoding": "utf8-lf",
       "sha256": "3df6ddbd6ec756c9889bba54458aea375f4d5f4884c11a289dfd3870187c6c6e"
@@ -911,7 +931,7 @@
     },
     "tools/github/android_ci.py": {
       "encoding": "utf8-lf",
-      "sha256": "42d56d51b002f36fb8319748c4d5cac5c24a0b7d9d7b0310fa0a219fa1d9e036"
+      "sha256": "e8780da741d3d9372e85a90775afe2026cf2ababf205cb2fcef6579508124100"
     },
     "tools/github/test_android_snapshot.py": {
       "encoding": "utf8-lf",
@@ -919,13 +939,13 @@
     },
     "tools/github/verify_android_snapshot.py": {
       "encoding": "utf8-lf",
-      "sha256": "7f114889f5b64e179f6c5e922a53a3ffbf9db5b10f799fe10535411e7dc439aa"
+      "sha256": "82c761f5b24f263aff3c6608c4868f36aa91f74c76d92a17f986a27332cc6917"
     }
   },
-  "purpose": "Beta 4.7 cumulative QR ticket designer; source snapshot only",
-  "release": "lensdrop-android-h6.1-beta47-code44",
+  "purpose": "Beta 4.7.1 guarded photo transport test only",
+  "release": "lensdrop-android-h6.1-beta471-code45",
   "schema": "luce.android.source-snapshot/1",
   "source_baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
-  "version_code": 44,
-  "version_name": "0.3.0-beta.4.7-h6.1"
+  "version_code": 45,
+  "version_name": "0.3.0-beta.4.7.1-h6.1"
 }

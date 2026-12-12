@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta47-code44'
-VERSION = '0.3.0-beta.4.7-h6.1'
-CODE = 44
+RELEASE = 'lensdrop-android-h6.1-beta471-code45'
+VERSION = '0.3.0-beta.4.7.1-h6.1'
+CODE = 45
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -53,6 +53,7 @@ REQUIRED.update({"START_LensDrop_Beta442.md","clients/android/app/src/main/java/
 REQUIRED.update({'clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbCameraCompatibility.java', 'clients/android/beta-tests/UsbCameraCompatibilityTest.java', 'clients/android/beta-tests/check_camera_compatibility.py'})
 REQUIRED.update({'START_LensDrop_Beta47.md','clients/android/ticket-tests/TicketLayoutTest.java','clients/android/ticket-tests/check_ticket_layout.py','clients/android/app/src/main/java/app/lensdrop/transfer/TicketLayout.java','clients/android/app/src/main/java/app/lensdrop/transfer/TicketArtwork.java','clients/android/app/src/main/java/app/lensdrop/transfer/TicketDesignerActivity.java'})
 REQUIRED.update({'clients/android/app/src/main/java/app/lensdrop/transfer/TicketPhotoSelection.java','clients/android/ticket-tests/TicketPhotoSelectionTest.java'})
+REQUIRED.update(['clients/android/RUN_TICKET_PACING_TESTS.sh', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketTransport.java', 'clients/android/app/src/main/java/app/lensdrop/transfer/TicketWirePacing.java', 'clients/android/ticket-pacing-tests/TicketInfoLayout.java', 'clients/android/ticket-pacing-tests/TicketWirePacingTest.java'])
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 
