@@ -1,0 +1,19 @@
+# LensDrop Beta 4.7 - Camera compatibility and QR Ticket Designer
+
+Source candidate, 0.3.0-beta.4.7-h6.1 / code 44. Parent: owner-supplied Beta 4.6 (SHA-256 bd59c1e4fa1b77eaeb0fe442764825779fa76481f3d0c5579ad4b98b584beecd). Keep app.lensdrop.transfer and existing signing identity. Branch experimental/lensdrop-beta4. No database migration, Hostinger or Windows Print Station deployment. Never uninstall or clear data to repair signing.
+
+## Camera
+S9 behavior unchanged. S5IIX now uses the normal supported profile without an extra experimental switch; owner reports JPEG transfers worked in both card slots on Beta 4.6. It retains capability checks, C108 events, conservative readiness and no S9-specific serial auto-reconnect. S1IIE remains experimental and requires explicit opt-in; no hardware confirmation. Unknown cameras remain diagnostic-only. USB PC(Tether), JPEG, retain every SD original. GetStorageInfo 2008 warnings may occur; do not infer full SD inventory or completeness from a connection pass. Do not use this as production certification.
+
+## Ticket designer
+Setup > Printing (optional) > QR Ticket Designer, or Set up my QR-ticket printer > My ticket printer > QR Ticket Designer. Pair event first. Edit two header and three footer lines (printable ASCII only, <=32 characters each); blank lines omitted. Choose optional Game Boy-style monochrome photograph; off by default. Save applies only to future ticket previews, for this paired event and device. Restore defaults then Save returns to original bytes for QR-only tickets. Mandatory QR, labels, reference, ticket number, scan instruction and non-entitlement note cannot be edited. Preview is a sample paper layout with a QR placeholder, not a scannable code. No actual print is triggered in the designer.
+
+For printing: select existing guest QR and confirm ONE ticket. The confirmed preview packet pins exact guest URL, ID, label and artwork. Single photo uses its bound job; Group uses latest eligible locally assigned photo at preview time. If local bytes cannot be verified or source is not represented by an eligible job, explicitly confirm QR-only or cancel. Reprints use same guest link and current layout, not the original artwork. Historical/manual cached guest links without eligible local job stay QR-only. Keep originals; no cloud fetch or new guest assignment. Bluetooth native QR protocol unchanged; optional 256x192-dot raster is experimental and must be tested with printer. Do not retry automatically. Scan complete QR and inspect paper before handing to guest. No Chinese ticket text in this version.
+
+## Build
+Extract full source over a clean checkout of experimental/lensdrop-beta4 (preserve .git). Commit, push and run LensDrop Android APK workflow with same signing identity. Artifact LensDrop-Beta47-APK-*. Native build/lint and physical printer not verified locally. No APK included. Export LensDrop-diagnostics-Beta47.json after test.
+
+## Test matrix
+1. S9 and S5IIX: connect, single JPEG, slot 1/2 (S5IIX), Group QR, burst and background uploads. S1IIE: Test camera connection; only opt in after prerequisite pass. Do not assume compatibility from model name alone.
+2. QR-only default ticket and scan exact URL. Customize header/footer with photo OFF, print, scan. Enable photo, print Single and Group tickets during shooting/upload. Confirm selected photo matches guest and new shots do not change the pinned ticket. Repeat via Watch Folder and gallery. Verify printer supports raster, test paper readability. Test photo unavailable path and cancel. Save/reset, reopen, check settings; switch event and verify separate layout. Verify previous event queues unchanged.
+3. Prior Beta 4.4.2 preview and background transfer checks; no cloud/station changes. Field test actual printer throughput and upload/preview latency with photo on versus off.

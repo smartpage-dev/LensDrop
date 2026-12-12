@@ -127,9 +127,9 @@ jobs:
       - name: Upload verified debug APK and provenance
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta46-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
+          name: LensDrop-Beta47-APK-${{ github.run_number }}-${{ inputs.signing_mode }}
           path: |
-            ci-output/LensDrop-Beta46-debug.apk
+            ci-output/LensDrop-Beta47-debug.apk
             ci-output/BUILD_INFO.json
             ci-output/SHA256SUMS.txt
             ci-output/README_INSTALL.txt
@@ -142,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-Beta46-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-Beta47-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             ci-output/*.log
             ci-output/android-source-integrity.json

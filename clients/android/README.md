@@ -101,3 +101,6 @@ See `START_LensDrop_Beta212.md`. Code 31; same Beta 2 branch, app ID, capture re
 
 ## H6.1 Beta 4.4 (combined operational test candidate)
 See repository root `START_LensDrop_Beta44.md`. Code 39, same experimental/lensdrop-beta4 branch and app ID. Native and hardware acceptance required.
+
+## Beta 4.7
+See [START_LensDrop_Beta47.md](../../START_LensDrop_Beta47.md) for S5IIX profile and QR Ticket Designer testing.

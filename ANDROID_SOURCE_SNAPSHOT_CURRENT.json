@@ -3,11 +3,11 @@
   "files": {
     ".github/workflows/android-debug.yml": {
       "encoding": "utf8-lf",
-      "sha256": "95953af0655ee27eb7f6f1e14e8f370630ab569e86af5c6966dc9238e966b436"
+      "sha256": "fb4628ebbf2478f795f4c67ee8da9e49b32bf5e903d8a275ac8a7850e5b0be11"
     },
     "BETA_RELEASE.json": {
       "encoding": "utf8-lf",
-      "sha256": "0cede841c846ea804bda38bb4e719ecaa414f93437e8116d5c0c5aee51512f69"
+      "sha256": "c453b4f90aa86617cf0998ef6e22120a16b5c297ba2e7dab6587943f60255fcb"
     },
     "CURRENT_RELEASE.json": {
       "encoding": "utf8-lf",
@@ -29,6 +29,10 @@
       "encoding": "utf8-lf",
       "sha256": "5e9c18aa3655080d544a276da421c0b4af15a5ef923e8805481cda844238cee4"
     },
+    "START_LensDrop_Beta47.md": {
+      "encoding": "utf8-lf",
+      "sha256": "5a46067c6d1cc67286d26d9b8d9f7dd54b6925ed5d3640b187b6eca957bcb794"
+    },
     "clients/android/BUILD_ANDROID.cmd": {
       "encoding": "utf8-lf",
       "sha256": "24f0a7128489c6294301dfd31ab275c34bc29fd47a62204bd422d7e3f2c3aac1"
@@ -39,7 +43,7 @@
     },
     "clients/android/README.md": {
       "encoding": "utf8-lf",
-      "sha256": "c96b4a4dd24cbac46a63f6646fa88d6f3038cc5d82b76d2e518a575c219cc510"
+      "sha256": "9bd68bc5dbc6927c423129ca0e5c07187cb2fc1a1594a49e39956ccf58356709"
     },
     "clients/android/RUN_BETA44_TESTS.sh": {
       "encoding": "utf8-lf",
@@ -95,7 +99,7 @@
     },
     "clients/android/RUN_TICKET_TESTS.sh": {
       "encoding": "utf8-lf",
-      "sha256": "5ca464d19d92628567151876769b13f52a1c5a303a3c184553018aec40b3d410"
+      "sha256": "a39a1295afe7ee8955bd0dc33733feb1a2d4158a5ef273b5fffbd9fda9b8c2fc"
     },
     "clients/android/RUN_UI_SETUP_TESTS.sh": {
       "encoding": "utf8-lf",
@@ -131,11 +135,11 @@
     },
     "clients/android/app/build.gradle": {
       "encoding": "utf8-lf",
-      "sha256": "c01695431b21844d37ccef92cc49370eccc839dab6b195f2fbf873ac105fc097"
+      "sha256": "00f456c90e40c6fd0a0e3473d36bd4cd5f09e769f919acb772dceb2bed38b204"
     },
     "clients/android/app/src/main/AndroidManifest.xml": {
       "encoding": "utf8-lf",
-      "sha256": "9c6091c1461791945351c580a2a162d3de706c76c5bf82f0eba2528e4699db15"
+      "sha256": "cab507d9a77cacf2b06ab82c7f7d7b7b1cd32d97aad45b15b4b5e077169b25d2"
     },
     "clients/android/app/src/main/assets/QRCode-LICENSE.txt": {
       "encoding": "utf8-lf",
@@ -219,7 +223,7 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MainActivity.java": {
       "encoding": "utf8-lf",
-      "sha256": "efe9614df22273ee2e62b378bc7de431a419342a53e6eecbdbd7f27b18ab0f52"
+      "sha256": "a52c1ff52372b5393d5b308874e1c9e6cc8a3dbc2526f466b3b71eee41f15667"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/MediaScanner.java": {
       "encoding": "utf8-lf",
@@ -319,11 +323,27 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TicketActivity.java": {
       "encoding": "utf8-lf",
-      "sha256": "6efe70fa0b7c8070304daedfc83039248e5378c41e606ea0a71dbce20cbeb6d9"
+      "sha256": "96b53d7bc508d185c1e82472a19669e859134e99c8a6241cbf2b5aab12c18f60"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/TicketArtwork.java": {
+      "encoding": "utf8-lf",
+      "sha256": "0f88faff67b843f23827a797cc3c3f5112d7a64a4353c8fd8b2806044ef575bf"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/TicketDesignerActivity.java": {
+      "encoding": "utf8-lf",
+      "sha256": "701510c862be8dcc507b7cd092ab3f051493161ac7bda839f92f93834a1d0fa5"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/TicketLayout.java": {
+      "encoding": "utf8-lf",
+      "sha256": "0d315f6a7ee22521fd3cd9d2a7f7abdf1d4403f67ddbe938c1933fc68edf1cf6"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TicketLedger.java": {
       "encoding": "utf8-lf",
       "sha256": "a7fec9a1d41b7484dd1f4968fb2cdf82ace1b2d365a67b000ead8748f978436b"
+    },
+    "clients/android/app/src/main/java/app/lensdrop/transfer/TicketPhotoSelection.java": {
+      "encoding": "utf8-lf",
+      "sha256": "807c8d55f19a7e1b211618458ffb91b1e63d426b820355889f10fb42c920e59e"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TicketProtocol.java": {
       "encoding": "utf8-lf",
@@ -331,7 +351,7 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TicketTransport.java": {
       "encoding": "utf8-lf",
-      "sha256": "7353359c4202f1063539f71455bf52d881cce6712805f26c0c141f7d25df7a15"
+      "sha256": "7e1b5a98b3b5315b0edb48dbc903bd253af4713c76bbd527605fb6b3ae918e97"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/TransferControls.java": {
       "encoding": "utf8-lf",
@@ -395,7 +415,7 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/UsbInlineTicket.java": {
       "encoding": "utf8-lf",
-      "sha256": "ef36e1d763b0f9c5a006950fb4441e6d40828efab6067b136a5f622e40f24a8f"
+      "sha256": "9bec8f08d6b8b15f5e80e3e2d68a32a4f700b613824e3cec8894b95420baf244"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/UsbTransferControl.java": {
       "encoding": "utf8-lf",
@@ -459,7 +479,7 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/DirectPtpSession.java": {
       "encoding": "utf8-lf",
-      "sha256": "be17c5d974506a6840ff15612830edbc4747197891ba73e1225067a4a69f7293"
+      "sha256": "7960ae1017620a8db89a1addf073f944054610d010a446121f0f42b24cca8e1b"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/EventGate.java": {
       "encoding": "utf8-lf",
@@ -523,15 +543,15 @@
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbCameraCompatibility.java": {
       "encoding": "utf8-lf",
-      "sha256": "0efce609273e73c42595e6b371eeaffa0580333647d9ab0923124b7b0b9c770f"
+      "sha256": "e35f4cf7992fd2f34d985d2476b9eac43233a07ee147ec5910f1b03c3e65442e"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDeliverySource.java": {
       "encoding": "utf8-lf",
-      "sha256": "12f3b942780ad106833266f06ed221a7a769ce227db68b183d67baacdf702bc7"
+      "sha256": "ad5d6a8a275222e2ba6663ae8f394172a7af9ee12a865361bd2a10f3abe1f255"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDeskActivity.java": {
       "encoding": "utf8-lf",
-      "sha256": "dc1cc7c22cec5ff3016ca321392134a5031b9e1ac94077943c3f8a825a9483ce"
+      "sha256": "6ae8acc80d19bf8d3c8500ddb1b59bf26620b33e42a0e01fc679b60d923bd113"
     },
     "clients/android/app/src/main/java/app/lensdrop/transfer/usb/UsbDiagnosticTrace.java": {
       "encoding": "utf8-lf",
@@ -591,7 +611,7 @@
     },
     "clients/android/beta-tests/UsbCameraCompatibilityTest.java": {
       "encoding": "utf8-lf",
-      "sha256": "7d34954659cda06931f6a549defc82969a66f19b93dc438bdcc21a2b5a1db5c8"
+      "sha256": "e5ccac307e6f7b9a3346801dad3640f7c8b7880d337ab15a50b5b541c8540280"
     },
     "clients/android/beta-tests/UsbDiagnosticTraceTest.java": {
       "encoding": "utf8-lf",
@@ -635,7 +655,7 @@
     },
     "clients/android/beta-tests/check_ticket_overlap.py": {
       "encoding": "utf8-lf",
-      "sha256": "0e39d51af4dd7a2056abf15a71a26574e2194a2eb0602231ecb1c1bb93400e69"
+      "sha256": "2c34e8e4d285e907deb4a965f4aff0077c2e21c75b8b2f583c40ab417c9658bc"
     },
     "clients/android/beta-tests/check_usb_beta41_ui.py": {
       "encoding": "utf8-lf",
@@ -813,9 +833,17 @@
       "encoding": "utf8-lf",
       "sha256": "608c1587e7c6d6ed8b910ff2fa9028922176446a8c8d1f5cf2851eb390759cd5"
     },
+    "clients/android/ticket-tests/TicketLayoutTest.java": {
+      "encoding": "utf8-lf",
+      "sha256": "63acfb771b75cca5757b400c774a3f97d78fa78cd104f5c318b86ef46db51025"
+    },
     "clients/android/ticket-tests/TicketLedgerTest.java": {
       "encoding": "utf8-lf",
       "sha256": "fa893eda14b47894ab9fd7c681e14fc1ac512b199bac9398f4d9ffb28aeecae6"
+    },
+    "clients/android/ticket-tests/TicketPhotoSelectionTest.java": {
+      "encoding": "utf8-lf",
+      "sha256": "15ca63bc04d491c55a51982f9a7d59c3991d5deda5a045a76242b7a863e89133"
     },
     "clients/android/ticket-tests/TicketProtocolTest.java": {
       "encoding": "utf8-lf",
@@ -828,6 +856,10 @@
     "clients/android/ticket-tests/UsbGuestTicketIntegrationTest.java": {
       "encoding": "utf8-lf",
       "sha256": "312be26df2e33478cd7bfdc62ae14a7635dd31458b8ec06dc96f31754c8ae59e"
+    },
+    "clients/android/ticket-tests/check_ticket_layout.py": {
+      "encoding": "utf8-lf",
+      "sha256": "5bedff00405a5dbcd6e8cd4bae5e079e4f3a839afce8193747367e1dbfa9c356"
     },
     "clients/android/ui-tests/SetupFlowTest.java": {
       "encoding": "utf8-lf",
@@ -879,7 +911,7 @@
     },
     "tools/github/android_ci.py": {
       "encoding": "utf8-lf",
-      "sha256": "614930de45c67c333ec9ef6d2bbf40d314d44fc1d9c027bc1ccc41fb620c4671"
+      "sha256": "42d56d51b002f36fb8319748c4d5cac5c24a0b7d9d7b0310fa0a219fa1d9e036"
     },
     "tools/github/test_android_snapshot.py": {
       "encoding": "utf8-lf",
@@ -887,13 +919,13 @@
     },
     "tools/github/verify_android_snapshot.py": {
       "encoding": "utf8-lf",
-      "sha256": "7f13be042a982dcd2e3872660b62e1f9a8e4956a85574ec1237139c65212309b"
+      "sha256": "7f114889f5b64e179f6c5e922a53a3ffbf9db5b10f799fe10535411e7dc439aa"
     }
   },
-  "purpose": "Beta 4.6 guarded cumulative integration; source snapshot only",
-  "release": "lensdrop-android-h6.1-beta46-code43",
+  "purpose": "Beta 4.7 cumulative QR ticket designer; source snapshot only",
+  "release": "lensdrop-android-h6.1-beta47-code44",
   "schema": "luce.android.source-snapshot/1",
   "source_baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
-  "version_code": 43,
-  "version_name": "0.3.0-beta.4.6-h6.1"
+  "version_code": 44,
+  "version_name": "0.3.0-beta.4.7-h6.1"
 }

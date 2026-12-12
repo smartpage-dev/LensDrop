@@ -20,7 +20,7 @@ public class UsbCameraCompatibilityTest {
         int[] ops={0x1002,0x1003,0x1004,0x1008,0x1009},events={0xc108},stores={0x10000};
         check(acquisitionIssue(Profile.S9,false,false,null,null,null).isEmpty(),"S9 existing path");
         for(Profile p:new Profile[]{Profile.S5IIX,Profile.S1IIE}){
-            check(!acquisitionIssue(p,false,true,ops,events,stores).isEmpty(),"explicit opt-in");
+            check(acquisitionIssue(p,false,true,ops,events,stores).isEmpty()==(p==Profile.S5IIX),"S5IIX enabled; S1IIE explicit opt-in");
             check(!acquisitionIssue(p,true,false,ops,events,stores).isEmpty(),"interrupt required");
             check(!acquisitionIssue(p,true,true,new int[]{0x1002,0x1004},events,stores).isEmpty(),"read and close operations required");
             check(!acquisitionIssue(p,true,true,ops,new int[]{0x4002,0xc109},stores).isEmpty(),"no guessed event mapping");

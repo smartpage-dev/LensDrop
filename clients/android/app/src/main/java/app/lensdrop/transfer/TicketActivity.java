@@ -48,6 +48,7 @@ public final class TicketActivity extends Activity {
         button(setup,"Allow nearby-device permission",this::grant);
         button(setup,"Choose / confirm MY paired QR printer",this::choosePrinter);
         button(setup,"Test connection (NO PRINT)",this::testConnection);
+        button(setup,"QR Ticket Designer / 小票設計",()->startActivity(new Intent(this,TicketDesignerActivity.class)));
         LinearLayout send=LuceUi.card(this,page,"2  Confirm the guest","Check the SHOWN guest and Receiving guest above. History may be showing a different guest.");
         LuceUi.action(this,send,pinnedDelivery==null?"Preview / print the SHOWN QR":"Preview / print selected guest QR",true,()->{try{preview(null);}catch(Exception e){say(safeMessage(e));}});
         button(send,"Ticket history / scan result / reprint",()->history(0));
@@ -57,7 +58,7 @@ public final class TicketActivity extends Activity {
         LinearLayout advanced=LuceUi.disclosure(this,page,"Advanced ticket tools");
         button(advanced,"Forget printer (keep ticket history)",()->{if(TicketTransport.BUSY.get())throw new IllegalStateException("Wait for the current operation");config.prefs.edit().remove("ticket_printer").remove("ticket_printer_name").commit();refresh();});
         button(advanced,"Export redacted ticket counts",this::export);
-        text(advanced,"58B3 secure SPP and native QR pilot. ASCII only; no logo, Chinese bitmap, cutter or BLE. Paper output, long URLs and sleep/reconnect still need physical testing.",14);
+        text(advanced,"58B3 secure SPP and native QR. Editable ASCII text and optional experimental monochrome raster. No cutter, BLE or printer status query. Verify physical paper and exact QR before use.",14);
         work(()->{if(TicketTransport.BUSY.compareAndSet(false,true)){try(QueueDb q=new QueueDb(this)){new TicketLedger(q).recover();}finally{TicketTransport.BUSY.set(false);}}refreshNow();});
     }
     private TextView text(LinearLayout parent,String value,int size){return LuceUi.label(this,parent,value,size,size>=18);}
@@ -113,12 +114,13 @@ public final class TicketActivity extends Activity {
             if(prior!=null&&!url.equals(prior.getString("guest_url")))throw new IllegalStateException("Saved link changed. Reprint blocked.");
             final String label=prior==null?group.getString("label"):prior.getString("label"),id=UUID.randomUUID().toString(),parent=prior==null?null:prior.getString("id"),selectedDelivery=delivery;
             TicketProtocol.packet(scope,id,selectedDelivery,label,url);ticketTrace(scope,Flow.TICKET_PREVIEW,0);
-            String note=(prior==null?"PRINT SELECTED QR - NOT AUTOMATICALLY THE RECEIVING GROUP":"EXPLICIT REPRINT - SAME ORIGINAL GUEST LINK")+"\n\nPrinter: "+printerName+"\n"+label+"\nGuest URL (private):\n"+url+"\n\n1 ticket. Native Model 2 / ECC M / 4-dot modules. ASCII only. No photo image. Photos may still be uploading or pending approval. A saved QR can be printed offline; current server availability is not guaranteed.\n\nLong-link scannability must be checked on paper before handing it to a guest.\n\nIf a previous ticket may already have printed, inspect it before confirming. This is NOT a 4x6 photo request.";
-            runOnUiThread(()->{if(!foreground||isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle(parent==null?"Confirm ONE QR ticket":"Confirm intentional ticket reprint").setMessage(note).setPositiveButton("Print ONE ticket",(d,n)->send(scope,id,selectedDelivery,label,url,printer,parent)).setNegativeButton("Cancel",(d,n)->ticketTrace(scope,Flow.TICKET_CANCELLED,0)).setOnCancelListener(d->ticketTrace(scope,Flow.TICKET_CANCELLED,0)).show();});
+            final TicketArtwork.Prepared prepared=TicketArtwork.prepare(this,q,scope,id,selectedDelivery,label,url,()->foreground&&scope.equals(config.get("scope")));
+            String note=(prior==null?"PRINT SELECTED QR - NOT AUTOMATICALLY THE RECEIVING GROUP":"EXPLICIT REPRINT - SAME ORIGINAL GUEST LINK")+"\n\nPrinter: "+printerName+"\n"+label+"\nGuest URL (private):\n"+url+"\n\n1 ticket. Native Model 2 / ECC M / 4-dot modules. The shown ticket design is pinned to this confirmation. Reprints use the current layout, not a stored copy of previous artwork. Photos may still be uploading or pending approval. A saved QR can be printed offline; current server availability is not guaranteed.\n\nLong-link scannability must be checked on paper before handing it to a guest.\n\nIf a previous ticket may already have printed, inspect it before confirming. This is NOT a 4x6 photo request.";
+            runOnUiThread(()->{if(!foreground||isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle(parent==null?"Confirm ONE QR ticket":"Confirm intentional ticket reprint").setView(TicketArtwork.confirmView(this,prepared,note)).setPositiveButton("Print ONE ticket",(d,n)->send(scope,id,selectedDelivery,label,url,printer,parent,prepared)).setNegativeButton("Cancel",(d,n)->ticketTrace(scope,Flow.TICKET_CANCELLED,0)).setOnCancelListener(d->ticketTrace(scope,Flow.TICKET_CANCELLED,0)).show();});
         }});
     }
     private void ticketTrace(String scope,Flow event,long detail){UsbDiagnostics.flow(this,scope,event,1,detail);}
-    private void send(String scope,String id,String delivery,String label,String url,String printer,String parent){
+    private void send(String scope,String id,String delivery,String label,String url,String printer,String parent,TicketArtwork.Prepared prepared){
         ticketTrace(scope,Flow.TICKET_REQUEST,0);
         if(!foreground||!allowed()){ticketTrace(scope,Flow.TICKET_REJECTED,1);say("Ticket not sent: foreground screen and Bluetooth permission required.");return;}
         if(!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer)){ticketTrace(scope,Flow.TICKET_REJECTED,2);say("Event/printer changed. Reopen preview.");return;}
@@ -129,10 +131,10 @@ public final class TicketActivity extends Activity {
             try(QueueDb q=new QueueDb(this)){
                 TicketLedger ledger=new TicketLedger(q);
                 if(!foreground||!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer))throw new IllegalStateException("Event, printer or foreground changed before dispatch");
-                ledger.create(scope,id,delivery,label,url,printer,parent);ticketTrace(scope,Flow.TICKET_LEDGER_SAVED,0);claimed=ledger.claim(scope,id);
+                prepared.recheck(q,scope,delivery,url);ledger.create(scope,id,delivery,label,url,printer,parent);ticketTrace(scope,Flow.TICKET_LEDGER_SAVED,0);claimed=ledger.claim(scope,id);
                 if(!claimed){say("This saved ticket has already been attempted. No automatic resend.");return;}
-                byte[] packet=TicketProtocol.packet(scope,id,delivery,label,url);
-                phase=2;ticketTrace(scope,Flow.TICKET_CONNECT,0);if(!foreground)op.cancel();op.connect(adapter(),printer);ticketTrace(scope,Flow.TICKET_CONNECTED,0);phase=3;ticketTrace(scope,Flow.TICKET_WRITE,0);op.send(packet);
+                byte[] packet=prepared.packet();
+                phase=2;ticketTrace(scope,Flow.TICKET_CONNECT,0);if(!foreground)op.cancel();op.connect(adapter(),printer);ticketTrace(scope,Flow.TICKET_CONNECTED,0);phase=3;prepared.recheck(q,scope,delivery,url);if(!foreground||!scope.equals(config.get("scope"))||!printer.equals(config.get("ticket_printer")))throw new IllegalStateException("Ticket context changed");ticketTrace(scope,Flow.TICKET_WRITE,0);op.send(packet);
                 ledger.end(scope,id,"sent_unconfirmed",null);ticketTrace(scope,Flow.TICKET_SENT,0);say("Ticket "+id.substring(0,8)+" sent. Physical outcome UNCONFIRMED. Inspect paper, scan QR with another phone and record its exact-link result in Ticket history.");
             }catch(Exception e){
                 ticketTrace(scope,op.writeAttempted()?Flow.TICKET_UNKNOWN:Flow.TICKET_FAILED_BEFORE_SEND,phase);

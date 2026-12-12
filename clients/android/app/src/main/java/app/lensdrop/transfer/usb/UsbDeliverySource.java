@@ -13,5 +13,11 @@ public final class UsbDeliverySource {
  private static BetaCaptureStore.Capture capture(BetaCaptureStore s,String uri)throws IOException{BetaCaptureStore.Capture c=s.readCapture(new File(s.records,id(uri)+".capture"));if(c.autoDelivery.isEmpty())throw new IOException("Not automatic delivery");return c;}
  public static Asset resolve(Context context,String scope,String uri,MediaWorkGuard guard)throws IOException{BetaCaptureStore s=store(context,scope);BetaCaptureStore.Capture c=capture(s,uri);BetaUploadStore.Asset a=new BetaUploadStore(s).asset(c,guard::check);return new Asset(a.file,a.hash,a.bytes);}
  public static Bitmap thumbnail(Context context,String scope,String uri,int edge)throws IOException{BetaCaptureStore s=store(context,scope);File f=s.original(capture(s,uri));if(!f.isFile()||java.nio.file.Files.isSymbolicLink(f.toPath()))throw new IOException("Local master unavailable");return UsbLocalGallerySection.decode(f,edge);}
+ /** Ticket art must use the validated immutable original, not an upload variant or cloud fallback. */
+ public static Bitmap ticketThumbnail(Context context,String scope,String uri,int edge)throws IOException{
+  BetaCaptureStore s=store(context,scope);BetaCaptureStore.Capture c=capture(s,uri);File f=s.original(c);
+  if(edge<1||edge>256||!f.isFile()||java.nio.file.Files.isSymbolicLink(f.toPath())||!CopyVerifier.rawHash(f,c.bytes).equals(c.hash))throw new IOException("Ticket source unavailable or changed");
+  return UsbLocalGallerySection.decode(f,edge);
+ }
  private UsbDeliverySource(){}
 }

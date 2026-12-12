@@ -38,7 +38,7 @@ final class DirectPtpSession implements AutoCloseable {
         profile=UsbCameraCompatibility.profile(vendorId,productId,info.vendor,info.model);log.append("\nProfile: ").append(profile);
         log.append("\nOperations:");for(int n:info.operations)log.append(String.format(Locale.ROOT," %04x",n));log.append("\nEvents:");for(int n:info.events)log.append(String.format(Locale.ROOT," %04x",n));
         if(profile==UsbCameraCompatibility.Profile.UNRECOGNIZED){log.append("\nUnrecognized camera profile; identification only");throw new IOException("Unrecognized camera profile; identification only");}
-        if(!verifiedS9()&&!probeOnly&&!allowExperimental){log.append("\nExperimental acquisition not enabled");throw new IOException("Enable experimental S5IIX / S1IIE acquisition in Advanced settings");}
+        if(profile==UsbCameraCompatibility.Profile.S1IIE&&!probeOnly&&!allowExperimental){log.append("\nExperimental S1IIE acquisition not enabled");throw new IOException("Enable experimental S1IIE acquisition in Advanced settings");}
         if(!verifiedS9()&&(!info.supports(0x1002)||!info.supports(0x1003)||!info.supports(0x1004))){log.append("\nRequired standard session/storage operations not advertised");throw new IOException("Required standard session/storage operations not advertised");}
         log.append("\nStage: OpenSession");PtpWire.Result opened=wire.query(0x1002,0,1);trace(log,0x1002,0,opened);if(opened.code==0x201e)throw new IOException("Session already open (201E): close Files/other apps, unplug and power-cycle camera; no foreign session closed");opened.require();standard=true;
         log.append("\nStandard session open. Interrupt IN: ").append(event!=null);log.append("\nStage: GetStorageIDs");readStores(log);
