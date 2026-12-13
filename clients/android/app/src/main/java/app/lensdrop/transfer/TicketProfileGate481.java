@@ -7,7 +7,7 @@ final class TicketProfileGate481 {
     static final int REQUIRED=20;
     private static String key(Config c,String scope,String printer,TicketLayout48 l)throws Exception{
         TicketProtocol.printer(printer);
-        return "ticket-profile481-"+CloudApi.sha((scope+"|"+printer+"|"+l.profile+"|"+l.size+"|"+l.aspect+"|"+l.gentle+"|"+l.rowBalanced).getBytes(StandardCharsets.UTF_8));
+        return "ticket-profile481-"+CloudApi.sha((scope+"|"+printer+"|"+l.profile+"|"+l.size+"|"+l.aspect+"|"+l.gentle+"|"+l.rowBalanced+(l.cinema?"|CINEMA":"")).getBytes(StandardCharsets.UTF_8));
     }
     static TicketWirePacing.Profile selected(Config c,String scope,String printer,TicketPacket48.Snapshot s){
         if(s.raster==null||s.layout.profile==TicketWirePacing.Profile.SAFE)return TicketWirePacing.Profile.SAFE;

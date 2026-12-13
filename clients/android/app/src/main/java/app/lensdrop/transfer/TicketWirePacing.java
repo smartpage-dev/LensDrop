@@ -65,6 +65,7 @@ final class TicketWirePacing {
             }
             // Known short alignment/spacing commands: do not mistake their arguments for a header.
             if(n>=3&&a==27&&(u(packet,i+1)==97||u(packet,i+1)==51||u(packet,i+1)==33||u(packet,i+1)==69||u(packet,i+1)==74)) {i+=3;continue;}
+            if(n>=3&&a==29&&u(packet,i+1)==66){i+=3;continue;}
             if(n>=2&&a==27&&(u(packet,i+1)==64||u(packet,i+1)==50)){i+=2;continue;}
             i++;
         }

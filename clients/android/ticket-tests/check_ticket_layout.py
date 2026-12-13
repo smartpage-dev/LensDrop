@@ -10,7 +10,7 @@ checks={
  'Verified USB original and Watch Folder byte hash':'CopyVerifier.rawHash(f,c.bytes).equals(c.hash)' in s and 'CopyVerifier.rawHash(f,s.size)' in l and 'WATCH_LIMIT' in l,
  'No cloud photo fallback':'CloudApi.sha' in l and 'new CloudApi(' not in l and 'Photo unavailable or not yet verified' in l,
  'Transport bounded and remains explicit':'packet.length>TicketPacket48.MAX_PACKET' in t and 'writeAttempted=true' in t and 'TicketTransport.BUSY.compareAndSet' in a and 'TicketTransport.BUSY.compareAndSet' in i,
- 'Sample cannot scan':'not scannable' in d,
+ 'Sample QR cannot grant live guest access': 'non-live demo link' in d and 'https://example.invalid/p/00000000000000000000000000000000' in (p/'TicketDesigner48.java').read_text() and 'TicketPreview48.view(host,s,true)' in (p/'TicketDesigner48.java').read_text() and 'DEMO / NOT A LIVE TICKET' in (p/'TicketPreview48.java').read_text(),
  'No upload control in ticket art':'TransferLane' not in l and 'TransferLane' not in i,
 }
 for k,v in checks.items():assert v,k;print('PASS',k)

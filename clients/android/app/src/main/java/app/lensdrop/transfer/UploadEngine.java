@@ -159,6 +159,7 @@ final class UploadEngine implements AutoCloseable {
             String sha=CloudApi.hex(digest.digest());ContentValues v=new ContentValues();v.put("spool",target.getAbsolutePath());v.put("sha",sha);queue.update(j.id,v);return new Staged(target,sha);
         }catch(java.io.IOException e){throw new CloudApi.Failure("source_read_retry",true,5000);}finally{if(temp.exists())temp.delete();}
     }
+    private static String networkReason(Throwable failure){for(int i=0;failure!=null&&i<6;i++,failure=failure.getCause()){if(failure instanceof java.net.SocketTimeoutException)return "timeout";if(failure instanceof java.net.UnknownHostException)return "dns";if(failure instanceof javax.net.ssl.SSLException)return "tls";if(failure instanceof java.net.ConnectException)return "connect";}return "network_or_io_error";}
     private void autoTrace(Flow event,long a,long b){if(usbGuard!=null)UsbDiagnostics.flow(context,boundScope,event,a,b);}
     private void transfer(QueueDb.Job j){
         long began=SystemClock.elapsedRealtime();autoTrace(Flow.AUTO_UPLOAD_START,j.size,0);
@@ -209,9 +210,9 @@ final class UploadEngine implements AutoCloseable {
             if(UploadRetryPolicy.fileLocal(e.code)){ContentValues local=new ContentValues();local.put("file_failures",j.fileFailures+1);queue.update(j.id,local);}
             if(UploadRetryPolicy.sharedCooldown(e.code,retry))config.prefs.edit().putLong("cooldown",System.currentTimeMillis()+Math.min(60000,Math.max(2000,delay))).commit();
             if(usbGuard==null&&(e.code.equals("device_token_invalid_or_revoked")||e.code.equals("device_revoked")))config.active(false);
-            queue.state(j.id,retry?"retry":"blocked",e.code,attempts,System.currentTimeMillis()+delay);autoTrace(retry?Flow.AUTO_UPLOAD_RETRY:Flow.AUTO_UPLOAD_BLOCKED,attempts,delay);if(usbGuard==null)config.status(retry?"Retry queued: "+e.code:"Action needed: "+e.code);
-        }catch(SecurityException e){queue.state(j.id,"blocked","photo_permission_required",j.attempts,System.currentTimeMillis());autoTrace(Flow.AUTO_UPLOAD_BLOCKED,j.attempts,0);}
-        catch(Exception e){config.prefs.edit().putLong("cooldown",System.currentTimeMillis()+30000).commit();queue.state(j.id,"retry","network_or_io_error",j.attempts+1,System.currentTimeMillis()+30000);autoTrace(Flow.AUTO_UPLOAD_RETRY,j.attempts+1,30000);if(usbGuard==null)config.status("Connection or storage interrupted; queue retained.");}
+            queue.state(j.id,retry?"retry":"blocked",e.code,attempts,System.currentTimeMillis()+delay);autoTrace(retry?Flow.AUTO_UPLOAD_RETRY:Flow.AUTO_UPLOAD_BLOCKED,attempts,delay);if(usbGuard!=null)UsbDiagnostics.retryReason(context,boundScope,e.code,retry?delay:0);if(usbGuard==null)config.status(retry?"Retry queued: "+e.code:"Action needed: "+e.code);
+        }catch(SecurityException e){queue.state(j.id,"blocked","photo_permission_required",j.attempts,System.currentTimeMillis());autoTrace(Flow.AUTO_UPLOAD_BLOCKED,j.attempts,0);if(usbGuard!=null)UsbDiagnostics.retryReason(context,boundScope,"photo_permission_required",0);}
+        catch(Exception e){config.prefs.edit().putLong("cooldown",System.currentTimeMillis()+30000).commit();queue.state(j.id,"retry","network_or_io_error",j.attempts+1,System.currentTimeMillis()+30000);autoTrace(Flow.AUTO_UPLOAD_RETRY,j.attempts+1,30000);if(usbGuard!=null)UsbDiagnostics.retryReason(context,boundScope,networkReason(e),30000);if(usbGuard==null)config.status("Connection or storage interrupted; queue retained.");}
     }
     @Override public void close(){stopped=true;api.close();queue.close();}
 }
