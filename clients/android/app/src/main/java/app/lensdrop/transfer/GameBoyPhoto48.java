@@ -7,7 +7,14 @@ final class GameBoyPhoto48 {
         GAME_BOY(112), CLASSIC_4_3(96), WIDE_16_9(72);
         final int height; Aspect(int height){this.height=height;}
     }
-    enum Size { COMPACT(2), FULL_WIDTH(3); final int scale; Size(int scale){this.scale=scale;} }
+    enum Size {
+        COMPACT(128,2), FULL_WIDTH(128,3), RETRO_MINI(64,3), DIRECT_DOT(128,1);
+        final int logicalWidth,scale;
+        Size(int logicalWidth,int scale){this.logicalWidth=logicalWidth;this.scale=scale;}
+        int logicalHeight(Aspect a){return a.height*logicalWidth/LOW_WIDTH;}
+        int width(){return logicalWidth*scale;}
+        int height(Aspect a){return logicalHeight(a)*scale;}
+    }
     static final int LOW_WIDTH=128;
     private static final int[] BAYER={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
     private static final int[] ORDER3={0,7,3,6,4,1,2,5,8};
@@ -32,18 +39,37 @@ final class GameBoyPhoto48 {
     }
     static Raster render(byte[] gray,Aspect aspect,Size size,boolean autoLevels,int brightness,int contrastPercent,boolean gentle,boolean balanced){
         if(aspect==null||size==null||gray==null||gray.length!=LOW_WIDTH*aspect.height||brightness< -40||brightness>40||contrastPercent<50||contrastPercent>150)throw new IllegalArgumentException("photo settings bounds");
+        // Preserve the original 128-wide Android crop for existing layouts. Mini uses
+        // a 2x2 area average BEFORE auto-levels and four-tone quantization.
+        final int lowWidth=size.logicalWidth,lowHeight=size.logicalHeight(aspect);
+        if(size==Size.RETRO_MINI){
+            byte[] mini=new byte[lowWidth*lowHeight];
+            for(int y=0;y<lowHeight;y++)for(int x=0;x<lowWidth;x++){
+                int i=2*y*LOW_WIDTH+2*x;
+                mini[y*lowWidth+x]=(byte)(((gray[i]&255)+(gray[i+1]&255)+(gray[i+LOW_WIDTH]&255)+(gray[i+LOW_WIDTH+1]&255)+2)/4);
+            }
+            gray=mini;
+        }
         int[] hist=new int[256];for(byte v:gray)hist[v&255]++;
         int lo=0,hi=255;
         if(autoLevels){int acc=0;for(int i=0;i<256;i++){acc+=hist[i];if(acc>=gray.length*.02){lo=i;break;}}acc=0;for(int i=255;i>=0;i--){acc+=hist[i];if(acc>=gray.length*.02){hi=i;break;}}}
-        int scale=size.scale,width=LOW_WIDTH*scale,height=aspect.height*scale,stride=width/8;
+        int scale=size.scale,width=size.width(),height=size.height(aspect),stride=width/8;
         byte[] out=new byte[stride*height];
         int[] order=scale==3?ORDER3:ORDER2;
         int[] counts=scale==3?(gentle?new int[]{7,5,2,0}:new int[]{9,6,3,0}):(gentle?new int[]{3,2,1,0}:new int[]{4,3,1,0});
-        for(int y=0;y<aspect.height;y++)for(int x=0;x<LOW_WIDTH;x++){
-            int v=gray[y*LOW_WIDTH+x]&255;
+        for(int y=0;y<lowHeight;y++)for(int x=0;x<lowWidth;x++){
+            int v=gray[y*lowWidth+x]&255;
             double n=autoLevels&&hi-lo>10?clamp((v-lo)/(double)(hi-lo)):v/255.0;
             if(contrastPercent!=100||brightness!=0)n=clamp((n-.5)*contrastPercent/100.0+.5+brightness/100.0);
-            int level=Math.max(0,Math.min(3,(int)Math.round(n*3+(BAYER[balanced?((x*5+y*7)&15):(y%4)*4+x%4]/16.0-.5)*.65)));
+            int threshold=BAYER[balanced?((x*5+y*7)&15):(y%4)*4+x%4];
+            if(size==Size.DIRECT_DOT){
+                // One physical printer dot per logical pixel. Gentle limits the
+                // darkest uniform tone to 75% coverage; no scaling or raster feeds.
+                if(gentle)n=Math.max(.25,n);
+                if(n<(threshold+.5)/16.0)out[y*stride+(x>>3)]|=(byte)(128>>(x&7));
+                continue;
+            }
+            int level=Math.max(0,Math.min(3,(int)Math.round(n*3+(threshold/16.0-.5)*.65)));
             // Gentle mode alternates dot rows across cells, rather than aligning all
             // dark dots on the same thermal head row. Reference mode is unchanged.
             int phase=balanced?((x+x/16+y)%scale):gentle?(x+y)%scale:0;

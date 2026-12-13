@@ -18,18 +18,18 @@ public class UsbCameraCompatibilityTest {
         check(profile(0x04da,0x2382,0x1c,"DC-S5M2")==Profile.UNRECOGNIZED,"other models diagnostic only");
         check(profile(0x04da,0x2382,0x1c,null)==Profile.UNRECOGNIZED,"missing model");
         int[] ops={0x1002,0x1003,0x1004,0x1008,0x1009},events={0xc108},stores={0x10000};
-        check(acquisitionIssue(Profile.S9,false,false,null,null,null).isEmpty(),"S9 existing path");
+        check(acquisitionIssue(Profile.S9,false,null,null,null).isEmpty(),"S9 existing path");
         for(Profile p:new Profile[]{Profile.S5IIX,Profile.S1IIE}){
-            check(acquisitionIssue(p,false,true,ops,events,stores).isEmpty()==(p==Profile.S5IIX),"S5IIX enabled; S1IIE explicit opt-in");
-            check(!acquisitionIssue(p,true,false,ops,events,stores).isEmpty(),"interrupt required");
-            check(!acquisitionIssue(p,true,true,new int[]{0x1002,0x1004},events,stores).isEmpty(),"read and close operations required");
-            check(!acquisitionIssue(p,true,true,ops,new int[]{0x4002,0xc109},stores).isEmpty(),"no guessed event mapping");
-            check(!acquisitionIssue(p,true,true,ops,events,null).isEmpty(),"storage read failure");
-            check(!acquisitionIssue(p,true,true,ops,events,new int[0]).isEmpty(),"empty storage");
-            check(acquisitionIssue(p,true,true,ops,events,stores).isEmpty(),"provisional pass");
-            check(acquisitionIssue(p,true,true,ops,events,new int[]{1,2}).isEmpty(),"multiple reported stores allowed");
+            check(acquisitionIssue(p,true,ops,events,stores).isEmpty(),"Both S5IIX and S1IIE enabled without opt-in");
+            check(!acquisitionIssue(p,false,ops,events,stores).isEmpty(),"interrupt required");
+            check(!acquisitionIssue(p,true,new int[]{0x1002,0x1004},events,stores).isEmpty(),"read and close operations required");
+            check(!acquisitionIssue(p,true,ops,new int[]{0x4002,0xc109},stores).isEmpty(),"no guessed event mapping");
+            check(!acquisitionIssue(p,true,ops,events,null).isEmpty(),"storage read failure");
+            check(!acquisitionIssue(p,true,ops,events,new int[0]).isEmpty(),"empty storage");
+            check(acquisitionIssue(p,true,ops,events,stores).isEmpty(),"provisional pass");
+            check(acquisitionIssue(p,true,ops,events,new int[]{1,2}).isEmpty(),"multiple reported stores allowed");
         }
-        check(!acquisitionIssue(Profile.UNRECOGNIZED,true,true,ops,events,stores).isEmpty(),"unknown camera blocked");
+        check(!acquisitionIssue(Profile.UNRECOGNIZED,true,ops,events,stores).isEmpty(),"unknown camera blocked");
         check(descriptorText("a\nb\t").equals("a?b?"),"control sanitization");
         check(descriptorText("x".repeat(80)).length()==64,"bounded descriptor");
         System.out.println("PASS "+n+" camera compatibility policy assertions");

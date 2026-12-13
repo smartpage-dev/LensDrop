@@ -34,7 +34,7 @@ final class TicketPacket48 {
         TicketProtocol.uuid(id);TicketProtocol.uuid(delivery);TicketProtocol.label(label);TicketProtocol.validateUrlForScope(scope,url);cfg.validate();
         if(!cfg.photo&&image!=null)throw new IllegalArgumentException("photo disabled");
         if(cfg.photo&&image==null&&!explicitlyQrOnly)throw new IllegalStateException("No verified image: explicitly confirm QR-only or cancel");
-        if(image!=null&&(image.width!=128*cfg.size.scale||image.height!=cfg.aspect.height*cfg.size.scale))throw new IllegalArgumentException("image/layout mismatch");
+        if(image!=null&&(image.width!=cfg.size.width()||image.height!=cfg.size.height(cfg.aspect)))throw new IllegalArgumentException("image/layout mismatch");
         Map<TicketLayout48.Field,String> data=new EnumMap<>(TicketLayout48.Field.class);data.put(TicketLayout48.Field.EVENT,eventName);data.put(TicketLayout48.Field.GUEST,label);data.put(TicketLayout48.Field.REFERENCE,"REF "+delivery.substring(0,8).toUpperCase(Locale.ROOT));data.put(TicketLayout48.Field.TICKET,"TICKET "+id.substring(0,8).toUpperCase(Locale.ROOT));
         List<Row> top=rows(cfg,data,TicketLayout48.TOP),bottom=rows(cfg,data,TicketLayout48.BOTTOM);
         byte[] packet;

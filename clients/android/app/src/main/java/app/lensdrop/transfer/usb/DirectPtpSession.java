@@ -32,17 +32,16 @@ final class DirectPtpSession implements AutoCloseable {
         try{if(!connection.claimInterface(face,false))throw new IOException("PTP interface in use; close Android Files and camera apps; reconnect");}catch(IOException|RuntimeException e){connection.close();throw e;}
         DirectPtpSession session=new DirectPtpSession(connection,face,in,out,event,guard,physicallyAttached);session.vendorId=d.getVendorId();session.productId=d.getProductId();return session;
     }
-    void open(StringBuilder log,boolean allowExperimental,boolean probeOnly)throws IOException{
+    void open(StringBuilder log,boolean probeOnly)throws IOException{
         log.append(String.format(Locale.ROOT,"\nSelected interface=%d alt=%d bulk IN=%02x OUT=%02x interrupt=%s",face.getId(),face.getAlternateSetting(),in.getAddress(),out.getAddress(),event==null?"none":String.format(Locale.ROOT,"%02x",event.getAddress())));log.append("\nStage: GetDeviceInfo");PtpWire.Result dev=wire.query(0x1001,0);trace(log,0x1001,0,dev);dev.require();info=PtpWire.deviceInfo(dev.data);
         log.append("\nModel: ").append(UsbCameraCompatibility.descriptorText(info.model)).append("; firmware: ").append(UsbCameraCompatibility.descriptorText(info.version)).append("; vendor extension: ").append(PtpWire.hex(info.vendor));
         profile=UsbCameraCompatibility.profile(vendorId,productId,info.vendor,info.model);log.append("\nProfile: ").append(profile);
         log.append("\nOperations:");for(int n:info.operations)log.append(String.format(Locale.ROOT," %04x",n));log.append("\nEvents:");for(int n:info.events)log.append(String.format(Locale.ROOT," %04x",n));
         if(profile==UsbCameraCompatibility.Profile.UNRECOGNIZED){log.append("\nUnrecognized camera profile; identification only");throw new IOException("Unrecognized camera profile; identification only");}
-        if(profile==UsbCameraCompatibility.Profile.S1IIE&&!probeOnly&&!allowExperimental){log.append("\nExperimental S1IIE acquisition not enabled");throw new IOException("Enable experimental S1IIE acquisition in Advanced settings");}
         if(!verifiedS9()&&(!info.supports(0x1002)||!info.supports(0x1003)||!info.supports(0x1004))){log.append("\nRequired standard session/storage operations not advertised");throw new IOException("Required standard session/storage operations not advertised");}
         log.append("\nStage: OpenSession");PtpWire.Result opened=wire.query(0x1002,0,1);trace(log,0x1002,0,opened);if(opened.code==0x201e)throw new IOException("Session already open (201E): close Files/other apps, unplug and power-cycle camera; no foreign session closed");opened.require();standard=true;
         log.append("\nStandard session open. Interrupt IN: ").append(event!=null);log.append("\nStage: GetStorageIDs");readStores(log);
-        String issue=UsbCameraCompatibility.acquisitionIssue(profile,probeOnly||allowExperimental,event!=null,info.operations,info.events,stores);
+        String issue=UsbCameraCompatibility.acquisitionIssue(profile,event!=null,info.operations,info.events,stores);
         if(probeOnly&&(stores==null||stores.length==0))issue="No readable storage IDs";
         if(verifiedS9()&&(event==null||!info.supports(0x1008)||!info.supports(0x1009)))issue="Existing runtime event/object-read requirements not met";
         log.append("\nAutomatic acquisition prerequisite: ").append(issue.isEmpty()?"PASS (physical shutter / JPEG not tested)":issue);

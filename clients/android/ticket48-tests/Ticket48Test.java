@@ -45,7 +45,7 @@ public final class Ticket48Test {
             ok(Arrays.equals(retroReference(constant(120,ratio),ratio.height),GameBoyPhoto48.render(constant(120,ratio),ratio,full,true,0,100,false).bytes()),"flat-level fallback parity");
             for(GameBoyPhoto48.Size size:GameBoyPhoto48.Size.values()){
                 GameBoyPhoto48.Raster r=GameBoyPhoto48.diagnostic(ratio,size,true);byte[] c=r.command();
-                ok(r.width==128*size.scale&&r.height==ratio.height*size.scale,"dimensions");
+                ok(r.width==size.width()&&r.height==size.height(ratio),"dimensions");
                 ok(r.bytes().length==r.width*r.height/8,"raw packed bytes");
                 ok(c.length==8+r.bytes().length,"one continuous command length");
                 ok((c[0]&255)==29&&(c[1]&255)==118&&(c[2]&255)==48&&(c[3]&255)==0,"GS v 0 header");
