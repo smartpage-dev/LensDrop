@@ -28,6 +28,9 @@ final class GameBoyPhoto48 {
     }
     private GameBoyPhoto48(){}
     static Raster render(byte[] gray,Aspect aspect,Size size,boolean autoLevels,int brightness,int contrastPercent,boolean gentle){
+        return render(gray,aspect,size,autoLevels,brightness,contrastPercent,gentle,false);
+    }
+    static Raster render(byte[] gray,Aspect aspect,Size size,boolean autoLevels,int brightness,int contrastPercent,boolean gentle,boolean balanced){
         if(aspect==null||size==null||gray==null||gray.length!=LOW_WIDTH*aspect.height||brightness< -40||brightness>40||contrastPercent<50||contrastPercent>150)throw new IllegalArgumentException("photo settings bounds");
         int[] hist=new int[256];for(byte v:gray)hist[v&255]++;
         int lo=0,hi=255;
@@ -40,10 +43,10 @@ final class GameBoyPhoto48 {
             int v=gray[y*LOW_WIDTH+x]&255;
             double n=autoLevels&&hi-lo>10?clamp((v-lo)/(double)(hi-lo)):v/255.0;
             if(contrastPercent!=100||brightness!=0)n=clamp((n-.5)*contrastPercent/100.0+.5+brightness/100.0);
-            int level=Math.max(0,Math.min(3,(int)Math.round(n*3+(BAYER[(y%4)*4+x%4]/16.0-.5)*.65)));
+            int level=Math.max(0,Math.min(3,(int)Math.round(n*3+(BAYER[balanced?((x*5+y*7)&15):(y%4)*4+x%4]/16.0-.5)*.65)));
             // Gentle mode alternates dot rows across cells, rather than aligning all
             // dark dots on the same thermal head row. Reference mode is unchanged.
-            int phase=gentle?(x+y)%scale:0;
+            int phase=balanced?((x+x/16+y)%scale):gentle?(x+y)%scale:0;
             for(int dy=0;dy<scale;dy++)for(int dx=0;dx<scale;dx++)if(order[((dy+phase)%scale)*scale+dx]<counts[level]){
                 int px=x*scale+dx,py=y*scale+dy;out[py*stride+(px>>3)]|=(byte)(128>>(px&7));
             }
@@ -54,6 +57,14 @@ final class GameBoyPhoto48 {
     /** Synthetic diagnostic. Vertical rails should remain uninterrupted; no horizontal seam is intentional.
      * Four tone bars at top, gradient below. Gentle mode avoids a full-solid-black slab. */
     static Raster diagnostic(Aspect aspect,Size size,boolean gentle){return render(diagnosticGray(aspect),aspect,size,false,0,100,gentle);}
+    static Raster diagnosticBalanced(Aspect aspect,Size size,boolean gentle,boolean balanced){
+        byte[] gray=new byte[LOW_WIDTH*aspect.height];int[] tones={40,80,120,160,200,230};
+        for(int y=0;y<aspect.height;y++)for(int x=0;x<LOW_WIDTH;x++){
+            int v=y<aspect.height*3/4?tones[Math.min(5,y*8/aspect.height)]:x<64?0:128;
+            if(x<2||x>=126)v=0;gray[y*LOW_WIDTH+x]=(byte)v;
+        }
+        return render(gray,aspect,size,false,0,100,gentle,balanced);
+    }
     static byte[] diagnosticGray(Aspect aspect){
         byte[] gray=new byte[LOW_WIDTH*aspect.height];int[] levels={16,88,168,248};
         for(int y=0;y<aspect.height;y++)for(int x=0;x<LOW_WIDTH;x++){

@@ -23,10 +23,13 @@ final class TicketPreview48 {
         LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setBackgroundColor(Color.WHITE);int padding=dp(a,12);body.setPadding(padding,padding,padding,padding);
         for(TicketPacket48.Row r:snapshot.top)row(a,body,r.text,r.align);
         if(snapshot.raster!=null){View image=new RasterView(a,snapshot.raster,snapshot.photoAlign);body.addView(image,new LinearLayout.LayoutParams(-1,-2));}
+        if(snapshot.raster!=null)gap(a,body,snapshot.layout.photoGap);
         TextView qr=new TextView(a);qr.setText("NATIVE QR\n(actual code on paper)");qr.setGravity(Gravity.CENTER);qr.setTypeface(Typeface.MONOSPACE);qr.setTextColor(Color.BLACK);qr.setBackgroundColor(0xffeeeeee);body.addView(qr,new LinearLayout.LayoutParams(-1,dp(a,100)));
+        gap(a,body,snapshot.layout.footerGap);
         for(TicketPacket48.Row r:snapshot.bottom)row(a,body,r.text,r.align);
         return body;
     }
+    private static void gap(Activity a,LinearLayout b,int dots){if(dots>0){View v=new View(a);b.addView(v,new LinearLayout.LayoutParams(-1,dp(a,Math.max(1,dots/2))));}}
     private static final class RasterView extends View {
         final GameBoyPhoto48.Raster raster;final TicketLayout48.Align align;final Bitmap bitmap;final Paint paint=new Paint();
         RasterView(Activity a,GameBoyPhoto48.Raster r,TicketLayout48.Align alignment){super(a);raster=r;align=alignment;bitmap=TicketBitmap48.bitmap(r);paint.setFilterBitmap(false);paint.setAntiAlias(false);setContentDescription("Exact "+r.width+" by "+r.height+" monochrome ticket bitmap");}

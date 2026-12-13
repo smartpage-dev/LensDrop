@@ -14,8 +14,8 @@ checks={
  'Guest processing runs in same media lane with camera guard': 'inlineGuest.processOne(receipts,this::mediaGuard)' in s and 'guard(gate)' in g and 'TransferLane.enter()' in g,
  'Guest target persists and is verified against receipt before confirmation': 'journal.pin(photo,target)' in g and 'journal.confirmCaptureGroup(capture,target)' in g and 'UsbGuestRules.pinned(captureGroup(id),group)' in j,
  'Inline guest path uses same-host dialogs, never opens another Activity for QR/ticket': 'GuestQrDialog.show(host' in g and 'tickets.confirm(g)' in g and 'startActivity' not in g and 'startActivity' not in t,
- 'Ticket ledger records immutable intent, no automatic resend': all(x in t for x in ('ledger.create(scope,id,delivery,label,url,printer,null)','ledger.claim(scope,id)','sent_unconfirmed','outcome_unknown','TicketTransport.BUSY.compareAndSet')),
- 'Ticket stopped on foreground or thermal restriction': 'inlineGuest.pause();' in s and 'thermalDecision().media!=UsbThermalPolicy.Reason.NONE' in s and 'op.cancel()' in t,
+ 'Ticket ledger records immutable intent, no automatic resend': all(x in t for x in ('ledger.create(scope,id,delivery,label,url,printer,null,prepared.profile.name())','ledger.claim(scope,id)','sent_unconfirmed','outcome_unknown','TicketTransport.BUSY.compareAndSet')),
+ 'Ticket stops on thermal restriction or destruction; temporary pause is allowed': 'inlineGuest.pause();' in s and 'thermalDecision().media!=UsbThermalPolicy.Reason.NONE' in s and 'op.cancel()' in t and 'sendBound(printer)' in t and 'inlineGuest.close()' in s,
  'Legacy group receiver not mutated by new guest code': 'WatchLedger' not in g and '/publish' not in g and '/release' not in g,
  'New diagnostic summary exposes no identity values': 'put("live_pending_delivery_intents",pendingLiveRequests().size())' in j,
 }

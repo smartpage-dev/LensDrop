@@ -106,3 +106,6 @@ See repository root `START_LensDrop_Beta44.md`. Code 39, same experimental/lensd
 See [START_LensDrop_Beta47.md](../../START_LensDrop_Beta47.md) for S5IIX profile and QR Ticket Designer testing.
 
 See [START_LensDrop_Beta48.md](../../START_LensDrop_Beta48.md) for the cumulative Game Boy ticket designer and diagnostic print.
+
+## Beta 4.8.1
+See [START_LensDrop_Beta481.md](../../START_LensDrop_Beta481.md) for audit repairs, profile qualification and field tests.

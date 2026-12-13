@@ -30,6 +30,15 @@ final class CloudApi implements AutoCloseable {
         @Override public void onLost(Network network){if(network.equals(cell))cell=null;}
     };
     private boolean registered;
+    long lastHeaderWaitMs=-1,lastRequestToHeadersMs=-1,lastBodyWriteMs=-1;
+    boolean lastTicketOverlap;
+    interface Timing {void record(int category,long total,long headers,long body,boolean overlap);}
+    private Timing timing;
+    void timing(Timing listener){timing=listener;}
+    private static int category(String route,String chunkHash){return chunkHash!=null?1:"/v1/device".equals(route)?2:route.startsWith("/v1/uploads")?3:4;}
+    int networkCode(){try{Network n=manager.getActiveNetwork();return type(n==null?null:manager.getNetworkCapabilities(n));}catch(RuntimeException e){return 0;}}
+    int networkValidated(){try{Network n=manager.getActiveNetwork();NetworkCapabilities c=n==null?null:manager.getNetworkCapabilities(n);return c!=null&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0;}catch(RuntimeException e){return 0;}}
+    private static int type(NetworkCapabilities c){return c==null?0:c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)?3:c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)?1:c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)?2:4;}
     CloudApi(Context context,String base,String token,boolean allowCellular)throws Exception{
         URL url=new URL(base);
         if(!url.getProtocol().equals("https")||url.getUserInfo()!=null||url.getQuery()!=null||url.getRef()!=null||(!url.getPath().isEmpty()&&!url.getPath().equals("/")))throw new IllegalArgumentException("Use an HTTPS server origin");
@@ -74,6 +83,8 @@ final class CloudApi implements AutoCloseable {
     JSONObject call(String route,JSONObject body)throws Exception{return request(route,body==null?null:body.toString().getBytes(StandardCharsets.UTF_8),null);}
     JSONObject chunk(String route,byte[] body)throws Exception{return request(route,body,sha(body));}
     private JSONObject request(String route,byte[] body,String chunkHash)throws Exception{
+        lastHeaderWaitMs=-1;lastRequestToHeadersMs=-1;lastBodyWriteMs=-1;long began=android.os.SystemClock.elapsedRealtime();
+        long ticketEpoch=TicketOverlap481.GENERATION.get();boolean ticketAtStart=TicketOverlap481.WRITING.get();
         HttpURLConnection c=connection(new URL(base+route));
         try{
             c.setConnectTimeout(15000);c.setReadTimeout(45000);c.setInstanceFollowRedirects(false);
@@ -83,9 +94,9 @@ final class CloudApi implements AutoCloseable {
                 c.setDoOutput(true);c.setFixedLengthStreamingMode(body.length);
                 c.setRequestProperty("Content-Type",chunkHash==null?"application/json":"application/octet-stream");
                 if(chunkHash!=null)c.setRequestProperty("X-Chunk-SHA256",chunkHash);
-                try(OutputStream out=c.getOutputStream()){out.write(body);}
+                long writing=android.os.SystemClock.elapsedRealtime();try(OutputStream out=c.getOutputStream()){out.write(body);}lastBodyWriteMs=android.os.SystemClock.elapsedRealtime()-writing;
             }
-            int status=c.getResponseCode();InputStream stream=status>=400?c.getErrorStream():c.getInputStream();
+            long waiting=android.os.SystemClock.elapsedRealtime();int status=c.getResponseCode();lastHeaderWaitMs=android.os.SystemClock.elapsedRealtime()-waiting;lastRequestToHeadersMs=android.os.SystemClock.elapsedRealtime()-began;InputStream stream=status>=400?c.getErrorStream():c.getInputStream();
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();
             if(stream!=null)try(InputStream in=stream){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(bytes.size()+n>65536)throw new Failure("response_too_large",false,0);bytes.write(b,0,n);}}
             JSONObject result;
@@ -98,7 +109,7 @@ final class CloudApi implements AutoCloseable {
                 throw new Failure(code,retry,delay);
             }
             return result;
-        }finally{c.disconnect();}
+        }finally{lastTicketOverlap=ticketAtStart||TicketOverlap481.WRITING.get()||ticketEpoch!=TicketOverlap481.GENERATION.get();if(timing!=null)try{timing.record(category(route,chunkHash),android.os.SystemClock.elapsedRealtime()-began,lastRequestToHeadersMs,lastBodyWriteMs,lastTicketOverlap);}catch(RuntimeException ignored){}c.disconnect();}
     }
     static String hex(byte[] bytes){StringBuilder s=new StringBuilder();for(byte b:bytes)s.append(String.format(Locale.ROOT,"%02x",b&255));return s.toString();}
     static String sha(byte[] bytes)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(bytes));}

@@ -29,8 +29,9 @@ final class TicketArtwork {
         if(!c.prefs.edit().putString(key(scope,"v2"),out.toString()).commit())throw new IOException("Could not save layout");
     }
     static final class Prepared {
-        final TicketPacket48.Snapshot snapshot;final Selection selection;final String note;
-        Prepared(TicketPacket48.Snapshot snapshot,Selection s,String n){this.snapshot=snapshot;selection=s;note=n;}
+        final TicketPacket48.Snapshot snapshot;final Selection selection;final String note; final TicketWirePacing.Profile profile;private final String base,secret,iv;
+        Prepared(TicketPacket48.Snapshot snapshot,Selection s,String n,TicketWirePacing.Profile profile,Config c){base=c.get("base");secret=c.get("secret");iv=c.get("iv");this.snapshot=snapshot;selection=s;this.profile=profile;note=n+"\nPhoto send profile: "+profile+(profile!=snapshot.layout.profile?" (requested profile not qualified for this raster; Safe fallback)":"")+". Confirm this one send.";}
+        boolean credentials(Config c){return base.equals(c.get("base"))&&secret.equals(c.get("secret"))&&iv.equals(c.get("iv"));}
         byte[] packet(){return snapshot.bytes();}
         void recheck(QueueDb q,String scope,String delivery,String url)throws Exception{if(selection!=null&&!selection.same(TicketPhotoSelection.find(q,scope,delivery,url,selection.job)))throw new IllegalStateException("Ticket photo assignment changed. Reopen preview.");}
     }
@@ -40,7 +41,8 @@ final class TicketArtwork {
             if(safe.getAsBoolean())try{Selection candidate=TicketPhotoSelection.find(q,scope,delivery,url,null);if(candidate!=null){Bitmap b=localPhoto(c,scope,candidate,safe);if(b!=null)try{if(safe.getAsBoolean()){r=TicketBitmap48.render(b,l);s=candidate;note=candidate.group?"Latest locally assigned photo in this group; inspect before printing.":"Selected Single photo; inspect before printing.";}}finally{b.recycle();}}}catch(Exception e){/* Explicit QR-only fallback, no guessed image. */}
         }
         if(!safe.getAsBoolean()||!scope.equals(config.get("scope")))throw new IllegalStateException("Event or screen changed. Reopen preview.");
-        return new Prepared(TicketPacket48.prepare(scope,id,delivery,label,url,config.get("event"),l,r,l.photo&&r==null),s,note);
+        TicketPacket48.Snapshot snap=TicketPacket48.prepare(scope,id,delivery,label,url,config.get("event"),l,r,l.photo&&r==null);
+        return new Prepared(snap,s,note,TicketProfileGate481.selected(config,scope,config.get("ticket_printer"),snap),config);
     }
     private static Bitmap localPhoto(Context c,String scope,Selection s,BooleanSupplier safe)throws Exception{
         if(!scope.equals(new Config(c).get("scope"))||!safe.getAsBoolean())return null;

@@ -92,9 +92,11 @@ final class DirectPtpSession implements AutoCloseable {
             public void close(){request.close();}
         });
     }
-    private IOException completionError(UsbRequest returned){return new IOException(!physicallyAttached.getAsBoolean()?"USB detached during request completion":returned==null?"USB request returned no completion while attached; reconnect and reconcile":"Unexpected foreign USB request completion while attached; reconnect and reconcile");}
+    private long lastEventMs;
+    static final class NullCompletion extends IOException {final long idleMs;NullCompletion(long idle){super("USB request returned no completion while attached; reconnect and reconcile");idleMs=idle;}}
+    private IOException completionError(UsbRequest returned){if(returned==null&&physicallyAttached.getAsBoolean())return new NullCompletion(lastEventMs==0?-1:Math.max(0,android.os.SystemClock.elapsedRealtime()-lastEventMs));return new IOException(!physicallyAttached.getAsBoolean()?"USB detached during request completion":returned==null?"USB request returned no completion while attached; reconnect and reconcile":"Unexpected foreign USB request completion while attached; reconnect and reconcile");}
     private void observeAutomatic(PtpWire.Event e,boolean ready,AutoIntake intake,StringBuilder log,long start)throws IOException{
-        boolean fresh=e.code==0xc108&&seen.record(e);
+        lastEventMs=android.os.SystemClock.elapsedRealtime();boolean fresh=e.code==0xc108&&seen.record(e);
         if(e.objectAdded()){
             log.append(String.format(Locale.ROOT,"\nAUTO %s +%dms event %04x tx=%08x handle=%s",ready?"ARMED":"DRAIN",android.os.SystemClock.elapsedRealtime()-start,e.code,e.tx,e.params.length>0?PtpWire.hex(e.params[0]):"none"));
             intake.observe(e,fresh);
@@ -105,7 +107,7 @@ final class DirectPtpSession implements AutoCloseable {
         if(!hasEvents()||!standard)throw new IOException("Open PTP with interrupt endpoint first");
         if(info==null||!info.supports(0x1008)||!info.supports(0x1009))throw new IOException("Object read operations unavailable");
         long start=android.os.SystemClock.elapsedRealtime(),last=start;int count=0;boolean ready=false;seen.drain();BurstSchedule schedule=new BurstSchedule(quietMs);
-        InterruptPump reader=interruptReader();
+        lastEventMs=android.os.SystemClock.elapsedRealtime();InterruptPump reader=interruptReader();
         try(InterruptPump owned=reader){
             while(true){
                 guard.check();tick.sample();long now=android.os.SystemClock.elapsedRealtime();

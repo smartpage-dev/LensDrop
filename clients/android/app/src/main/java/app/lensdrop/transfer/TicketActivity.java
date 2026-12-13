@@ -37,7 +37,7 @@ public final class TicketActivity extends Activity {
     private TextView status,details;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private volatile TicketTransport operation;
-    private volatile boolean foreground;
+    private volatile boolean foreground,confirmedSend;
     private String exportScope;
     private String pinnedDelivery,pinnedScope;
     private interface Action{void run()throws Exception;}
@@ -83,7 +83,7 @@ public final class TicketActivity extends Activity {
     }
     private void refresh(){work(this::refreshNow);}
     private void refreshNow()throws Exception{
-        String scope=config.get("scope"),printer=config.get("ticket_printer_name");String body="Printer: "+(printer.isEmpty()?"not selected":printer)+"\nNo background ticket sending. Leave this screen to stop its connection.";
+        String scope=config.get("scope"),printer=config.get("ticket_printer_name");String body="Printer: "+(printer.isEmpty()?"not selected":printer)+"\nConfirmed sends may finish through a temporary pause; leaving/destroying this screen stops transmission. No automatic replay.";
         if(!scope.isEmpty())try(QueueDb q=new QueueDb(this)){WatchLedger w=new WatchLedger(q);JSONObject shown=w.group(scope,w.shown(scope)),active=w.group(scope,w.active(scope));body+="\nShowing QR: "+(shown==null?"none":shown.getString("label"))+"\nReceiving: "+(w.mode(scope).equals("single")?"single-photo candidates":active==null?"none":active.getString("label"));}
         if(pinnedDelivery!=null){JSONObject pinned=null;if(scope.equals(pinnedScope)){try(QueueDb q=new QueueDb(this)){pinned=new WatchLedger(q).group(scope,pinnedDelivery);}if(pinned==null)pinned=UsbGuestJournal.cached(this,scope,pinnedDelivery);}body+="\nPinned guest: "+(pinned==null?"unavailable":pinned.optString("label"))+" (not receiving selection)";}
         final String message=body;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())details.setText(message);});
@@ -125,29 +125,29 @@ public final class TicketActivity extends Activity {
         if(!foreground||!allowed()){ticketTrace(scope,Flow.TICKET_REJECTED,1);say("Ticket not sent: foreground screen and Bluetooth permission required.");return;}
         if(!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer)){ticketTrace(scope,Flow.TICKET_REJECTED,2);say("Event/printer changed. Reopen preview.");return;}
         if(!TicketTransport.BUSY.compareAndSet(false,true)){ticketTrace(scope,Flow.TICKET_REJECTED,2);say("Another ticket operation is active; nothing added.");return;}
-        TicketTransport op=new TicketTransport();operation=op;final long started=System.currentTimeMillis();say("Saving immutable ticket, then connecting. Do not press again. Check paper after sending.");
+        TicketTransport op=new TicketTransport();operation=op;confirmedSend=true;TicketAwake481.start(this);String base=config.get("base"),secret=config.get("secret"),iv=config.get("iv");java.util.function.BooleanSupplier sendGuard=()->!isFinishing()&&!isDestroyed()&&allowed()&&scope.equals(config.get("scope"))&&printer.equals(config.get("ticket_printer"))&&base.equals(config.get("base"))&&secret.equals(config.get("secret"))&&iv.equals(config.get("iv"))&&prepared.credentials(config);op.configure(prepared.profile,sendGuard,(a,b,c)->say(TicketTransport.progressText(a,b,c)));final long started=System.currentTimeMillis();say("Saving immutable ticket, then connecting. Do not press again. Check paper after sending.");
         work(()->{
             boolean claimed=false;int phase=1;String outcome="failed_before_send";
             try(QueueDb q=new QueueDb(this)){
                 TicketLedger ledger=new TicketLedger(q);
-                if(!foreground||!config.get("scope").equals(scope)||!config.get("ticket_printer").equals(printer))throw new IllegalStateException("Event, printer or foreground changed before dispatch");
-                prepared.recheck(q,scope,delivery,url);ledger.create(scope,id,delivery,label,url,printer,parent);ticketTrace(scope,Flow.TICKET_LEDGER_SAVED,0);claimed=ledger.claim(scope,id);
+                if(!sendGuard.getAsBoolean())throw new IllegalStateException("Event, printer or foreground changed before dispatch");
+                prepared.recheck(q,scope,delivery,url);ledger.create(scope,id,delivery,label,url,printer,parent,prepared.profile.name());ticketTrace(scope,Flow.TICKET_LEDGER_SAVED,0);claimed=ledger.claim(scope,id);
                 if(!claimed){say("This saved ticket has already been attempted. No automatic resend.");return;}
                 byte[] packet=prepared.packet();
-                phase=2;ticketTrace(scope,Flow.TICKET_CONNECT,0);if(!foreground)op.cancel();op.connect(adapter(),printer);ticketTrace(scope,Flow.TICKET_CONNECTED,0);phase=3;prepared.recheck(q,scope,delivery,url);if(!foreground||!scope.equals(config.get("scope"))||!printer.equals(config.get("ticket_printer")))throw new IllegalStateException("Ticket context changed");ticketTrace(scope,Flow.TICKET_WRITE,0);op.send(packet);
+                phase=2;ticketTrace(scope,Flow.TICKET_CONNECT,0);if(!sendGuard.getAsBoolean())op.cancel();op.connect(adapter(),printer);ticketTrace(scope,Flow.TICKET_CONNECTED,0);phase=3;prepared.recheck(q,scope,delivery,url);if(prepared.profile!=TicketWirePacing.Profile.SAFE&&TicketProfileGate481.selected(config,scope,printer,prepared.snapshot)!=prepared.profile)throw new IllegalStateException("Printer qualification changed; reopen preview");if(!sendGuard.getAsBoolean())throw new IllegalStateException("Ticket context changed");ticketTrace(scope,Flow.TICKET_WRITE,0);op.send(packet);
                 ledger.end(scope,id,"sent_unconfirmed",null);outcome="sent_unconfirmed";ticketTrace(scope,Flow.TICKET_SENT,0);say("Ticket "+id.substring(0,8)+" sent. Physical outcome UNCONFIRMED. Inspect paper, scan QR with another phone and record its exact-link result in Ticket history.");
             }catch(Exception e){outcome=op.writeAttempted()?"outcome_unknown":"failed_before_send";
                 ticketTrace(scope,op.writeAttempted()?Flow.TICKET_UNKNOWN:Flow.TICKET_FAILED_BEFORE_SEND,phase);
                 if(claimed)try(QueueDb q=new QueueDb(this)){new TicketLedger(q).end(scope,id,op.writeAttempted()?"outcome_unknown":"failed_before_send",op.writeAttempted()?"connection_interrupted":"connect_or_permission");}catch(Exception ignored){}
                 say(op.writeAttempted()?"Outcome UNKNOWN: some/all bytes may have reached the printer. Check paper before any explicit reprint. Nothing will retry automatically.":"Not sent to printer. Check connection/permission or changed selection. Open history before making a new explicit attempt.");
-            }finally{TicketPrintReport48.record(this,scope,prepared.snapshot,outcome,started);op.close();if(operation==op)operation=null;TicketTransport.BUSY.set(false);refresh();}
+            }finally{if(!"sent_unconfirmed".equals(outcome)&&prepared.profile!=TicketWirePacing.Profile.SAFE)TicketProfileGate481.invalidate(config,scope,printer,prepared.snapshot);TicketPrintReport48.record(this,scope,prepared.snapshot,outcome,started,op);op.close();if(operation==op)operation=null;confirmedSend=false;TicketTransport.BUSY.set(false);TicketAwake481.end(this);refresh();}
         });
     }
     private void history(int offset){
         final String scope=config.get("scope");if(scope.isEmpty()){say("Pair an event first.");return;}
         work(()->{try(QueueDb q=new QueueDb(this)){
             JSONArray rows=new TicketLedger(q).history(scope,offset);String[] labels=new String[rows.length()+1];
-            for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);labels[i]=r.getString("label")+" / "+r.getString("id").substring(0,8)+"\n"+r.getString("state")+" / "+r.getString("observation");}labels[rows.length()]="Older tickets...";
+            for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);labels[i]=r.getString("label")+" / "+r.getString("id").substring(0,8)+"\n"+r.getString("state")+" / "+r.getString("observation")+" / "+r.optString("wire_profile","SAFE");}labels[rows.length()]="Older tickets...";
             runOnUiThread(()->{if(!foreground||isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle("Tickets: current event/device only").setItems(labels,(d,n)->{if(n==rows.length()){history(offset+50);return;}try{JSONObject r=rows.getJSONObject(n);String[] actions={"Record physical observation","Reprint SAME guest link (new explicit attempt)"};new AlertDialog.Builder(this).setTitle(r.getString("label")).setItems(actions,(x,a)->{if(!config.get("scope").equals(scope)){say("Event changed; reopen history.");return;}try{if(a==0)observe(scope,r);else {if("sending".equals(r.getString("state")))throw new IllegalStateException("Wait until sending ends");preview(r);}}catch(Exception e){say(safeMessage(e));}}).setNegativeButton("Close",null).show();}catch(Exception e){say("Ticket history unavailable; no data was deleted.");}}).setNegativeButton("Close",null).show();});
         }});
     }
@@ -159,7 +159,9 @@ public final class TicketActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=64||result!=RESULT_OK||data==null||data.getData()==null||exportScope==null)return;final String scope=exportScope;final android.net.Uri dest=data.getData();work(()->{try(QueueDb q=new QueueDb(this);OutputStream out=getContentResolver().openOutputStream(dest)){if(out==null)throw new IllegalStateException("Export destination unavailable");out.write(new TicketLedger(q).diagnostics(scope).toString(2).getBytes(StandardCharsets.UTF_8));say("Redacted count snapshot exported. No guest URL, token, address or photograph included.");}});}
     @Override protected void onStart(){super.onStart();foreground=true;}
     @Override protected void onResume(){super.onResume();foreground=true;}
-    @Override protected void onPause(){foreground=false;TicketTransport op=operation;if(op!=null)op.cancel();super.onPause();}
-    @Override protected void onStop(){foreground=false;TicketTransport op=operation;if(op!=null)op.cancel();super.onStop();}
+    @Override protected void onPause(){foreground=false;TicketTransport op=operation;if(op!=null&&!confirmedSend)op.cancel();super.onPause();}
+    @Override protected void onStop(){foreground=false;TicketTransport op=operation;if(op!=null&&!confirmedSend)op.cancel();super.onStop();}
+    @Override public void onBackPressed(){if(confirmedSend&&operation!=null){new AlertDialog.Builder(this).setTitle("Ticket still sending").setMessage("Leaving stops this send. Inspect paper before any reprint.").setNegativeButton("Stay",null).setPositiveButton("Stop and leave",(d,n)->{operationCancel();finish();}).show();}else super.onBackPressed();}
+    private void operationCancel(){TicketTransport op=operation;if(op!=null)op.cancel();}
     @Override protected void onDestroy(){TicketTransport op=operation;if(op!=null)op.cancel();io.shutdown();super.onDestroy();}
 }

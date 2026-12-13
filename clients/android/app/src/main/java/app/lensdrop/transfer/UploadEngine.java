@@ -45,7 +45,7 @@ final class UploadEngine implements AutoCloseable {
             queue.recoverParkedLinks(boundScope);
             if(!config.prefs.edit().putBoolean(recoveryKey,true).commit())throw new IllegalStateException("Could not persist one-time QR recovery marker");
         }
-        boundBase=config.get("base");boundSecret=config.get("secret");boundIv=config.get("iv");api=new CloudApi(context,boundBase,config.token(),config.cellular());
+        boundBase=config.get("base");boundSecret=config.get("secret");boundIv=config.get("iv");api=new CloudApi(context,boundBase,config.token(),config.cellular());if(usb)api.timing((kind,total,headers,body,overlap)->{UsbDiagnostics.flow(this.context,boundScope,Flow.AUTO_HTTP_REQUEST,kind,total);UsbDiagnostics.flow(this.context,boundScope,Flow.AUTO_HTTP_HEADERS,headers,body);});
     }
     void tick(){
         if(stopped||!config.active()||!boundScope.equals(config.get("scope"))||!TransferLane.enter())return;
@@ -163,7 +163,7 @@ final class UploadEngine implements AutoCloseable {
     private void transfer(QueueDb.Job j){
         long began=SystemClock.elapsedRealtime();autoTrace(Flow.AUTO_UPLOAD_START,j.size,0);
         try{
-            checkUsb();if(!j.scope.equals(boundScope))throw new CloudApi.Failure("queue_scope_mismatch",false,0);
+            checkUsb();if(!j.scope.equals(boundScope))throw new CloudApi.Failure("queue_scope_mismatch",false,0);if(usbGuard!=null)autoTrace(Flow.AUTO_NETWORK_START,api.networkCode(),api.networkValidated());
             if(j.delivery!=null&&!j.archivePrivate&&j.upload==null){
                 if(queue.waitingGroupRegistration(boundScope,j.delivery))throw new CloudApi.Failure("group_registration_pending",true,5000);
                 JSONObject ident=api.call("/v1/device",null);if(ident.optJSONObject("capabilities")==null||!ident.getJSONObject("capabilities").optBoolean("personal_delivery_v1"))throw new CloudApi.Failure("personal_delivery_requires_h4",false,0);}
@@ -188,7 +188,7 @@ final class UploadEngine implements AutoCloseable {
                     checkTransferGate();
                     long offset=r.getLong("offset");if(offset<0||offset%CHUNK!=0)throw new CloudApi.Failure("invalid_server_offset",false,0);
                     byte[] bytes=new byte[(int)Math.min(CHUNK,j.size-offset)];in.seek(offset);in.readFully(bytes);
-                    long chunkStarted=SystemClock.elapsedRealtime();checkUsb();r=api.chunk("/v1/uploads/"+uid+"/chunks?offset="+offset,bytes);autoTrace(Flow.AUTO_CHUNK,bytes.length,SystemClock.elapsedRealtime()-chunkStarted);
+                    long chunkStarted=SystemClock.elapsedRealtime();checkUsb();r=api.chunk("/v1/uploads/"+uid+"/chunks?offset="+offset,bytes);long chunkMs=SystemClock.elapsedRealtime()-chunkStarted;autoTrace(Flow.AUTO_CHUNK,bytes.length,chunkMs);autoTrace(Flow.AUTO_CHUNK_HTTP,api.lastHeaderWaitMs,api.lastTicketOverlap?1:0);if(usbGuard!=null)TransferSpeed481.sample(boundScope,bytes.length,chunkMs);
                     if(r.getLong("offset")<=offset)throw new CloudApi.Failure("server_no_progress",true,5000);
                     update.clear();update.put("offset",r.getLong("offset"));update.put("last_progress",System.currentTimeMillis());queue.update(j.id,update);
                 }

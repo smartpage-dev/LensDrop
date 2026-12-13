@@ -21,7 +21,7 @@ final class TicketBitmap48 {
             canvas.drawBitmap(original,null,new RectF((w-tw)/2,(h-th)/2,(w+tw)/2,(h+th)/2),new Paint(Paint.FILTER_BITMAP_FLAG));
             int[] rgba=new int[w*h];low.getPixels(rgba,0,w,0,0,w,h);byte[] gray=new byte[w*h];
             for(int i=0;i<gray.length;i++){int c=rgba[i];gray[i]=(byte)Math.round(.299*((c>>16)&255)+.587*((c>>8)&255)+.114*(c&255));}
-            return GameBoyPhoto48.render(gray,layout.aspect,layout.size,layout.autoLevels,layout.brightness,layout.contrast,layout.gentle);
+            return GameBoyPhoto48.render(gray,layout.aspect,layout.size,layout.autoLevels,layout.brightness,layout.contrast,layout.gentle,layout.rowBalanced);
         }finally{low.recycle();}
     }
     static Bitmap bitmap(GameBoyPhoto48.Raster raster){

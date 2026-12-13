@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess, tempfile, textwrap
 SRC=Path(__file__).resolve().parents[1]/'app/src/main/java/app/lensdrop/transfer/CloudApi.java'
 STUBS={
+'android/os/SystemClock.java':'package android.os; public class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}}',
 'android/content/Context.java':'''package android.content;
 import android.net.ConnectivityManager;
 public class Context {public ConnectivityManager manager;
@@ -15,7 +16,7 @@ public class Context {public ConnectivityManager manager;
 'android/net/NetworkCapabilities.java':'''package android.net;
 public class NetworkCapabilities {
  public static final int NET_CAPABILITY_VALIDATED=1,NET_CAPABILITY_NOT_METERED=2,NET_CAPABILITY_INTERNET=3;
- public static final int TRANSPORT_CELLULAR=4,TRANSPORT_VPN=5;
+ public static final int TRANSPORT_CELLULAR=4,TRANSPORT_VPN=5,TRANSPORT_WIFI=6;
  public boolean validated,metered,vpn;
  public NetworkCapabilities(boolean v,boolean m,boolean p){validated=v;metered=m;vpn=p;}
  public boolean hasCapability(int n){return n==1?validated:n==2?!metered:n==3;}
@@ -97,7 +98,7 @@ with tempfile.TemporaryDirectory(prefix='lensdrop-network-policy-') as tmp:
  for rel,body in STUBS.items():
   p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(textwrap.dedent(body))
  classes=root/'classes'
- cmd=['javac','--release','17','-d',str(classes),str(SRC)]+[str(root/p) for p in STUBS]
+ cmd=['javac','--release','17','-d',str(classes),str(SRC),str(SRC.with_name("TicketOverlap481.java"))]+[str(root/p) for p in STUBS]
  result=subprocess.run(cmd,capture_output=True,text=True,timeout=45)
  if result.returncode:raise SystemExit('Java compile failed:\n'+result.stderr)
  result=subprocess.run(['java','-cp',str(classes),'app.lensdrop.transfer.CloudNetworkTest'],capture_output=True,text=True,timeout=20)
@@ -107,7 +108,7 @@ with tempfile.TemporaryDirectory(prefix='lensdrop-network-policy-') as tmp:
  source=SRC.read_text();needle='return (HttpURLConnection)active.openConnection(url);'
  bad=source.replace(needle,'if(!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)&&!allowCellular)throw new Failure("mobile_data_not_allowed",true,30000);\n            '+needle,1)
  q=root/'CloudApi.java';q.write_text(bad)
- neg=subprocess.run(['javac','--release','17','-d',str(classes),str(q)]+[str(root/p) for p in STUBS],capture_output=True,text=True,timeout=45)
+ neg=subprocess.run(['javac','--release','17','-d',str(classes),str(q),str(SRC.with_name("TicketOverlap481.java"))]+[str(root/p) for p in STUBS],capture_output=True,text=True,timeout=45)
  if neg.returncode:raise SystemExit('Negative control did not compile: '+neg.stderr)
  neg=subprocess.run(['java','-cp',str(classes),'app.lensdrop.transfer.CloudNetworkTest'],capture_output=True,text=True,timeout=20)
  assert neg.returncode!=0 and 'mobile_data_not_allowed' in neg.stderr,neg.stderr

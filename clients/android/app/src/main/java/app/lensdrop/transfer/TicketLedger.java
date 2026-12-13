@@ -25,6 +25,10 @@ final class TicketLedger {
         return token!=null&&official!=null&&official.matches("S[0-9]{4,8}")&&TicketProtocol.earlySingleLabel(job).equals(label);
     }
     void create(String scope,String id,String delivery,String label,String url,String printer,String parent)throws Exception{
+        create(scope,id,delivery,label,url,printer,parent,"SAFE");
+    }
+    void create(String scope,String id,String delivery,String label,String url,String printer,String parent,String profile)throws Exception{
+        if(!"SAFE".equals(profile)&&!"BALANCED".equals(profile)&&!"FAST".equals(profile))throw new IllegalArgumentException("Ticket profile");
         TicketProtocol.packet(scope,id,delivery,label,url);TicketProtocol.printer(printer);if(parent!=null)TicketProtocol.uuid(parent);
         SQLiteDatabase d=db();d.beginTransaction();try{
             JSONObject previous=parent==null?null:get(scope,parent);
@@ -48,9 +52,12 @@ final class TicketLedger {
                 }
             }
             JSONObject old=get(scope,id);
-            if(old!=null){if(!old.getString("delivery_id").equals(delivery)||!old.getString("guest_url").equals(url)||!old.getString("printer").equals(printer)||!old.getString("label").equals(label)||!(parent==null?!old.has("parent_id"):parent.equals(old.optString("parent_id"))))throw new IllegalStateException("Ticket ID conflict");d.setTransactionSuccessful();return;}
+            if(old!=null){if(!profile.equals(old.optString("wire_profile"))||!old.getString("delivery_id").equals(delivery)||!old.getString("guest_url").equals(url)||!old.getString("printer").equals(printer)||!old.getString("label").equals(label)||!(parent==null?!old.has("parent_id"):parent.equals(old.optString("parent_id"))))throw new IllegalStateException("Ticket ID conflict");d.setTransactionSuccessful();return;}
             long now=System.currentTimeMillis();
             d.execSQL("INSERT INTO qr_tickets(id,scope,delivery_id,label,guest_url,printer,parent_id,created,last_change) VALUES(?,?,?,?,?,?,?,?,?)",new Object[]{id,scope,delivery,label,url,printer,parent,now,now});
+            d.execSQL("CREATE TABLE IF NOT EXISTS qr_ticket_wire_profiles(id TEXT PRIMARY KEY,profile TEXT NOT NULL)");
+            d.execSQL("CREATE TRIGGER IF NOT EXISTS qr_ticket_wire_immutable BEFORE UPDATE ON qr_ticket_wire_profiles BEGIN SELECT RAISE(ABORT,'immutable_ticket_wire_profile'); END");
+            d.execSQL("INSERT INTO qr_ticket_wire_profiles(id,profile) VALUES(?,?)",new Object[]{id,profile});
             d.setTransactionSuccessful();
         }finally{d.endTransaction();}
     }
@@ -58,9 +65,11 @@ final class TicketLedger {
         try(Cursor c=db().rawQuery("SELECT id,scope,delivery_id,label,guest_url,printer,parent_id,created,state,observation,error,last_change FROM qr_tickets WHERE scope=? AND id=?",new String[]{scope,id})){
             if(!c.moveToFirst())return null;
             JSONObject o=new JSONObject();String[] keys={"id","scope","delivery_id","label","guest_url","printer","parent_id","created","state","observation","error","last_change"};
-            for(int i=0;i<keys.length;i++){if(i==7||i==11)o.put(keys[i],c.getLong(i));else o.put(keys[i],c.getString(i));}return o;
+            for(int i=0;i<keys.length;i++){if(i==7||i==11)o.put(keys[i],c.getLong(i));else o.put(keys[i],c.getString(i));}o.put("wire_profile",wireProfile(id));return o;
         }
     }
+    private String wireProfile(String id){try(Cursor t=db().rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='qr_ticket_wire_profiles'",null)){if(!t.moveToFirst())return "SAFE";}
+        try(Cursor c=db().rawQuery("SELECT profile FROM qr_ticket_wire_profiles WHERE id=?",new String[]{id})){return c.moveToFirst()?c.getString(0):"SAFE";}}
     boolean claim(String scope,String id){
         SQLiteDatabase d=db();d.beginTransaction();try{
             d.execSQL("UPDATE qr_tickets SET state='sending',last_change=? WHERE scope=? AND id=? AND state='prepared'",new Object[]{System.currentTimeMillis(),scope,id});
