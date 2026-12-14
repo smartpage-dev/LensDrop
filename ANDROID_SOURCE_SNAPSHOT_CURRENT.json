@@ -1,9 +1,9 @@
 {
-  "build_repair": 1,
+  "build_repair": 2,
   "files": {
     ".github/workflows/android-debug.yml": {
       "encoding": "utf8-lf",
-      "sha256": "c343994c5bb26463868143baceb96850c7f03793a09ef868758c43cf54fcc7ea"
+      "sha256": "6d00e7f778e7a77e8140b83d085803c975f1483bc8af894e622f4392a0415d1f"
     },
     "BETA_RELEASE.json": {
       "encoding": "utf8-lf",
