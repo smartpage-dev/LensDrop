@@ -25,7 +25,7 @@ final class TicketBitmap48 {
         }finally{low.recycle();}
     }
     static Bitmap bitmap(GameBoyPhoto48.Raster raster){
-        Bitmap b=Bitmap.createBitmap(raster.width,raster.height,Bitmap.Config.ARGB_8888);
+        Bitmap b=Bitmap.createBitmap(raster.width,raster.height,Bitmap.Config.RGB_565);
         int[] row=new int[raster.width];for(int y=0;y<raster.height;y++){for(int x=0;x<raster.width;x++)row[x]=raster.black(x,y)?Color.BLACK:Color.WHITE;b.setPixels(row,0,raster.width,0,y,raster.width,1);}return b;
     }
 }

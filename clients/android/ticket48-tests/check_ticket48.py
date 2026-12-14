@@ -4,7 +4,7 @@ a=(p/'TicketArtwork.java').read_text();d=(p/'TicketDesignerActivity.java').read_
 checks={
  'Legacy preference namespace retained, new save additive':'key(scope,"v1")' in a and 'TicketLayoutMigration48.from' in a and 'key(scope,"v2")' in a and '.remove(' not in a,
  'Scope checked at save and prepare':'scope.equals(c.get("scope"))' in a and 'scope.equals(config.get("scope"))' in a,
- 'Verified source unchanged':'CopyVerifier.rawHash(f,s.size)' in a and 'UsbDeliverySource.ticketThumbnail' in a and 'selection.same(TicketPhotoSelection.find(' in a,
+ 'Verified source unchanged':'CopyVerifier.rawHash(f,s.size)' in a and 'UsbDeliverySource.verifiedTicketAsset' in a and 'selection.same(TicketPhotoSelection.find(' in a,
  'Production renderer and exact pinned preview':'TicketBitmap48.render(b,l)' in a and 'TicketPreview48.view(a,p.snapshot)' in a and 'snapshot.bytes()' in a,
  'Both routes explicitly confirm fallback':all('Print QR ONLY' in s and 'prepared.recheck' in s and 'prepared.packet()' in s for s in paths),
  'Both routes report unconfirmed outcomes':all('TicketPrintReport48.record' in s and 'sent_unconfirmed' in s and 'outcome_unknown' in s for s in paths),

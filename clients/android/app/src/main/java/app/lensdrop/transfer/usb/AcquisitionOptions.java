@@ -11,6 +11,8 @@ final class AcquisitionOptions {
     static final long MIB=1024L*1024;
     static int capacity(int requested){for(int c:CAPS)if(c==requested)return c;return DEFAULT_MIB;}
     static int delay(boolean fast,int attempt){return fast&&attempt==1?FAST_MS:CONSERVATIVE_MS;}
+    static boolean reusePreflight(boolean verifiedS9,boolean enabled,int attempt,boolean matches,long ageMs){return verifiedS9&&enabled&&attempt==1&&matches&&ageMs>=0&&ageMs<=30000;}
+
     static boolean sameCamera(String original,String candidate){return usableSerial(original)&&usableSerial(candidate)&&original.equals(candidate);}
     private static boolean usableSerial(String serial){return serial!=null&&!serial.trim().isEmpty()&&serial.length()<=256&&!serial.matches("0+")&&!serial.equalsIgnoreCase("unknown")&&!serial.equalsIgnoreCase("null");}
     // The observed S9 2.1 ObjectInfo reported 00010001 although GetStorageIDs returned 00010000.

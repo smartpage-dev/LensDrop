@@ -15,6 +15,8 @@ import app.lensdrop.transfer.TicketPhotoSelection.Selection;
 
 /** Scope-bound layout preferences and immutable in-memory preview/packet. Never fetches an unrelated or cloud photo. */
 final class TicketArtwork {
+    private static final TicketRasterCache491 CACHE=new TicketRasterCache491();
+    static void trimCache(){CACHE.clear();}
     private static final long WATCH_LIMIT=32L*1024*1024;
     private static String key(String scope,String version)throws Exception{if(scope==null||scope.isEmpty())throw new IllegalStateException("Pair an event first.");return "ticket-layout-"+version+"-"+CloudApi.sha(scope.getBytes(StandardCharsets.UTF_8));}
     static TicketLayout48 load(Config c,String scope)throws Exception{
@@ -29,27 +31,43 @@ final class TicketArtwork {
         if(!c.prefs.edit().putString(key(scope,"v2"),out.toString()).commit())throw new IOException("Could not save layout");
     }
     static final class Prepared {
-        final TicketPacket48.Snapshot snapshot;final Selection selection;final String note; final TicketWirePacing.Profile profile;private final String base,secret,iv;
-        Prepared(TicketPacket48.Snapshot snapshot,Selection s,String n,TicketWirePacing.Profile profile,Config c){base=c.get("base");secret=c.get("secret");iv=c.get("iv");this.snapshot=snapshot;selection=s;this.profile=profile;note=n+"\nPhoto send profile: "+profile+(profile!=snapshot.layout.profile?" (requested profile not qualified for this raster; Safe fallback)":"")+". Confirm this one send.";}
+        final TicketPacket48.Snapshot snapshot;final Selection selection;final String note; final TicketWirePacing.Profile profile;private final String base,secret,iv,eventName,noteBase;final TicketRasterCache491.Timing timing;
+        Prepared(TicketPacket48.Snapshot snapshot,Selection s,String n,TicketWirePacing.Profile profile,Config c,String eventName,TicketRasterCache491.Timing timing){base=c.get("base");secret=c.get("secret");iv=c.get("iv");this.snapshot=snapshot;selection=s;this.profile=profile;this.eventName=eventName;this.noteBase=n;this.timing=timing;note=n+"\nPhoto send profile: "+profile+(profile!=snapshot.layout.profile?" (requested profile not qualified for this raster; Safe fallback)":"")+". Confirm this one send.";}
         boolean credentials(Config c){return base.equals(c.get("base"))&&secret.equals(c.get("secret"))&&iv.equals(c.get("iv"));}
         byte[] packet(){return snapshot.bytes();}
+        Prepared reissue(String scope,String id,Config c){
+            if(!credentials(c)||!scope.equals(c.get("scope")))throw new IllegalStateException("Ticket context changed");
+            TicketPacket48.Snapshot next=TicketPacket48.prepare(scope,id,snapshot.delivery,snapshot.label,snapshot.url,eventName,snapshot.layout,snapshot.raster,snapshot.layout.photo&&snapshot.raster==null);
+            TicketRasterCache491.Timing reused=new TicketRasterCache491.Timing();reused.reusedPinned=snapshot.raster!=null;
+            return new Prepared(next,selection,noteBase,TicketProfileGate481.selected(c,scope,c.get("ticket_printer"),next),c,eventName,reused);
+        }
         void recheck(QueueDb q,String scope,String delivery,String url)throws Exception{if(selection!=null&&!selection.same(TicketPhotoSelection.find(q,scope,delivery,url,selection.job)))throw new IllegalStateException("Ticket photo assignment changed. Reopen preview.");}
     }
     static Prepared prepare(Context c,QueueDb q,String scope,String id,String delivery,String label,String url,BooleanSupplier safe)throws Exception{
-        TicketProtocol.packet(scope,id,delivery,label,url);Config config=new Config(c);TicketLayout48 l=load(config,scope);GameBoyPhoto48.Raster r=null;Selection s=null;String note="Photo off (QR-only).";
+        long began=android.os.SystemClock.elapsedRealtime();TicketRasterCache491.Timing timing=new TicketRasterCache491.Timing();TicketProtocol.packet(scope,id,delivery,label,url);Config config=new Config(c);TicketLayout48 l=load(config,scope);GameBoyPhoto48.Raster r=null;Selection s=null;String note="Photo off (QR-only).";
         if(l.photo){note="Photo unavailable or not yet verified. Confirm QR-only, or cancel and try later.";
-            if(safe.getAsBoolean())try{Selection candidate=TicketPhotoSelection.find(q,scope,delivery,url,null);if(candidate!=null){Bitmap b=localPhoto(c,scope,candidate,safe);if(b!=null)try{if(safe.getAsBoolean()){r=TicketBitmap48.render(b,l);s=candidate;note=candidate.group?"Latest locally assigned photo in this group; inspect before printing.":"Selected Single photo; inspect before printing.";}}finally{b.recycle();}}}catch(Exception e){/* Explicit QR-only fallback, no guessed image. */}
+            if(safe.getAsBoolean())try{Selection candidate=TicketPhotoSelection.find(q,scope,delivery,url,null);if(candidate!=null){r=renderPhoto(c,scope,candidate,l,safe,timing);if(r!=null&&safe.getAsBoolean()){s=candidate;note=candidate.group?"Latest locally assigned photo in this group; inspect before printing.":"Selected Single photo; inspect before printing.";}else r=null;}}catch(Exception e){r=null;s=null;/* Explicit QR-only fallback, no guessed image. */}
         }
         if(!safe.getAsBoolean()||!scope.equals(config.get("scope")))throw new IllegalStateException("Event or screen changed. Reopen preview.");
-        TicketPacket48.Snapshot snap=TicketPacket48.prepare(scope,id,delivery,label,url,config.get("event"),l,r,l.photo&&r==null);
-        return new Prepared(snap,s,note,TicketProfileGate481.selected(config,scope,config.get("ticket_printer"),snap),config);
+        String eventName=config.get("event");TicketPacket48.Snapshot snap=TicketPacket48.prepare(scope,id,delivery,label,url,eventName,l,r,l.photo&&r==null);
+        timing.totalMs=android.os.SystemClock.elapsedRealtime()-began;
+        return new Prepared(snap,s,note,TicketProfileGate481.selected(config,scope,config.get("ticket_printer"),snap),config,eventName,timing);
+    }
+    private static long now(){return android.os.SystemClock.elapsedRealtime();}
+    private static GameBoyPhoto48.Raster renderPhoto(Context c,String scope,Selection s,TicketLayout48 l,BooleanSupplier safe,TicketRasterCache491.Timing timing)throws Exception{
+        Bitmap b=null;String key=null;long t=now();
+        if(UsbDeliverySource.isUsb(s.uri)){
+            if(!s.job.equals(UsbDeliverySource.id(s.uri))||!safe.getAsBoolean())return null;
+            UsbDeliverySource.TicketAsset asset=UsbDeliverySource.verifiedTicketAsset(c,scope,s.uri);timing.verifyMs=now()-t;
+            if(!safe.getAsBoolean()||!scope.equals(new Config(c).get("scope")))return null;
+            key=TicketRasterCache491.key(scope,s.job,asset.hash,l);GameBoyPhoto48.Raster cached=CACHE.get(key);
+            if(cached!=null){timing.cacheHit=true;return cached;}
+            t=now();b=asset.decode(256);timing.decodeMs=now()-t;
+        }else{b=localPhoto(c,scope,s,safe);timing.decodeMs=now()-t;} // SAF copy, hash and decode combined
+        if(b==null)return null;try{if(!safe.getAsBoolean())return null;t=now();GameBoyPhoto48.Raster r=TicketBitmap48.render(b,l);timing.renderMs=now()-t;if(key!=null&&safe.getAsBoolean())CACHE.put(key,r);return r;}finally{b.recycle();}
     }
     private static Bitmap localPhoto(Context c,String scope,Selection s,BooleanSupplier safe)throws Exception{
         if(!scope.equals(new Config(c).get("scope"))||!safe.getAsBoolean())return null;
-        if(UsbDeliverySource.isUsb(s.uri)){
-            if(!s.job.equals(UsbDeliverySource.id(s.uri)))return null;
-            return UsbDeliverySource.ticketThumbnail(c,scope,s.uri,256);
-        }
         // Mutable SAF/MediaStore source: use only bytes matching this job's verified SHA.
         if(s.sha==null||!s.sha.matches("[a-f0-9]{64}")||s.size<4||s.size>WATCH_LIMIT)return null;
         Uri uri=Uri.parse(s.uri);if(!"content".equals(uri.getScheme()))return null;

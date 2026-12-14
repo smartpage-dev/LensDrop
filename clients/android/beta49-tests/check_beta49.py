@@ -10,7 +10,7 @@ checks={
  'New print history bounded and guest fingerprints removed': 'Math.min(19,before.length())' in report and 'Math.min(20,source.length())' in report and 'if(!s.diagnostic)entry.remove("raster_sha256")' in report and 'ticket_raster_history' in m,
  'No repeated automatic network traces during global cooldown': 'if(System.currentTimeMillis()<config.prefs.getLong("cooldown",0))return false' in s and 'if(!pending())return false;long start' in s,
  'Wake on newly committed capture and manual retry': 'SavedMediaWake49.changed()' in u and 'CAPTURE_COMMITTED,capture.bytes,capture.policy.mode.ordinal());app.lensdrop.transfer.SavedMediaWake49.changed()' in u and 'SavedMediaWake49.changed()' in r('TransferQueueActivity'),
- 'Readiness preflight restricted to opted-in S9': 'if(!quick||!current.verifiedS9())return' in u and 'item.same(earlier)' in u and 'first-at<=30000' in u and 'AcquisitionOptions.delay(quick&&current.verifiedS9(),attempt)' in u,
+ 'Readiness preflight restricted to opted-in S9': 'if((!quick&&!overlap)||!current.verifiedS9())return' in u and 'item.same(earlier)' in u and 'AcquisitionOptions.reusePreflight' in u and 'AcquisitionOptions.delay(quick&&current.verifiedS9(),attempt)' in u,
  'Gallery retains same-id/hash/eligibility tile on insert/reorder': 'c.hash.equals(priorCapture.hash)' in u and 'oldEligible.contains(c.id)==eligible.get(i)' in u and 'row.addView(prior,reused)' in u,
  'Network category not raw error exported': 'UsbDiagnostics.retryReason' in engine and 'AUTO_RETRY_REASON' in trace and 'UsbDiagnosticTrace.error(code).ordinal()' in trace,
 }

@@ -113,3 +113,5 @@ See [START_LensDrop_Beta481.md](../../START_LensDrop_Beta481.md) for audit repai
 See [START_LensDrop_Beta482.md](../../START_LensDrop_Beta482.md) for low-resolution ticket presets and normal S1IIE connection.
 
 See [START_LensDrop_Beta49.md](../../START_LensDrop_Beta49.md) for Cinema Ticket, performance changes and field acceptance.
+
+See [START_LensDrop_Beta491.md](../../START_LensDrop_Beta491.md) for printer connection recovery, optional S9 burst readiness overlap and preview telemetry.

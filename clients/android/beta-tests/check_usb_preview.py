@@ -10,7 +10,7 @@ checks={
  'periodic refresh no camera backlog dependency': 'refreshLocalPreview(false)' in poll and 'pending<=1' not in poll,
  'lightweight decode independent of capture and upload ownership': all(x not in window for x in ('pending','MEDIA_OWNER','acquiring','mediaWindow')),
  'thermal and memory limits retained': 'thermalDecision().thumbnails' in window and 'UsbPreviewPolicy.decodeAllowed(m.lowMemory' in window,
- 'cached previews displayed before decode guard': fill.index('iv.setImageBitmap(cached)')<fill.index('if(!thumbnailWindow())return'),
+ 'cached previews displayed before decode guard': fill.index('bindPreview(iv,e.getValue(),cached,true,-1)')<fill.index('if(!thumbnailWindow())return'),
  'bounded local work': 'UsbPreviewPolicy.MAX_PENDING' in fill and 'new ThreadPoolExecutor(1,1' in s and 'thumbRetryAt' in fill,
  'reads committed original, not remote': 'decode(st.original(c),singleMode()?720:200)' in s,
  'refill after decode and lifecycle cancellation': 'ui.postDelayed(thumbRefill,UsbPreviewPolicy.REFILL_MS)' in s and s.count('ui.removeCallbacks(thumbRefill)')>=3,
