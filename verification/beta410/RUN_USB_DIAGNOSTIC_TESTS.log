@@ -1,0 +1,2 @@
+PASS USB diagnostic trace: 49169 assertions (including 49,152 gate parity combinations)
+PASS combined USB snapshot: 38 assertions (host Context/JSON doubles, real registry/outbox)

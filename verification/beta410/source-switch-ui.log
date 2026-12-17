@@ -1,0 +1,20 @@
+PASS Explicit stop all and stop-close controls exist in Event
+PASS Stop all preserves queued work (no SQLite mutation)
+PASS Periodic recovery cancellation in stop all
+PASS Stop notification action belongs to non-exported receiver
+PASS Event service removes foreground notification on destroy
+PASS Print service removes foreground notification on destroy
+PASS Recovery checks both legacy and bound USB sessions
+PASS RecoveryJob checks combined gate at start and reschedule
+PASS Stop all disables both recovery inputs
+PASS Pause disables both inputs and cancels recovery
+PASS Timeout disables both inputs before rescheduling
+PASS Android FGS timeout pauses and cancels recovery
+PASS Source change is a separate operator-confirmed action
+PASS Source history never removed when changing folder
+PASS Old QR and queued job records are not re-keyed
+PASS Watch baseline excludes new folder without deleting historical rows
+PASS Active group auto-assign reset on folder change
+PASS Android queue schema11 migration present
+PASS Stop receiver not exported
+SOURCE STOP/ROTATION CONTRACT: 19 checks; NOT a native Android build or hardware test

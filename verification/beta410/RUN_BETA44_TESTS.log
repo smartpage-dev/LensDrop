@@ -1,0 +1,50 @@
+PASS bound session
+PASS reject other event
+PASS reject changed credential
+PASS reject empty credential
+PASS explicit pause invalidates session
+PASS stop all prevents recovery
+PASS legacy only recovery
+PASS USB only recovery
+PASS both enabled recovery
+PASS cleared USB scope and credential cannot resume
+PASS switched event cannot resume prior USB recovery
+PASS rotated credential cannot resume old USB recovery
+PASS receipt not QR verification
+PASS receipt not group membership
+PASS verified row uploaded
+PASS parked QR needs attention
+PASS unselected not pending
+PASS cancelled excluded
+PASS manual dispatch retained
+PASS preparation pending
+PASS one normal lane
+PASS no second dispatcher
+PASS registration signals yield
+PASS registration cannot steal active lane
+PASS registration gets next lane
+PASS registration claims checkpoint
+PASS normal resumes
+PASS USB source filter
+PASS gallery scope isolated
+PASS USB not Watch Folder
+PASS group retains group and individual QR
+PASS single QR recognized on arrival
+PASS not incorrectly unassigned
+PASS reversible hide
+PASS gallery never alters delivery queue
+PASS Beta 4.4 transfer and gallery: 35 assertions (host logic and SQLite bridge)
+PASS service dispatch owns both ledgers
+PASS foreground USB does not own transfer engine
+PASS explicit resume bound to scope and credential
+PASS timeout retains durable jobs and requires resume
+PASS manual local-only cannot be dispatched by auto adapter
+PASS background preparation uses thermal and storage guards
+PASS camera priority remains enforced and group quiet boundary increased
+PASS inline queue preserves capture activity
+PASS single and group QR routes pinned in gallery
+PASS USB originals first and bounded retry
+PASS missing cloud flags unknown
+PASS registration priority and immutable automatic target
+PASS bounded privacy-safe diagnostic timing
+PASS 13 Beta 4.4 source contracts; not Android instrumentation

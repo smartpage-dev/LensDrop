@@ -1,0 +1,113 @@
+PASS Prepared HTTPS URL is preserved byte-for-byte
+PASS Model2/M/4 commands identical to independently retained Lab protocol
+PASS 32-byte fixture command equality (does not claim physical scan)
+PASS Long host guest-link command equality
+PASS Max URL boundary accepted
+PASS Overlong guest URL blocked, never silently shortened
+PASS HTTP origin blocked
+PASS User credentials blocked
+PASS Origin path blocked
+PASS Origin trailing slash blocked rather than normalized after signing
+PASS Query token origin blocked
+PASS Fragment origin blocked
+PASS Staff QR cannot become guest ticket
+PASS Guest query/fragment additions blocked
+PASS Cross-origin guest URL blocked
+PASS Missing or malformed session rejected
+PASS Control-character URL blocked
+PASS Unicode labels not sent to unknown printer font
+PASS Command injection labels blocked
+PASS Normal Group and single Photo labels accepted
+PASS Only explicit address-shaped device target accepted
+PASS Malformed snapshot UUID rejected
+PASS Ticket contains exact URL and bounded ASCII framing
+PASS No cutter/status/nonvolatile commands in generated framing
+PASS Native QR limit applies independently
+PASS Outcome allowlist separates write result from observation
+PASS Exact lab chunking constants preserved
+Ticket protocol checks passed: 27. No Android transport or hardware tested.
+PASS Default QR-only packet byte-identical
+PASS Exact native QR command sequence unchanged
+PASS Header and pinned identity order
+PASS Footer lines and mandatory disclaimer
+PASS No text command injection
+PASS Non-ASCII rejected
+PASS Line length bounded
+PASS 32 ASCII characters accepted
+PASS Cross-origin URL rejected
+PASS Invalid label rejected
+PASS Raster shape bounded
+PASS Four-tone / alpha pattern 0
+PASS Raster byte length and header 0
+PASS Four-tone / alpha pattern 1
+PASS Raster byte length and header 1
+PASS Four-tone / alpha pattern 2
+PASS Raster byte length and header 2
+PASS Four-tone / alpha pattern 3
+PASS Raster byte length and header 3
+PASS Four-tone / alpha pattern 4
+PASS Raster byte length and header 4
+PASS Raster packet bounded and expanded
+PASS Exact photo and native QR in same packet
+PASS Photo-off rejects raster
+PASS Raster command copy cannot mutate preview
+PASS 25 ticket layout assertions (not printer hardware)
+PASS Single uses its own USB job before optimized preparation
+PASS Other photo identity never substitutes
+PASS Other scope never substitutes
+PASS USB derivative readiness leaves original pin valid
+PASS Official Single ID resolves same capture
+PASS Group chooses latest assigned photo only
+PASS Next group does not alter pinned photo
+PASS New preview may choose latest group photo
+PASS Existing preview still pins previous photo
+PASS Wrong group URL rejected
+PASS Moved photo rejected before print
+PASS Cancelled group never supplies photo
+PASS Watch Folder source uses same exact Single target
+PASS Mutable source hash change invalidates pin
+PASS Retired photo never selected
+PASS Preview does not change receiving group
+PASS 16 ticket photo selection assertions (SQLite bridge)
+PASS Designer accessible and private activity
+PASS Event-specific settings and explicit save
+PASS Designer prints only synthetic test, no guest QR or guest ledger
+PASS Both ticket paths pin preview packet
+PASS Photo selection exact scoped Single QR or group
+PASS Verified USB original and Watch Folder byte hash
+PASS No cloud photo fallback
+PASS Transport bounded and remains explicit
+PASS Sample QR cannot grant live guest access
+PASS No upload control in ticket art
+PASS 10 ticket designer source contracts; not native tests
+PASS USB pinned QR ticket: 10 assertions (actual SQLite bridge; no Bluetooth hardware)
+PASS ticket registration race: 32 assertions (actual SQLite, deterministic interleaving, no Bluetooth)
+PASS New queue schema11 and empty ticket journal
+PASS Snapshot binds shown link without changing receiver
+PASS Repeated preview-confirm identity inserts only once
+PASS Same ticket ID with different printer is rejected
+PASS Cannot print a group from another scope
+PASS Cannot print a retired empty group
+PASS Open single-photo QR can produce a ticket
+PASS First claim only; duplicate send claim rejected
+PASS Sent is explicitly unconfirmed until operator observation
+PASS Reconnect/reopen cannot re-claim sent ticket
+PASS Crash during sending becomes outcome_unknown, never queued
+PASS Prepared but undispatched attempt is cancelled on reopen
+PASS Explicit reprint gets new ID but same guest URL
+PASS Cannot reprint a sending attempt
+PASS Cannot use different group as reprint parent
+PASS Issuing even empty group protects guest QR from Undo
+PASS Old empty-group Undo behavior retained when no ticket exists
+PASS Group changes do not mutate saved QR or printer
+PASS Database rejects direct snapshot mutation
+PASS Other event cannot see or claim ticket
+PASS Operator scan observation does not rewrite send state
+PASS Observations do not mark pending jobs done
+PASS Unsafe states and raw error strings rejected
+PASS Diagnostics omit guest URL and printer identity
+PASS History pages keep all attempts; no pending eviction
+PASS V3 to V11 migration preserves original jobs and settings
+PASS A missing prepared guest path cannot create a ticket
+PASS Claim for unknown ID is harmless
+Ticket ledger checks passed: 28 against actual SQLite via JVM bridge. Not Android instrumentation.

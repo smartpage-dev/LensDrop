@@ -107,7 +107,7 @@ final class UploadEngine implements AutoCloseable {
             JSONObject caps=identity.getJSONObject("capabilities");if(!caps.optBoolean("personal_delivery_v1")||!caps.optBoolean("archive_delivery_v1")||!caps.optBoolean("early_guest_qr_v1")||!caps.optBoolean("dual_collections_v1"))throw new IOException("Cloud QR contract unavailable");
             if(identity!=usbIdentity){usbIdentity=identity;usbIdentityAt=now;}
             long registerStarted=SystemClock.elapsedRealtime();try{DeliveryCoordinator.sync(queue,boundScope,api,true,this::checkUsb);}catch(MediaWorkGuard.Deferred e){throw e;}catch(Exception ignored){}
-            SingleSync.verifyUsb(queue,boundScope,api,this::checkUsb);DeliveryCoordinator.syncAssignments(queue,boundScope,api,true,this::checkUsb);SingleSync.one(queue,boundScope,api,true,this::checkUsb);autoTrace(Flow.AUTO_REGISTER,SystemClock.elapsedRealtime()-registerStarted,0);
+            SingleSync.verifyUsb(queue,boundScope,api,this::checkUsb,(id,created)->UsbDiagnostics.captureFlow(context,boundScope,Flow.AUTO_CAPTURE_QR_VERIFIED,id,captureAge(created)));DeliveryCoordinator.syncAssignments(queue,boundScope,api,true,this::checkUsb);SingleSync.one(queue,boundScope,api,true,this::checkUsb);autoTrace(Flow.AUTO_REGISTER,SystemClock.elapsedRealtime()-registerStarted,0);
             checkUsb();QueueDb.Job job=queue.dueUsb(boundScope);if(job==null)return false;transfer(job);return true;
         }catch(MediaWorkGuard.Deferred e){throw e;}catch(CloudApi.Failure e){usbIdentity=null;if(boundIv.equals(config.get("iv"))&&(e.code.equals("device_token_invalid_or_revoked")||e.code.equals("device_revoked")))UsbTransferControl.clear(config);throw e;}catch(Exception e){usbIdentity=null;throw e;}finally{usbGuard=null;IN_FLIGHT.set(false);TransferLane.leave();}
     }
@@ -160,9 +160,10 @@ final class UploadEngine implements AutoCloseable {
         }catch(java.io.IOException e){throw new CloudApi.Failure("source_read_retry",true,5000);}finally{if(temp.exists())temp.delete();}
     }
     private static String networkReason(Throwable failure){for(int i=0;failure!=null&&i<6;i++,failure=failure.getCause()){if(failure instanceof java.net.SocketTimeoutException)return "timeout";if(failure instanceof java.net.UnknownHostException)return "dns";if(failure instanceof javax.net.ssl.SSLException)return "tls";if(failure instanceof java.net.ConnectException)return "connect";}return "network_or_io_error";}
+    private static long captureAge(long created){long now=System.currentTimeMillis();return created>0&&now>=created?now-created:-1;}
     private void autoTrace(Flow event,long a,long b){if(usbGuard!=null)UsbDiagnostics.flow(context,boundScope,event,a,b);}
     private void transfer(QueueDb.Job j){
-        long began=SystemClock.elapsedRealtime();autoTrace(Flow.AUTO_UPLOAD_START,j.size,0);
+        long began=SystemClock.elapsedRealtime();autoTrace(Flow.AUTO_UPLOAD_START,j.size,0);if(usbGuard!=null)UsbDiagnostics.captureFlow(context,boundScope,Flow.AUTO_CAPTURE_UPLOAD_START,j.id,captureAge(j.modified));
         try{
             checkUsb();if(!j.scope.equals(boundScope))throw new CloudApi.Failure("queue_scope_mismatch",false,0);if(usbGuard!=null)autoTrace(Flow.AUTO_NETWORK_START,api.networkCode(),api.networkValidated());
             if(j.delivery!=null&&!j.archivePrivate&&j.upload==null){
@@ -197,7 +198,7 @@ final class UploadEngine implements AutoCloseable {
             checkUsb();if(!r.getString("state").equals("complete"))r=api.call("/v1/uploads/"+uid+"/complete",new JSONObject());
             JSONObject receipt=r.getJSONObject("receipt");
             if(!receipt.getString("sha256").equals(sha)||receipt.getLong("bytes")!=j.size||receipt.optString("photo_id").isEmpty())throw new CloudApi.Failure("receipt_mismatch",false,0);
-            update.clear();update.put("state","uploaded");update.put("offset",j.size);update.putNull("error");update.put("receipt",receipt.toString());update.put("photo_id",receipt.getString("photo_id"));update.put("last_progress",System.currentTimeMillis());queue.update(j.id,update);autoTrace(Flow.AUTO_UPLOAD_RECEIPT,j.size,SystemClock.elapsedRealtime()-began);
+            update.clear();update.put("state","uploaded");update.put("offset",j.size);update.putNull("error");update.put("receipt",receipt.toString());update.put("photo_id",receipt.getString("photo_id"));update.put("last_progress",System.currentTimeMillis());queue.update(j.id,update);autoTrace(Flow.AUTO_UPLOAD_RECEIPT,j.size,SystemClock.elapsedRealtime()-began);if(usbGuard!=null)UsbDiagnostics.captureFlow(context,boundScope,Flow.AUTO_CAPTURE_RECEIPT,j.id,captureAge(j.modified));
             // Remove only this app's duplicate spool after the durable cloud receipt.
             // The vendor-app/MediaStore original is NEVER deleted.
             if(!app.lensdrop.transfer.usb.UsbDeliverySource.isUsb(j.uri)&&file.delete()){ContentValues cleared=new ContentValues();cleared.putNull("spool");queue.update(j.id,cleared);}if(usbGuard==null)config.status("Cloud receipt verified. Original retained on phone.");

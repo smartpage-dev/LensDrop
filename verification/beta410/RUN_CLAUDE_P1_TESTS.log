@@ -1,0 +1,11 @@
+PASS LD-001 registered G-label prints; unsynced QR URL preserved
+PASS LD-001 early Single, registered Single and deliberate same-link reprint
+PASS LD-002 uploaded before registration waits, then attaches without manual retry
+PASS LD-002 server lost group: same ID is re-registered and retried
+PASS LD-003 401 resume with same Single token after Retry
+PASS LD-003 400 visible parked error can be manually retried, no new token
+PASS Old H5.12.1 parked rows are recovered once without changing identity
+PASS USB guard yield during Single preissue preserves token and retry state
+PASS USB guard yield during Group registration and assignment preserves identity
+PASS Beta410 verified QR timing hook runs only after matching durable receipt
+H5.12.2 Claude P1 regression: 10/10 PASS (SQLite/JVM bridge, not physical device)

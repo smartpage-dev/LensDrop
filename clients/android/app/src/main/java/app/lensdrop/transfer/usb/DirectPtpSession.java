@@ -10,7 +10,7 @@ import java.util.concurrent.TimeoutException;
 final class DirectPtpSession implements AutoCloseable {
     interface Guard{void check()throws IOException;}
     private final UsbDeviceConnection connection; private final UsbInterface face; private final UsbEndpoint in,out,event;
-    private final Guard guard;private final java.util.function.BooleanSupplier physicallyAttached;private final PtpWire wire;private int tx=1;private boolean standard,closed,interruptUncertain;
+    private final Guard guard;private final java.util.function.BooleanSupplier physicallyAttached;private final PtpWire wire;private int tx=1;private boolean standard,closed,interruptUncertain,closeConfirmed;
     private PtpWire.Info info;private int[] stores;private int vendorId,productId;private UsbCameraCompatibility.Profile profile=UsbCameraCompatibility.Profile.UNRECOGNIZED;private final EventGate seen=new EventGate();private final RepeatHashes hashes=new RepeatHashes();
     private DirectPtpSession(UsbDeviceConnection connection,UsbInterface face,UsbEndpoint in,UsbEndpoint out,UsbEndpoint event,Guard guard,java.util.function.BooleanSupplier physicallyAttached){
         this.connection=connection;this.face=face;this.in=in;this.out=out;this.event=event;this.guard=guard;this.physicallyAttached=physicallyAttached;
@@ -166,6 +166,7 @@ final class DirectPtpSession implements AutoCloseable {
     }
     private static String edges(File f)throws IOException{try(RandomAccessFile r=new RandomAccessFile(f,"r")){StringBuilder b=new StringBuilder("first=");int n=(int)Math.min(16,r.length());for(int i=0;i<n;i++)b.append(String.format(Locale.ROOT,"%02x",r.readUnsignedByte()));b.append(" last=");r.seek(r.length()-n);for(int i=0;i<n;i++)b.append(String.format(Locale.ROOT,"%02x",r.readUnsignedByte()));return b.toString();}}
     boolean broken(){return wire.broken();}
-    void close(StringBuilder log){if(closed)return;try{if(physicallyAttached.getAsBoolean()&&!wire.broken()&&!interruptUncertain&&standard){try{PtpWire.Result r=wire.query(0x1003,tx++);trace(log,0x1003,tx-1,r);if(!r.ok())log.append("\nCloseSession unconfirmed; reconnect physically");}catch(Exception e){log.append("\nCloseSession failed; reconnect physically");}}else if(!physicallyAttached.getAsBoolean())log.append("\nUSB detached: no CloseSession sent; old connection released");else if(wire.broken()||interruptUncertain)log.append("\nBroken wire or uncertain interrupt ownership: no CloseSession sent; physical reconnect required");}finally{closed=true;try{connection.releaseInterface(face);}finally{connection.close();}}}
+    void close(StringBuilder log){if(closed)return;try{if(physicallyAttached.getAsBoolean()&&!wire.broken()&&!interruptUncertain&&standard){try{PtpWire.Result r=wire.query(0x1003,tx++);trace(log,0x1003,tx-1,r);closeConfirmed=r.ok();if(!r.ok())log.append("\nCloseSession unconfirmed; reconnect physically");}catch(Exception e){log.append("\nCloseSession failed; reconnect physically");}}else if(!physicallyAttached.getAsBoolean())log.append("\nUSB detached: no CloseSession sent; old connection released");else if(wire.broken()||interruptUncertain)log.append("\nBroken wire or uncertain interrupt ownership: no CloseSession sent; physical reconnect required");}finally{closed=true;try{if(!connection.releaseInterface(face))closeConfirmed=false;}finally{connection.close();}}}
+    boolean closeConfirmed(){return closed&&closeConfirmed;}
     @Override public void close(){close(new StringBuilder());}
 }

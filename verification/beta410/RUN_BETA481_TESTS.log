@@ -1,0 +1,17 @@
+Worst actual compact per-row uniform-gray swing: 0.0
+PASS Beta481 renderer/profile/spacing/telemetry: 1799 assertions
+PASS profile promotion operator-only, bounded to renderer geometry
+PASS diagnostic streak resets on pending attempt and failed observation
+PASS only actual sent diagnostics allow paper observation
+PASS guest profile selected before pinned confirmation and checked again
+PASS profile immutable in ledger and explicit reprint
+PASS per-write context guard and attempt before write
+PASS no guest send cancellation on temporary pause; thermal and destroy cancellation retained
+PASS paper not inferred from bytes
+PASS report has no guest URL or raw photo
+PASS uncertain session cannot automatically rearm
+PASS rate is scoped and excludes unknown bytes
+PASS network telemetry keeps VPN routing
+PASS single and group status-only refresh retains views
+PASS 13 Beta481 source contracts, not Android instrumentation
+PASS profile gate 182 assertions, fake preferences (no hardware)

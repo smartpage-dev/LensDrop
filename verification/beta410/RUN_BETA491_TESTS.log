@@ -1,0 +1,13 @@
+PASS Beta491 actual transport (stub Bluetooth), retry gate, cache, pinned packet: 196 assertions
+PASS Beta491 opaque preview identity and conservative S9 preflight: 202 assertions
+PASS No-print probe has no packet or ledger call
+PASS Inline retry only explicit after persisted zero-write failure
+PASS Retry pinned source and original URL, new attempt id
+PASS Freshly verified original before raster cache lookup
+PASS Mutable watch source still verified and never cached
+PASS Fixed error classification, deadline and no automatic retry
+PASS Conservative overlap opt-in, recheck before GET and no non-S9 or retry
+PASS Preview aliases, ages and decode times not raw capture IDs
+PASS Bitmap budget and pressure trim, no recycling displayed cached bitmaps
+PASS Scoped diagnostics history excludes guest raster fingerprints
+PASS 10 Beta491 source contracts (not native instrumentation)

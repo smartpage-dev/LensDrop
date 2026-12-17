@@ -3,8 +3,8 @@ public final class UsbPreviewPolicyTest {
     private static int n;
     private static void ok(boolean value,String name){if(!value)throw new AssertionError(name);n++;System.out.println("PASS "+name);}
     public static void main(String[] args){
-        ok(!UsbPreviewPolicy.refreshDue(999,0,true,true),"commit refresh coalesced");
-        ok(UsbPreviewPolicy.refreshDue(1000,0,true,true),"commit refresh independent of camera backlog");
+        ok(!UsbPreviewPolicy.refreshDue(149,0,true,true),"commit refresh coalesced");
+        ok(UsbPreviewPolicy.refreshDue(150,0,true,true),"commit refresh independent of camera backlog");
         ok(!UsbPreviewPolicy.refreshDue(1999,0,true,false),"poll rate bounded");
         ok(UsbPreviewPolicy.refreshDue(2000,0,true,false),"poll refresh independent of upload ownership");
         ok(!UsbPreviewPolicy.refreshDue(5999,0,false,true),"warm preview cadence");

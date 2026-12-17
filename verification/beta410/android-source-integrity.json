@@ -1,0 +1,13 @@
+{
+  "schema": "luce.android.source-check/1",
+  "release": "lensdrop-android-h6.1-beta410-code51",
+  "expected_version_name": "0.3.0-beta.4.10-h6.1",
+  "expected_version_code": 51,
+  "git_commit": "local",
+  "checked_at_utc": "2026-12-16T04:06:11.524673+00:00",
+  "ok": true,
+  "checked_files": 282,
+  "problems": [],
+  "scope": "Source snapshot only. Not Android compilation, lint or runtime validation.",
+  "manifest_sha256": "e6f1d6ff66c06f6912e43084756641b7b769422b8834214adfdc5f69259c9ad5"
+}

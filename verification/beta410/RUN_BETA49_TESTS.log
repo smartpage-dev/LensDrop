@@ -1,0 +1,11 @@
+PASS Beta49 Cinema packets, layout migration, native QR, retry wake: 203 assertions
+PASS Actual composer preview and printer share middle rows
+PASS Preset retains both low-resolution and full width reference options
+PASS Layout qualification separate from existing classic
+PASS New print history bounded and guest fingerprints removed
+PASS No repeated automatic network traces during global cooldown
+PASS Wake on newly committed capture and manual retry
+PASS Readiness preflight restricted to opted-in S9
+PASS Gallery retains same-id/hash/eligibility tile on insert/reorder
+PASS Network category not raw error exported
+PASS scheduler SQL 4 deadline/scope cases; no native timing or hardware claim

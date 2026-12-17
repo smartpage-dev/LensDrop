@@ -1,0 +1,18 @@
+PASS support entry
+PASS activity registered
+PASS own paired event API
+PASS refresh when resumed
+PASS no hidden Admin key
+PASS separate public projector QR
+PASS no photo print job
+PASS link recheck before prompt
+PASS link recheck before Bluetooth
+PASS no auto print
+PASS no automatic ticket retry
+PASS shared Bluetooth mutual exclusion
+PASS persistent ticket attempts
+PASS immutable ticket snapshots
+PASS crash recovery no replay
+PASS history observation
+PASS no live QR if disabled
+PASS 17 slideshow UI source contracts (not native Android runtime)

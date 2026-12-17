@@ -108,6 +108,18 @@ public final class H5122P1RegressionTest {
    ok(CloudApi.calls.isEmpty(),"assignment escaped guard");ok("0".equals(col(q,job,"delivery_attempts")),"yield counted as failure");ok(group.equals(col(q,job,"delivery_id")),"guest target changed");
    DeliveryCoordinator.syncAssignments(q,S,api,true,()->{});ok("1".equals(col(q,job,"delivery_synced")),"assignment did not resume");
   });
+  test("Beta410 verified QR timing hook runs only after matching durable receipt",(q,w)->{
+   String id=UUID.randomUUID().toString(),photo=UUID.randomUUID().toString(),single=UUID.randomUUID().toString();long created=123456L;
+   UsbAutoLedger.admit(q,S,id,"single",120,created,false,"a".repeat(64));String token=col(q,id,"early_token");
+   q.getWritableDatabase().execSQL("UPDATE jobs SET state='uploaded',photo_id=?,single_id=?,early_registered=1 WHERE id=?",new Object[]{photo,single,id});
+   CloudApi api=new CloudApi();List<String> events=new ArrayList<>();java.util.function.BiConsumer<String,Long> hook=(capture,time)->{ok("2".equals(col(q,id,"early_registered")),"callback before commit");ok(time==created,"wrong capture time");events.add(capture);};
+   CloudApi.handler=(route,body)->new JSONObject().put("kind","single").put("id",single).put("guest_path","/p/"+token).put("photo_id","wrong");
+   SingleSync.verifyUsb(q,S,api,()->{},hook);ok(events.isEmpty(),"mismatch logged verified");ok("1".equals(col(q,id,"early_registered")),"mismatch verified");
+   q.getWritableDatabase().execSQL("UPDATE jobs SET early_next=0 WHERE id=?",new Object[]{id});
+   try{SingleSync.verifyUsb(q,S,api,()->{throw new MediaWorkGuard.Deferred();},hook);throw new AssertionError("guard swallowed");}catch(MediaWorkGuard.Deferred expected){}ok(events.isEmpty(),"deferred logged verified");
+   CloudApi.handler=(route,body)->new JSONObject().put("kind","single").put("id",single).put("guest_path","/p/"+token).put("photo_id",photo);
+   SingleSync.verifyUsb(q,S,api,()->{},hook);SingleSync.verifyUsb(q,S,api,()->{},hook);ok(events.equals(List.of(id)),"callback did not run exactly once");ok(token.equals(col(q,id,"early_token")),"token changed");
+  });
   System.out.println("H5.12.2 Claude P1 regression: "+tests+"/"+tests+" PASS (SQLite/JVM bridge, not physical device)");
  }
 }

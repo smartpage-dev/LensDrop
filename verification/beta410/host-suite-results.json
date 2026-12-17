@@ -1,0 +1,162 @@
+[
+  {
+    "suite": "RUN_BETA410_TESTS",
+    "exit": 0,
+    "log": "RUN_BETA410_TESTS.log"
+  },
+  {
+    "suite": "RUN_BETA44_TESTS",
+    "exit": 0,
+    "log": "RUN_BETA44_TESTS.log"
+  },
+  {
+    "suite": "RUN_BETA481_TESTS",
+    "exit": 0,
+    "log": "RUN_BETA481_TESTS.log"
+  },
+  {
+    "suite": "RUN_BETA482_TESTS",
+    "exit": 0,
+    "log": "RUN_BETA482_TESTS.log"
+  },
+  {
+    "suite": "RUN_BETA491_TESTS",
+    "exit": 0,
+    "log": "RUN_BETA491_TESTS.log"
+  },
+  {
+    "suite": "RUN_BETA49_TESTS",
+    "exit": 0,
+    "log": "RUN_BETA49_TESTS.log"
+  },
+  {
+    "suite": "RUN_BUILD_INTEGRITY_TESTS",
+    "exit": 0,
+    "log": "RUN_BUILD_INTEGRITY_TESTS.log"
+  },
+  {
+    "suite": "RUN_CLAUDE_P1_TESTS",
+    "exit": 0,
+    "log": "RUN_CLAUDE_P1_TESTS.log"
+  },
+  {
+    "suite": "RUN_DIRECT_FOLDER_TESTS",
+    "exit": 0,
+    "log": "RUN_DIRECT_FOLDER_TESTS.log"
+  },
+  {
+    "suite": "RUN_GALLERY_TESTS",
+    "exit": 0,
+    "log": "RUN_GALLERY_TESTS.log"
+  },
+  {
+    "suite": "RUN_GALLERY_UI_TESTS",
+    "exit": 0,
+    "log": "RUN_GALLERY_UI_TESTS.log"
+  },
+  {
+    "suite": "RUN_INSTANT_QR_TESTS",
+    "exit": 0,
+    "log": "RUN_INSTANT_QR_TESTS.log"
+  },
+  {
+    "suite": "RUN_LEDGER_TESTS",
+    "exit": 0,
+    "log": "RUN_LEDGER_TESTS.log"
+  },
+  {
+    "suite": "RUN_POLICY_TESTS",
+    "exit": 0,
+    "log": "RUN_POLICY_TESTS.log"
+  },
+  {
+    "suite": "RUN_PRINT_POLICY_TESTS",
+    "exit": 0,
+    "log": "RUN_PRINT_POLICY_TESTS.log"
+  },
+  {
+    "suite": "RUN_PRINT_PROFILE_TESTS",
+    "exit": 0,
+    "log": "RUN_PRINT_PROFILE_TESTS.log"
+  },
+  {
+    "suite": "RUN_RELIABILITY_TESTS",
+    "exit": 0,
+    "log": "RUN_RELIABILITY_TESTS.log"
+  },
+  {
+    "suite": "RUN_SOURCE_SWITCH_TESTS",
+    "exit": 0,
+    "log": "RUN_SOURCE_SWITCH_TESTS.log"
+  },
+  {
+    "suite": "RUN_TICKET48_TESTS",
+    "exit": 0,
+    "log": "RUN_TICKET48_TESTS.log"
+  },
+  {
+    "suite": "RUN_TICKET_PACING_TESTS",
+    "exit": 0,
+    "log": "RUN_TICKET_PACING_TESTS.log"
+  },
+  {
+    "suite": "RUN_TICKET_TESTS",
+    "exit": 0,
+    "log": "RUN_TICKET_TESTS.log"
+  },
+  {
+    "suite": "RUN_UI_SETUP_TESTS",
+    "exit": 0,
+    "log": "RUN_UI_SETUP_TESTS.log"
+  },
+  {
+    "suite": "RUN_USB_AUTO_DELIVERY_TESTS",
+    "exit": 0,
+    "log": "RUN_USB_AUTO_DELIVERY_TESTS.log"
+  },
+  {
+    "suite": "RUN_USB_BETA_TESTS",
+    "exit": 0,
+    "log": "RUN_USB_BETA_TESTS.log"
+  },
+  {
+    "suite": "RUN_USB_DIAGNOSTIC_TESTS",
+    "exit": 0,
+    "log": "RUN_USB_DIAGNOSTIC_TESTS.log"
+  },
+  {
+    "suite": "RUN_USB_GUEST_TESTS",
+    "exit": 0,
+    "log": "RUN_USB_GUEST_TESTS.log"
+  },
+  {
+    "suite": "RUN_USB_THERMAL_TESTS",
+    "exit": 0,
+    "log": "RUN_USB_THERMAL_TESTS.log"
+  },
+  {
+    "suite": "RUN_WORKFLOW_TESTS",
+    "exit": 0,
+    "log": "RUN_WORKFLOW_TESTS.log"
+  },
+  {
+    "suite": "SLIDESHOW_QR_TEST",
+    "exit": 0,
+    "log": "SLIDESHOW_QR_TEST.log"
+  },
+  {
+    "suite": "java-syntax",
+    "exit": 0,
+    "log": "java-syntax.log"
+  },
+  {
+    "suite": "source-switch-ui",
+    "exit": 0,
+    "log": "source-switch-ui.log"
+  },
+  {
+    "suite": "slideshow-ui",
+    "exit": 0,
+    "log": "slideshow-ui.log"
+  }
+]

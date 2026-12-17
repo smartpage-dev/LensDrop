@@ -1,0 +1,15 @@
+PASS Ticket48Test: 196 assertions
+PASS Legacy preference namespace retained, new save additive
+PASS Scope checked at save and prepare
+PASS Verified source unchanged
+PASS Production renderer and exact pinned preview
+PASS Both routes explicitly confirm fallback
+PASS Both routes report unconfirmed outcomes
+PASS Designer callback saves actual scope
+PASS Diagnostic explicitly confirmed and synthetic
+PASS Diagnostic shares busy lock and foreground guard
+PASS No guest ledger or cloud write in diagnostic host
+PASS Maximum packet enforced by transport
+PASS Redacted report included
+PASS Native QR stays mandatory
+PASS 13 Beta48 integration source checks; native APK not tested

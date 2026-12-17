@@ -62,7 +62,7 @@ public final class UsbSavedWork {
             
             if(prep){for(BetaCaptureStore.Capture c:rows){outputCheck(session);if(c.autoDelivery.isEmpty()||!"usb_preparing".equals(jobs.get(c.id))||admissionRetry.getOrDefault(c.id,0L)>now)continue;String state=st.state(c);
                 if(out.outputReady(c)){try{BetaUploadStore.Asset a=out.asset(c,()->outputCheck(session));ledger.ready(c.id,a.bytes,a.hash);preferAuto=true;return true;}catch(MediaWorkGuard.Deferred e){throw e;}catch(Exception e){admissionRetry.put(c.id,now+30000);trace(UsbDiagnosticTrace.Kind.MEDIA_ERROR,0,0);}}
-                if("OUTPUT_PENDING".equals(state)&&memory(c)){preferAuto=true;prepare(st,c,session);return true;}}
+                if("OUTPUT_PENDING".equals(state)&&memory(c)){preferAuto=true;prepare(st,c,session);outputCheck(session);if(out.outputReady(c)){try{BetaUploadStore.Asset a=out.asset(c,()->outputCheck(session));ledger.ready(c.id,a.bytes,a.hash);trace(UsbDiagnosticTrace.Kind.OUTPUT_READY_ADMITTED,a.bytes,0);}catch(MediaWorkGuard.Deferred e){throw e;}catch(Exception e){admissionRetry.put(c.id,now+30000);trace(UsbDiagnosticTrace.Kind.MEDIA_ERROR,0,0);}}return true;}}
                 if(work!=null&&work.action==UsbMediaSchedule.Action.PREPARE&&memory(work.capture)){preferAuto=true;prepare(st,work.capture,session);return true;}}
             if(automatic&&!preferAuto){did=autoTransfer(ledger,session);if(did)return true;}
             return false;

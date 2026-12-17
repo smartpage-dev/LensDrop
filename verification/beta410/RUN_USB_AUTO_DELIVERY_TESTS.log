@@ -1,0 +1,43 @@
+PASS USB automatic shared SQLite ledger: 30 assertions
+PASS USB source owner on both QR pages
+PASS Auto enabled by default, independent manual pause
+PASS Capture records guest target before shared admission
+PASS Manual admission rejects auto captures
+PASS Early token persisted with source identity
+PASS Optimized asset readiness pinned before preissue
+PASS Shared upload engine uses source-specific worker and existing transfer
+PASS USB original never deleted after receipt
+PASS Group switch waits for observed backlog
+PASS History display independent
+PASS Verification before group assignment
+PASS Early QR uses existing private QR view and ticket engine
+PASS Separate source queues
+PASS Single display hold pins identity
+PASS Group grid three columns
+PASS 15 source contracts (not device UI tests)
+PASS Missing native IOException import fixed
+PASS Watch Folder default hidden
+PASS Watch Folder QR precedes photo
+PASS Watch Folder toggle replaces full-screen action
+PASS Watch Folder toggle collapses whole card, lazily creates QR and releases when hidden
+PASS Watch Folder photo and status updated independent of QR visibility
+PASS Watch Folder QR uses current link on show
+PASS USB default hidden
+PASS USB QR container before preview
+PASS USB actual inline toggle
+PASS USB hidden QR takes no space, bigger photo
+PASS USB hidden QR not constructed
+PASS USB current photo redraw uses current QR visibility
+PASS Visibility only: toggle does not start/stop or modify delivery, upload, hold or selection
+PASS Saved instance restores visibility only; fresh entry remains hidden
+PASS Ticket controls remain separate from visibility
+PASS 16 single QR source contracts (not native rendering tests)
+PASS Provisional aliases after exact guest URL validation
+PASS Inline ticket preserves pinned confirmation and separate print lane
+PASS Both ticket routes use shared strict ledger
+PASS USB yields not converted to transfer failures
+PASS USB upload outcome trace after durable receipt
+PASS Worker trace distinguishes dispatch and deferral
+PASS Both printing routes trace transport stages
+PASS Bounded fixed-schema trace
+PASS 8 ticket overlap source contracts; not device tests

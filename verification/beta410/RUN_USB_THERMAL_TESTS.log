@@ -1,0 +1,38 @@
+PASS USB thermal policy: 162 assertions (pure JVM; no Android device thermal simulation)
+PASS Home USB workspace visible before legacy progress
+PASS Home distinguishes Group and Single
+PASS USB desk fixed shortcuts outside scrolling body
+PASS Desk explicit group and single routes
+PASS No interruption implicit in utility desk navigation
+PASS Return reuses existing USB desk
+PASS Mode chosen in USB settings persists
+PASS Start control checks gate
+PASS Adaptive pacing honored at dispatch and next wake
+PASS Thumbnail uses chosen policy
+PASS Privacy-safe diagnostic reasons
+PASS Legacy mode remains separate
+PASS 12 Beta 4 source contracts (not Android instrumentation)
+PASS commit refresh coalesced
+PASS commit refresh independent of camera backlog
+PASS poll rate bounded
+PASS poll refresh independent of upload ownership
+PASS warm preview cadence
+PASS warm metadata remains visible
+PASS monotonic rollback guarded
+PASS system low memory blocks decode
+PASS heap guard
+PASS adequate heap allows local decode
+PASS bounded preview queue and retry
+PASS 11 local preview policy assertions
+PASS saved camera event refreshes local display
+PASS periodic refresh no camera backlog dependency
+PASS lightweight decode independent of capture and upload ownership
+PASS thermal and memory limits retained
+PASS cached previews displayed before decode guard
+PASS bounded local work
+PASS reads committed original, not remote
+PASS refill after decode and lifecycle cancellation
+PASS heavy media guard unchanged
+PASS privacy-safe local preview timing
+PASS retained display scope and capture identity
+PASS 11 local preview source contracts; not native UI tests

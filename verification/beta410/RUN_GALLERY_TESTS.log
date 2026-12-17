@@ -1,0 +1,6 @@
+PASS Gallery displays unassigned and uploaded event photos without publishing
+PASS Gallery star survives database reopen and does not change upload state
+PASS Hide only removes gallery tile; archive job remains due
+PASS Gallery cannot mark a photo from another event
+PASS Gallery does not include isolated test JPEG
+PASSED 5 gallery metadata tests.

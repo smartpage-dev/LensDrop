@@ -1,0 +1,15 @@
+PASS Beta410 policy: 56025 assertions (exhaustive delay truth table; not Android UI)
+PASS commits set dirty and schedule even within prior refresh interval
+PASS no lost refresh while reader busy
+PASS single delayed refresh callback and lifecycle cancellation
+PASS warm guard and bounded preview worker
+PASS finish and leave is explicit; background is still unsafe
+PASS requires confirmed PTP close and released interface
+PASS existing quiet drain and uncertainty retained
+PASS image settings scoped and applied only on next run
+PASS newer navigation is independent of receiving group
+PASS derivative pinned only through verified asset with original guards
+PASS per capture trace uses same opaque alias, not raw capture ID
+PASS QR verification trace follows existing exact response check and ledger update
+PASS mandatory preissue and receipt verification retained
+PASS 13 Beta410 source contracts (not native instrumentation)

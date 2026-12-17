@@ -45,13 +45,15 @@ final class SingleSync {
     }
     // Existing preissue endpoint also reconciles the completed receipt. USB requires exact
     // photo identity before confirming guest membership, especially for deduplicated bytes.
-    static void verifyUsb(QueueDb q,String scope,CloudApi api,MediaWorkGuard guard)throws Exception{
-        try(Cursor c=q.getReadableDatabase().rawQuery("SELECT id,name,size,early_token,single_id,photo_id,early_attempts FROM jobs WHERE scope=? AND uri LIKE 'lensdrop-usb://capture/%' AND state='uploaded' AND early_registered=1 AND early_next<=? ORDER BY created,id LIMIT 1",new String[]{scope,Long.toString(System.currentTimeMillis())})){
-            if(!c.moveToFirst())return;String id=c.getString(0),token=c.getString(3);ContentValues v=new ContentValues();
+    static void verifyUsb(QueueDb q,String scope,CloudApi api,MediaWorkGuard guard)throws Exception{verifyUsb(q,scope,api,guard,null);}
+    static void verifyUsb(QueueDb q,String scope,CloudApi api,MediaWorkGuard guard,java.util.function.BiConsumer<String,Long> onVerified)throws Exception{
+        try(Cursor c=q.getReadableDatabase().rawQuery("SELECT id,name,size,early_token,single_id,photo_id,early_attempts,modified FROM jobs WHERE scope=? AND uri LIKE 'lensdrop-usb://capture/%' AND state='uploaded' AND early_registered=1 AND early_next<=? ORDER BY created,id LIMIT 1",new String[]{scope,Long.toString(System.currentTimeMillis())})){
+            if(!c.moveToFirst())return;String id=c.getString(0),token=c.getString(3);ContentValues v=new ContentValues();boolean verified=false;long created=c.getLong(7);
             try{guard.check();JSONObject r=api.call("/v1/device/single-preissue",new JSONObject().put("client_id",id).put("filename",c.getString(1)).put("size",c.getLong(2)).put("token",token));
-                if(!"single".equals(r.optString("kind"))||!c.getString(4).equals(r.optString("id"))||!InstantQr.path(token).equals(r.optString("guest_path"))||!c.getString(5).equals(r.optString("photo_id"))){v.put("early_next",Long.MAX_VALUE);v.put("early_attempts",c.getInt(6)+1);}else{v.put("early_registered",2);v.put("early_next",0);}
+                if(!"single".equals(r.optString("kind"))||!c.getString(4).equals(r.optString("id"))||!InstantQr.path(token).equals(r.optString("guest_path"))||!c.getString(5).equals(r.optString("photo_id"))){v.put("early_next",Long.MAX_VALUE);v.put("early_attempts",c.getInt(6)+1);}else{v.put("early_registered",2);v.put("early_next",0);verified=true;}
             }catch(MediaWorkGuard.Deferred e){throw e;}catch(Exception e){v.put("early_attempts",c.getInt(6)+1);v.put("early_next",System.currentTimeMillis()+Math.min(60000L,2000L*(1L<<Math.min(5,c.getInt(6)))));}
             q.update(id,v);
+            if(verified&&onVerified!=null)try{onVerified.accept(id,created);}catch(RuntimeException ignored){}
         }
     }
     private SingleSync(){}

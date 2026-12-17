@@ -1,0 +1,29 @@
+PASS old upload job exists
+PASS new folder waits for its own baseline
+PASS interrupted source change is durable
+PASS old queued upload keeps its immutable job id
+PASS old observation/exclusion history preserved
+PASS pending transition cannot be overwritten
+PASS old preference does not finalize new binding
+PASS completed preference transition clears journal
+PASS new watch baseline can be initialized
+PASS new baseline does not delete old source history
+PASS old jobs remain uploadable after source rotation
+PASS old folder cannot silently be bound to another event
+PASS new folder cannot silently be bound to another event
+PASS all folder binding history retained
+PASS old unassigned candidate remains under review
+PASS unsettled image blocks source switch without losing its record
+PASS blocked switch leaves current source intact
+PASS new source archive setting does not auto-upload old candidate
+PASS return to previous folder also requires new exclusion baseline
+PASS no duplicate queued upload after returning to old folder
+PASS source history deduplicated across rotations
+PASS SQLite schema11 persists after restart
+PASS queued and candidate jobs survive restart
+PASS historical bindings survive restart
+PASS additive migration from actual schema10 table shape
+PASS schema10 upload retained through schema11 migration
+PASS old source binding backfilled into history
+PASS old schema10 folder cannot be assigned to another event
+SOURCE SWITCH PASS 28 assertions (JVM SQLite bridge; not Android service or device test)

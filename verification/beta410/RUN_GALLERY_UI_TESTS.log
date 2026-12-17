@@ -1,0 +1,28 @@
+PASS partial row preserves three equal columns
+PASS cloud star sync uses bounded fetch
+PASS cloud visibility requires confirmation
+PASS 3-column layout
+PASS five-second foreground refresh
+PASS refresh does not rebuild unchanged grid
+PASS bounded page and memory cache
+PASS off-UI thumbnail loading
+PASS direct-folder thumbnail fallback is bounded and document-scoped
+PASS archive thumb fallback
+PASS photo enlargement and details
+PASS star and reversible hide
+PASS no hard delete
+PASS local gallery event isolation
+PASS gallery entry
+PASS photo print reuses existing confirmation
+PASS QR ticket routed to pinned existing guest and explicit confirmation
+PASS fixed footer
+PASS QR preview above toolbar
+PASS one-tap online group preparation
+PASS group display never changes receiver
+PASS mode remains deliberate
+PASS safe guest confirmation retained
+PASS schema7 additive metadata
+PASS no new external component
+PASS no silent automatic print
+PASS safe resume
+PASSED 27 gallery/QR UI source contracts (not Android runtime or lint)
