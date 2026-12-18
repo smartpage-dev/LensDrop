@@ -7,11 +7,11 @@
     },
     "BETA_RELEASE.json": {
       "encoding": "utf8-lf",
-      "sha256": "2953b70dba9fc1181ba20edbdc009bba56b9999fd786d23c491e4777d5d3485e"
+      "sha256": "d449ecd55d15296a9c67240315c2fcfe4dd09cca269daf9883b9d9d9684c960b"
     },
     "CURRENT_RELEASE.json": {
       "encoding": "utf8-lf",
-      "sha256": "ab37edf1e003d34ae12ad2f6b7b7647ec524777a111bb4df0a1f662affb22c5b"
+      "sha256": "1e0a374f3dfd6b5730b7375a8267cc8364fb996e3411558761bd0c4dc3f6efcf"
     },
     "START_LensDrop_Beta410.md": {
       "encoding": "utf8-lf",

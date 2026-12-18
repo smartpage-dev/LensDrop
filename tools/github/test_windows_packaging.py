@@ -38,7 +38,7 @@ class WindowsPackagingTests(unittest.TestCase):
         (self.node.parent/'LICENSE').write_text('fake license for test fixture')
         for name in ['src','public','tools','licenses','native']:
             (self.station/name).mkdir(parents=True)
-        for name in ['src/main.cjs','public/index.html','tools/test.ps1',
+        for name in ['src/main.cjs','public/index.html','tools/test.ps1','tools/H6_RC3_PRINT_SETUP.md',
                      'licenses/QRCode-LICENSE.txt','native/LensDropStation.csproj',
                      'README.md','THIRD_PARTY_NOTICES.md']:
             (self.station/name).write_text('fixture')
@@ -46,7 +46,7 @@ class WindowsPackagingTests(unittest.TestCase):
         (self.docs/'calibration').mkdir(parents=True)
         for name in ['CP9550DW_SETUP.html','RELEASE_REPORT.html','CP9550_Profile_Panel.png',
                      'calibration/PHOTO_4x6_1200x1800.jpg',
-                     'calibration/STRIP_2x6_SINGLE_600x1800.jpg']:
+                     'calibration/STRIP_2x6_SINGLE_600x1800.jpg','calibration/PAIR_4x6_RC3_1200x1800.jpg']:
             (self.docs/name).write_bytes(b'fixture')
         pkg.ROOT=self.root
         pkg.OUT=self.out
@@ -108,15 +108,17 @@ class WindowsPackagingTests(unittest.TestCase):
              patch.object(pkg.subprocess,'check_output',side_effect=['v22.23.5\n','10.0.100\n']), \
              patch.object(pkg.secrets,'token_hex',return_value='SAMPLE_TOKEN'):
             pkg.main()
-        archive=self.out/'LensDrop-PrintStation-H5-win-x64.zip'
+        archive=self.out/'LensDrop-PrintStation-H6-RC3-win-x64.zip'
         self.assertTrue(archive.is_file())
         import zipfile
         with zipfile.ZipFile(archive) as z:
             names=z.namelist()
-            self.assertIn('LensDrop-PrintStation-H5/runtime/NODE_LICENSE.txt',names)
-            self.assertIn('LensDrop-PrintStation-H5/calibration/STRIP_2x6_SINGLE_600x1800.jpg',names)
-            self.assertIn('LensDrop-PrintStation-H5/public/index.html',names)
-            info=json.loads(z.read('LensDrop-PrintStation-H5/BUILD_INFO.json'))
+            self.assertIn('LensDrop-PrintStation-H6-RC3/runtime/NODE_LICENSE.txt',names)
+            self.assertIn('LensDrop-PrintStation-H6-RC3/calibration/STRIP_2x6_SINGLE_600x1800.jpg',names)
+            self.assertIn('LensDrop-PrintStation-H6-RC3/public/index.html',names)
+            self.assertIn('LensDrop-PrintStation-H6-RC3/START_HERE.md',names)
+            self.assertIn('LensDrop-PrintStation-H6-RC3/calibration/PAIR_4x6_RC3_1200x1800.jpg',names)
+            info=json.loads(z.read('LensDrop-PrintStation-H6-RC3/BUILD_INFO.json'))
             self.assertEqual(info['version'],'0.1.3-alpha.h5.5')
             self.assertFalse(info['hardware_print_tested'])
         self.assertIn('complete: portable Windows ZIP', (self.out/'windows-package-steps.log').read_text())

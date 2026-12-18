@@ -1,3 +1,7 @@
+# H6 RC3 — Multi-format Print Station
+
+Current source `0.2.0-rc.3.h6`. Read [H6 RC3 commissioning guide](tools/H6_RC3_PRINT_SETUP.md) first. The compiled package opens with START_HERE.md and a matching HTML landing page. Older notes below are historical. No native Windows build or physical acceptance is implied.
+
 > H6 RC2: see the repository docs/current/H6_RC2_Operator_Update.md for acknowledged remote queue controls and local resume requirements.
 
 # Current: H5.13.2.3 operations workspace

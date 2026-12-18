@@ -1,18 +1,18 @@
 {
-  "release": "H6 Engineering RC2",
+  "release": "H6 RC2 Cloud / H6 RC3 Print Station companion candidate",
   "basis": "H6 Engineering RC1",
   "cloud_version": "0.3.0-rc.2-hostinger.h6",
   "cloud_schema": 18,
   "android_photographer_version": "0.2.0-alpha.12-h5.13.2.1",
   "android_photographer_code": 26,
   "android_photo_schema": 11,
-  "windows_station": "0.2.0-rc.2.h6",
+  "windows_station": "0.2.0-rc.3.h6",
   "admin_lite_android_source": "0.1.0-alpha.1 native HTTPS wrapper; H5.13.2 scoped cloud contract",
   "admin_lite_apk_compiled": false,
   "status": "Engineering candidate; field acceptance required",
   "changes": "Acknowledged owner queue cancellation and remote pause; guarded local resume; current-source release controls; additive schema 18.",
-  "database_migration_required": "Cloud schema 18 additive; back up existing private data; do not downgrade schema.",
-  "cloud_redeploy_required": true,
+  "database_migration_required": "No additional schema change from H6 RC2/schema 18. Older deployments must follow RC2 upgrade guide.",
+  "cloud_redeploy_required": false,
   "live_hostinger_deployed_by_assistant": false,
   "production_approved": false,
   "android_print_schema": 4,
@@ -21,5 +21,6 @@
   "field_acceptance_status": "NOT_RUN / not production approved",
   "release_candidate": "H6 RC2",
   "field_acceptance_checklist": "docs/current/H6_RC2_FIELD_ACCEPTANCE.md",
-  "branch": "stable/h6-rc2"
+  "branch": "stable/h6-rc2",
+  "station_companion": "experimental/lensdrop-beta4; use RC3 commissioning guide; native/hardware pending"
 }

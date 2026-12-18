@@ -6,7 +6,7 @@
   "branch": "experimental/lensdrop-beta4",
   "baseline_sha256": "904dbf7a21628f12117bad0972ca34be22e6bf1bfe76d94b2e8a3af699e7d2ad",
   "retained_cloud": "0.3.0-rc.2-hostinger.h6 / schema 18",
-  "retained_station": "0.2.0-rc.2.h6",
+  "retained_station": "0.2.0-rc.3.h6 (station-only companion candidate)",
   "legacy_photo_schema": 11,
   "legacy_print_schema": 4,
   "usb_registry": 3,
@@ -39,5 +39,6 @@
   "beta482": "Selectable Retro Mini 64-wide logical/192-wide raster and Direct Dot 128-wide raster; existing modes and safe profile qualification retained. Removes S1IIE-specific opt-in without waiving PTP prerequisites. No new hardware certification, cloud/station or database schema changes.",
   "beta49": "Optional Cinema Ticket theme, exact native QR payload, low-resolution presets retained; 20-entry scoped print report, bounded deadline-aware saved-media idle backoff, classified retry diagnostics, opt-in S9 burst preflight and keyed gallery reuse. Native and hardware acceptance pending. No cloud or station change.",
   "beta491": "Classified printer connection diagnostics, explicit same-pinned-guest zero-write retry, no-print preparation probe, bounded verified raster cache, per-capture opaque preview correlation, optional S9 conservative overlap and bitmap pressure handling. No persistent Bluetooth socket, no automatic resend, no image/packet format change, no cloud/station/schema changes. Native/hardware acceptance pending.",
-  "beta410": "Coalesced 150ms commit refresh with pending latch, explicit confirmed-close Finish & leave, per-scope/workspace profile persistence, Older/Newer navigation, bounded detail preview queue, guarded same-step derivative admission, per-capture opaque delivery/QR timing. No migration or new hardware certification."
+  "beta410": "Coalesced 150ms commit refresh with pending latch, explicit confirmed-close Finish & leave, per-scope/workspace profile persistence, Older/Newer navigation, bounded detail preview queue, guarded same-step derivative admission, per-capture opaque delivery/QR timing. No migration or new hardware certification.",
+  "station_companion": "H6 RC3 multi-format candidate; Android code 51 source unchanged; cloud H6 RC2 unchanged"
 }

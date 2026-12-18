@@ -25,7 +25,7 @@ function createStation(options){
  for(const r of ledger.all('SELECT profile FROM jobs')){const p=JSON.parse(r.profile);cfg.profileRevisions[p.id]=Math.max(cfg.profileRevisions[p.id]||0,p.revision);}
  const native=options.native||path.join(__dirname,'..','LensDropStation.exe');
  const uiSecret=crypto.randomBytes(32).toString('hex'),locks=new Set();let active=0,spooling=false,syncing=false,lastCloud='Not connected',closed=false,revoked=cfg.cloud_revoked===true;
- let pairingBusy=false,pairingUnlockFailed=false,queueModeBusy=false,queueModePhase='idle';
+ let pairingBusy=false,pairingUnlockFailed=false,queueModeBusy=false,queueModePhase='idle',driverCaptureBusy=false;
  const diagnosticEvents=ledger.diagnostics();
  const diagnosticCodes=new Set(['started','waiting_for_activity','checking_cloud','resumed','paused','wait_for_station_activity','queue_resume_wait_timeout','queue_mode_in_progress','remote_hold_active','remote_job_quarantined','remote_command_pending_sync_first','queue_configuration_changed','queue_already_running','station_setup_incomplete','station_pairing_busy','enable_simulation_safety_first','configure_test_profile_first','resolve_pending_prints_before_rehearsal','resolve_non_test_jobs_first','review_cloud_queue_before_rehearsal','cloud_identity_changed','cloud_signing_identity_changed','station_token_invalid_or_revoked','cloud_request_timeout','cloud_tls_verification_failed','cloud_dns_failed','cloud_connection_failed','invalid_cloud_response','cloud_response_too_large','station_settings_access_denied','station_settings_disk_full','station_settings_write_failed','station_credential_helper_timeout','station_credential_helper_failed','station_native_helper_missing','station_native_helper_access_denied','station_credential_helper_empty_or_invalid']);
  function noteDiagnostic(operation,code){const e={at:Date.now(),operation:['queue_mode','cloud_sync'].includes(operation)?operation:'other',code:diagnosticCodes.has(code)?code:'other_error'};diagnosticEvents.push(e);if(diagnosticEvents.length>80)diagnosticEvents.shift();try{ledger.diagnostic(e.operation,e.code,e.at);}catch{/* Diagnostics cannot disrupt receipt or print safety. */}}
@@ -92,11 +92,11 @@ function createStation(options){
  if(req.method==='GET'&&['/','/app.js','/style.css','/qr.js','/staff-desk.js','/staff-desk.css','/operations-shell.js','/printer-manager.js'].includes(p)){const file=p==='/'?'index.html':p.slice(1);res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(publicDir,file)));}
  P.check(req.headers['x-station-ui']===uiSecret,'local_ui_auth_required',401);
  // The rehearsal transition owns the sync/spool slot. Explicit pause remains available.
- if(queueModeBusy&&req.method==='POST'&&['/api/settings','/api/network','/api/profiles/manager','/api/pair','/api/pair/retry','/api/pair/check'].includes(p))throw new P.ProtocolError('queue_mode_in_progress',409);
+ if((queueModeBusy||driverCaptureBusy)&&req.method==='POST'&&['/api/settings','/api/network','/api/profiles/manager','/api/pair','/api/pair/retry','/api/pair/check'].includes(p))throw new P.ProtocolError('queue_mode_in_progress',409);
  if(p==='/api/diagnostics'&&req.method==='GET'){
   const counts=Object.fromEntries(ledger.all('SELECT state,count(*) n FROM jobs GROUP BY state').map(r=>[r.state,r.n]));
   const waiting={};for(const j of scopedQueue().waiting)waiting[j.reason]=(waiting[j.reason]||0)+1;
-  return send(res,200,{schema:'lensdrop.station.diagnostics/1',version:'H6 RC2 Station',generated_at:Date.now(),remote_hold:remoteHeld(),paused:!!cfg.paused,simulation:!!cfg.simulation,paired:!!cfg.station_id,revoked,activity:{syncing,spooling,active_transfers:active,pairing:pairingBusy,queue_mode_busy:queueModeBusy,queue_mode_phase:queueModePhase},cloud_seen:cfg.cloud_seen||0,cloud_queue_checked_at:scopedQueue().checked_at,cloud_waiting_counts:waiting,local_job_counts:counts,profile_counts:{pdf:cfg.profiles.filter(p=>Profiles.mode(p)==='pdf').length,simulation:cfg.profiles.filter(p=>Profiles.mode(p)==='simulation').length,other:cfg.profiles.filter(p=>!['pdf','simulation'].includes(Profiles.mode(p))).length},events:diagnosticEvents.slice(),scope:'Last 80 redacted events retained across restarts. No credentials, identities, filenames, URLs, local paths, or images.'});
+  return send(res,200,{schema:'lensdrop.station.diagnostics/1',version:'H6 RC3 Station',generated_at:Date.now(),remote_hold:remoteHeld(),paused:!!cfg.paused,simulation:!!cfg.simulation,paired:!!cfg.station_id,revoked,activity:{syncing,spooling,active_transfers:active,pairing:pairingBusy,driver_capture_busy:driverCaptureBusy,queue_mode_busy:queueModeBusy,queue_mode_phase:queueModePhase},cloud_seen:cfg.cloud_seen||0,cloud_queue_checked_at:scopedQueue().checked_at,cloud_waiting_counts:waiting,local_job_counts:counts,profile_counts:{pdf:cfg.profiles.filter(p=>Profiles.mode(p)==='pdf').length,simulation:cfg.profiles.filter(p=>Profiles.mode(p)==='simulation').length,other:cfg.profiles.filter(p=>!['pdf','simulation'].includes(Profiles.mode(p))).length},events:diagnosticEvents.slice(),scope:'Last 80 redacted events retained across restarts. No credentials, identities, filenames, URLs, local paths, or images.'});
  }
  if(/^\/api\/staff\/(?:config|photos|lookup|orders|assign|collect|cancel-prepared|groups(?:\/[0-9a-f-]+\/members)?|photo\/[0-9a-f-]+\/(?:thumb|delivery))$/.test(p)){
   P.check(cfg.token&&!revoked,'station_not_paired',403);
@@ -110,9 +110,22 @@ function createStation(options){
   const body=req.method==='POST'?await jsonBody(req):undefined;
   return send(res,200,await cloudCall(cfg,remote,body));
  }
- if(p==='/api/status'&&req.method==='GET')return send(res,200,{station_id:cfg.station_id,event_id:cfg.event_id,label:cfg.label,cloud:cfg.cloud,endpoint:cfg.endpoint,certificate_sha256:certHash,remote_hold:remoteHeld(),paused:cfg.paused,simulation:cfg.simulation,profiles:cfg.profiles,profile_revisions:cfg.profileRevisions,connection:lastCloud,revoked,cloud_seen:cfg.cloud_seen,paired:!!cfg.station_id,can_repair:!!(cfg.station_id&&cfg.token&&revoked&&lastCloud==='station_token_invalid_or_revoked'&&!pairingUnlockFailed),repair_event_id:cfg.repair_event_id||null,pairing:cfg.pending?{code:cfg.pending.code,kind:cfg.pending.kind}:null,pairing_busy:pairingBusy,pairing_unlock_failed:pairingUnlockFailed,queue_mode_busy:queueModeBusy,queue_mode_phase:queueModePhase,cloud_queue:scopedQueue(),published_profiles:published.station_id===cfg.station_id&&!revoked?published.profiles:[],published_checked_at:published.station_id===cfg.station_id&&!revoked?published.checked_at:0,lan_candidates:localAddresses(),jobs:ledger.all('SELECT * FROM jobs ORDER BY created DESC LIMIT 100').map(r=>localPublic(r))});
+ if(p==='/api/status'&&req.method==='GET')return send(res,200,{station_id:cfg.station_id,event_id:cfg.event_id,label:cfg.label,cloud:cfg.cloud,endpoint:cfg.endpoint,certificate_sha256:certHash,remote_hold:remoteHeld(),paused:cfg.paused,simulation:cfg.simulation,profiles:cfg.profiles,profile_revisions:cfg.profileRevisions,connection:lastCloud,revoked,cloud_seen:cfg.cloud_seen,paired:!!cfg.station_id,can_repair:!!(cfg.station_id&&cfg.token&&revoked&&lastCloud==='station_token_invalid_or_revoked'&&!pairingUnlockFailed),repair_event_id:cfg.repair_event_id||null,pairing:cfg.pending?{code:cfg.pending.code,kind:cfg.pending.kind}:null,pairing_busy:pairingBusy,pairing_unlock_failed:pairingUnlockFailed,driver_capture_busy:driverCaptureBusy,queue_mode_busy:queueModeBusy,queue_mode_phase:queueModePhase,cloud_queue:scopedQueue(),published_profiles:published.station_id===cfg.station_id&&!revoked?published.profiles:[],published_checked_at:published.station_id===cfg.station_id&&!revoked?published.checked_at:0,lan_candidates:localAddresses(),jobs:ledger.all('SELECT * FROM jobs ORDER BY created DESC LIMIT 100').map(r=>localPublic(r))});
  if(p==='/api/printer-presets'&&req.method==='GET')return send(res,200,{presets:Profiles.PRESETS});
- if(p==='/api/capture-printer'&&req.method==='POST'){const b=await jsonBody(req);P.check(process.platform==='win32','windows_printers_only',409);P.check(typeof b.printer==='string'&&b.printer.length>0&&b.printer.length<=256,'invalid_printer');P.check(cfg.paused&&!spooling,'pause_before_capturing_driver',409);P.check(!ledger.all("SELECT profile FROM jobs WHERE state IN ('receiving','ready','submitting','outcome_unknown','submitted_unconfirmed','failed_before_submit')").some(r=>!JSON.parse(r.profile).driver_snapshot),'resolve_legacy_jobs_before_driver_change',409);const out=await execAsync(native,['--capture-settings',b.printer],{encoding:'utf8',timeout:30000,maxBuffer:262144,windowsHide:true});const capture=JSON.parse(out.stdout);return send(res,200,Profiles.snapshot(capture,b.printer));}
+ if(p==='/api/capture-printer'&&req.method==='POST'){
+  const b=await jsonBody(req);P.check(process.platform==='win32','windows_printers_only',409);
+  P.check(typeof b.printer==='string'&&b.printer.length>0&&b.printer.length<=256,'invalid_printer');
+  P.check(cfg.paused&&!spooling&&!queueModeBusy&&!driverCaptureBusy&&!pairingBusy,'pause_before_capturing_driver',409);
+  const preset=b.preset_id?Profiles.PRESETS.find(x=>x.id===b.preset_id):null;
+  P.check(!b.preset_id||preset,'invalid_cp9550_preset');
+  P.check(!ledger.all("SELECT profile FROM jobs WHERE state IN ('receiving','ready','submitting','outcome_unknown','submitted_unconfirmed','failed_before_submit')").some(r=>!JSON.parse(r.profile).driver_snapshot),'resolve_legacy_jobs_before_driver_change',409);
+  driverCaptureBusy=true;
+  try{const out=await execAsync(native,[b.edit===true?'--edit-settings':'--capture-settings',b.printer],{encoding:'utf8',timeout:b.edit===true?180000:30000,maxBuffer:262144,windowsHide:b.edit!==true});
+   P.check(cfg.paused&&!spooling&&!queueModeBusy,'queue_configuration_changed',409);
+   return send(res,200,Profiles.snapshot(JSON.parse(out.stdout),b.printer,preset||undefined));
+  }catch(e){if(e instanceof P.ProtocolError)throw e;throw new P.ProtocolError('driver_capture_cancelled_or_failed',409);}
+  finally{driverCaptureBusy=false;}
+ }
  if(p==='/api/phone-invite'&&req.method==='POST'){const b=await jsonBody(req);return send(res,201,await cloudCall(cfg,'/v1/station/phone-invite',{origin:cfg.cloud,label:b.label}));}
  if(p==='/api/printers'&&req.method==='GET')return send(res,200,await installedPrinters());
  if(p==='/api/profiles/manager'&&req.method==='POST'){
@@ -188,7 +201,7 @@ function createStation(options){
   P.check(['pause','rehearsal','physical'].includes(b.mode),'invalid_queue_mode');
   if(b.mode!=='pause')P.check(!remoteHeld()&&!controlsBusy,'remote_hold_active',409);
   if(b.mode==='pause'){saveSettings({...cfg,paused:true});noteDiagnostic('queue_mode','paused');return send(res,200,{ok:true});}
-  P.check(!queueModeBusy,'queue_mode_in_progress',409);
+  P.check(!queueModeBusy&&!driverCaptureBusy,'queue_mode_in_progress',409);
   // Reserve BEFORE awaiting: automatic sync/spool cannot start in the middle of the
   // two authoritative cloud checks. Existing activity drains under the same reservation.
   queueModeBusy=true;queueModePhase='waiting_for_activity';noteDiagnostic('queue_mode','started');

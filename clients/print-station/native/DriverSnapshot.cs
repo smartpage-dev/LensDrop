@@ -21,6 +21,31 @@ internal static class DriverSnapshot
     [DllImport("kernel32.dll")] private static extern bool GlobalUnlock(IntPtr handle);
     [DllImport("kernel32.dll")] private static extern IntPtr GlobalFree(IntPtr handle);
     [DllImport("kernel32.dll")] private static extern UIntPtr GlobalSize(IntPtr handle);
+    [DllImport("winspool.drv",EntryPoint="DocumentPropertiesW",CharSet=CharSet.Unicode,SetLastError=true)]
+    private static extern int DocumentProperties(IntPtr window,IntPtr printer,string name,IntPtr output,IntPtr input,int mode);
+    private static byte[] Edit(string printer, byte[] initial)
+    {
+        if(!OpenPrinter(printer,out var handle,IntPtr.Zero))throw new Win32Exception(Marshal.GetLastWin32Error());
+        try{
+            int size=DocumentProperties(IntPtr.Zero,handle,printer,IntPtr.Zero,IntPtr.Zero,0);
+            if(size<72||size>131072||initial.Length!=size)throw new Exception("driver_dialog_size_mismatch");
+            var input=Marshal.AllocHGlobal(size);var output=Marshal.AllocHGlobal(size);
+            try{
+                Marshal.Copy(initial,0,input,size);
+                int result=DocumentProperties(IntPtr.Zero,handle,printer,output,input,14); // DM_IN_BUFFER | DM_OUT_BUFFER | DM_IN_PROMPT
+                if(result!=1)throw new Exception("driver_dialog_cancelled_or_failed");
+                var bytes=new byte[size];Marshal.Copy(output,bytes,0,size);ValidateBytes(bytes);return bytes;
+            }finally{Marshal.FreeHGlobal(output);Marshal.FreeHGlobal(input);}
+        }finally{ClosePrinter(handle);}
+    }
+    private static void Restore(PrinterSettings settings, PageSettings page, byte[] b)
+    {
+        var h=GlobalAlloc(0x0002,(UIntPtr)(uint)b.Length);if(h==IntPtr.Zero)throw new OutOfMemoryException();
+        try{var p=GlobalLock(h);if(p==IntPtr.Zero)throw new Win32Exception(Marshal.GetLastWin32Error());
+            try{Marshal.Copy(b,0,p,b.Length);}finally{GlobalUnlock(h);}
+            settings.SetHdevmode(h);page.SetHdevmode(h);
+        }finally{GlobalFree(h);}
+    }
     private static string Hex(byte[] bytes)=>Convert.ToHexString(bytes).ToLowerInvariant();
     private static string Text(IntPtr ptr)=>Marshal.PtrToStringUni(ptr)??"";
     private static string FileDigest(IntPtr ptr)
@@ -57,15 +82,16 @@ internal static class DriverSnapshot
         try{int length=(ushort)Marshal.ReadInt16(p,68)+(ushort)Marshal.ReadInt16(p,70);if(length<72||(ulong)length>available)throw new Exception("invalid_devmode_length");var b=new byte[length];Marshal.Copy(p,b,0,length);ValidateBytes(b);return b;}
         finally{GlobalUnlock(handle);}
     }
-    internal static object Capture(string printer)
+    internal static object Capture(string printer,bool edit=false)
     {
         var settings=new PrinterSettings{PrinterName=printer,Copies=1};
         if(!settings.IsValid||settings.PrintToFile)throw new Exception("invalid_printer");
         var identity=Identity(printer);var page=settings.DefaultPageSettings;
         IntPtr h=settings.GetHdevmode(page);byte[] b;try{b=Read(h);}finally{GlobalFree(h);}
+        if(edit){b=Edit(printer,b);Restore(settings,page,b);if(settings.PrinterName!=printer||settings.PrintToFile)throw new Exception("invalid_dialog_printer");}
         return new {schema=1,printer,driver_name=identity.Name,driver_fingerprint=identity.Hash,paper_name=page.PaperSize.PaperName,raw_kind=page.PaperSize.RawKind,width_hundredths=page.PaperSize.Width,height_hundredths=page.PaperSize.Height,landscape=page.Landscape,devmode_base64=Convert.ToBase64String(b),sha256=Hex(SHA256.HashData(b))};
     }
-    internal static void Apply(PrintDocument document,JsonElement s)
+    internal static void Apply(PrintDocument document,JsonElement s,bool exactForm=false)
     {
         string printer=document.PrinterSettings.PrinterName;
         if(s.GetProperty("schema").GetInt32()!=1||s.GetProperty("printer").GetString()!=printer)throw new Exception("driver_snapshot_printer_mismatch");
@@ -80,6 +106,7 @@ internal static class DriverSnapshot
             document.PrinterSettings.SetHdevmode(h);document.DefaultPageSettings.SetHdevmode(h);
         }finally{GlobalFree(h);}
         var page=document.DefaultPageSettings;
+        if(exactForm&&!string.Equals(page.PaperSize.PaperName,s.GetProperty("paper_name").GetString(),StringComparison.Ordinal))throw new Exception("driver_did_not_restore_exact_form");
         if(document.PrinterSettings.PrinterName!=printer||document.PrinterSettings.PrintToFile||page.PaperSize.RawKind!=s.GetProperty("raw_kind").GetInt32()||page.PaperSize.Width!=s.GetProperty("width_hundredths").GetInt32()||page.PaperSize.Height!=s.GetProperty("height_hundredths").GetInt32()||page.Landscape!=s.GetProperty("landscape").GetBoolean())throw new Exception("driver_did_not_restore_paper_settings");
     }
 }

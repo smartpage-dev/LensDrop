@@ -79,9 +79,10 @@ def preflight() -> None:
     for name in ['CP9550DW_SETUP.html', 'RELEASE_REPORT.html', 'CP9550_Profile_Panel.png']:
         required_file(docs / name)
     calibration = required_dir(docs / 'calibration')
-    for name in ['PHOTO_4x6_1200x1800.jpg', 'STRIP_2x6_SINGLE_600x1800.jpg']:
+    for name in ['PHOTO_4x6_1200x1800.jpg', 'STRIP_2x6_SINGLE_600x1800.jpg', 'PAIR_4x6_RC3_1200x1800.jpg']:
         required_file(calibration / name)
     required_file(STATION / 'native' / 'LensDropStation.csproj')
+    required_file(STATION / 'tools' / 'H6_RC3_PRINT_SETUP.md')
 
 
 def copy_dir(source: Path, target: Path) -> None:
@@ -156,7 +157,8 @@ def main() -> None:
     shutil.copy2(node_license(node), runtime / 'NODE_LICENSE.txt')
 
     docs = ROOT / 'docs' / 'h5_2'
-    copy_file(docs / 'CP9550DW_SETUP.html', staging / 'START_HERE.html')
+    copy_file(STATION / 'tools' / 'H6_RC3_PRINT_SETUP.md', staging / 'START_HERE.md')
+    (staging / 'START_HERE.html').write_text('<!doctype html><meta charset="utf-8"><title>LensDrop H6 RC3</title><h1>LensDrop Print Station H6 RC3</h1><p>Read <a href="START_HERE.md">the current commissioning guide</a> first. The older H5 setup material is historical.</p><p>Native build is not hardware acceptance. Pause and preserve existing station data before upgrading.</p>', encoding='utf-8')
     for name in ['CP9550DW_SETUP.html', 'RELEASE_REPORT.html', 'CP9550_Profile_Panel.png']:
         copy_file(docs / name, staging / name)
     copy_dir(docs / 'calibration', staging / 'calibration')
@@ -210,11 +212,11 @@ def main() -> None:
     }
     (staging / 'BUILD_INFO.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
     phase('create portable Windows archive')
-    archive = OUT / 'LensDrop-PrintStation-H5-win-x64.zip'
+    archive = OUT / 'LensDrop-PrintStation-H6-RC3-win-x64.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         for file in sorted(staging.rglob('*')):
             if file.is_file():
-                z.write(file, Path('LensDrop-PrintStation-H5') / file.relative_to(staging))
+                z.write(file, Path('LensDrop-PrintStation-H6-RC3') / file.relative_to(staging))
     sha = hashlib.sha256(archive.read_bytes()).hexdigest()
     (OUT / 'WINDOWS_BUILD_INFO.json').write_text(
         json.dumps({**info, 'archive_sha256': sha}, indent=2) + '\n', encoding='utf-8')

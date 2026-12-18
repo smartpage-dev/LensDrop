@@ -36,7 +36,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-H5-protocol-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-H6-RC3-protocol-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: ci-output/*.log
           retention-days: 7
           if-no-files-found: warn
@@ -63,9 +63,9 @@ jobs:
       - name: Upload compiled Windows x64 app and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-H5-Windows-x64-${{ github.run_number }}
+          name: LensDrop-H6-RC3-Windows-x64-${{ github.run_number }}
           path: |
-            ci-output/LensDrop-PrintStation-H5-win-x64.zip
+            ci-output/LensDrop-PrintStation-H6-RC3-win-x64.zip
             ci-output/WINDOWS_BUILD_INFO.json
             ci-output/WINDOWS_SHA256SUMS.txt
           retention-days: 14
@@ -74,7 +74,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: LensDrop-H5-Windows-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          name: LensDrop-H6-RC3-Windows-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: ci-output/*.log
           retention-days: 7
           if-no-files-found: warn
