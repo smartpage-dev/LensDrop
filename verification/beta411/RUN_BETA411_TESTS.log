@@ -1,0 +1,13 @@
+PASS 100 group timing and RC3 geometry/quantity assertions (host JVM; no camera/printer)
+PASS worker boundary observes raced interrupt before any switch
+PASS no UI polling activation while camera acquiring
+PASS pending handles and quiet retained
+PASS only one request; explicit cancel
+PASS pause, finish, destruction cancel pending
+PASS known rejected capture blocks live switches
+PASS owner pinned at notification, durable before copy
+PASS history separate from active, explicit resume
+PASS resume scoped/open group; no new QR or jobs
+PASS conservative overlap only explicitly enabled, no new fast delay
+PASS full original shape validated before sampled preview
+PASS exact receiver resume SQL: A-B-A-C, wrong event, closed/missing/single groups, unchanged jobs and links (host SQLite; no Android instrumentation)

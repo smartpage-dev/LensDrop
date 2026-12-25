@@ -183,6 +183,11 @@ final class WatchLedger {
         d.execSQL("INSERT INTO guest_groups(id,scope,kind,label,guest_path,state,created,local_token,cloud_registered) VALUES(?,?,'group',?,?,'open',?,?,0)",new Object[]{id,scope,"Group "+String.format(java.util.Locale.ROOT,"%04d",count),InstantQr.path(token),now,token});
         d.execSQL("UPDATE usb_auto_groups SET active=0 WHERE scope=?",new Object[]{scope});d.execSQL("INSERT INTO usb_auto_groups(scope,id,active,created) VALUES(?,?,1,?)",new Object[]{scope,id,now});d.setTransactionSuccessful();return id;
     }finally{d.endTransaction();}}
+    String usbResume(String scope,String id){usbReceiverTable();SQLiteDatabase d=db();d.beginTransaction();try{
+        try(Cursor c=d.rawQuery("SELECT 1 FROM usb_auto_groups u JOIN guest_groups g ON g.id=u.id AND g.scope=u.scope WHERE u.scope=? AND u.id=? AND g.kind='group' AND g.state='open'",new String[]{scope,id})){if(!c.moveToFirst())throw new IllegalStateException("USB group unavailable in this event");}
+        d.execSQL("UPDATE usb_auto_groups SET active=0 WHERE scope=?",new Object[]{scope});
+        d.execSQL("UPDATE usb_auto_groups SET active=1 WHERE scope=? AND id=?",new Object[]{scope,id});d.setTransactionSuccessful();return id;
+    }finally{d.endTransaction();}}
     JSONArray usbToSync(String scope)throws Exception{usbReceiverTable();JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT g.id FROM guest_groups g JOIN usb_auto_groups u ON u.id=g.id AND u.scope=g.scope WHERE g.scope=? AND (g.cloud_registered=0 OR g.state='cancel_pending') ORDER BY g.created LIMIT 12",new String[]{scope})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;}
     JSONArray usbHistory(String scope)throws Exception{usbReceiverTable();JSONArray list=new JSONArray();try(Cursor c=db().rawQuery("SELECT id FROM usb_auto_groups WHERE scope=? ORDER BY created DESC,id DESC LIMIT 100",new String[]{scope})){while(c.moveToNext())list.put(group(scope,c.getString(0)));}return list;}
     JSONArray toSync(String scope)throws Exception{

@@ -23,6 +23,15 @@ public final class UsbAutoLedgerTest {
   q.getWritableDatabase().execSQL("UPDATE jobs SET early_registered=1 WHERE id=?",new Object[]{a});ok(q.dueUsb(S).id.equals(a),"eligible once preissued");ok(q.due(S)==null,"legacy worker cannot claim USB");
   q.state(a,"uploading",null,0,0);q.recover();ok(get(q,"SELECT state FROM jobs WHERE id=?",a).equals("uploading"),"legacy recovery does not steal USB");q.recoverUsb(S);ok(q.dueUsb(S).id.equals(a),"USB restart recovers same job");
   ok(q.snapshot(S,false).getJSONObject("production").getLong("received")==0,"legacy drain excludes USB");ok(q.snapshot(S).getJSONObject("production").getLong("received")==3,"shared diagnostic counts");ok(w.usbHistory(S).length()==2&&w.history(S,0).length()==1,"history isolated");
+  String originalGroupPath=w.group(S,g1).getString("guest_path"),extra=id();
+  ok(w.usbResume(S,g1).equals(g1)&&w.usbActive(S).equals(g1),"resume prior USB receiver");
+  UsbAutoLedger.admit(q,S,extra,g1,1600,4,false,H);
+  ok(get(q,"SELECT delivery_id FROM jobs WHERE id=?",b).equals(g2),"other group remains pinned during resume");
+  ok(get(q,"SELECT delivery_id FROM jobs WHERE id=?",extra).equals(g1),"new capture appends to original group");
+  ok(w.group(S,g1).getString("guest_path").equals(originalGroupPath),"original group QR unchanged");
+  no(()->w.usbResume(T,g1));no(()->w.usbResume(S,legacy));no(()->w.usbResume(S,id()));
+  ok(w.usbActive(S).equals(g1)&&w.active(S).equals(legacy),"invalid resumes and legacy receiver isolated");
+  ok(w.usbResume(S,g2).equals(g2),"return to second group");
  }
  try(QueueDb q=new QueueDb(ctx)){WatchLedger w=new WatchLedger(q);ok(w.usbActive(S).equals(g2),"restart receiver persisted");ok(w.usbActive(T)==null,"scope isolated");ok(get(q,"SELECT early_token FROM jobs WHERE id=?",a).equals(token),"restart QR token stable");ok(get(q,"SELECT delivery_id FROM jobs WHERE id=?",a).equals(g1),"restart prior group pinned");ok(q.dueUsb(T)==null,"other event no jobs");}
  finally{try(var paths=Files.walk(dir)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}

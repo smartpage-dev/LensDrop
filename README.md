@@ -1,4 +1,6 @@
-> **Windows Print Station H6 RC3 companion:** [commissioning and booth integration guide](clients/print-station/tools/H6_RC3_PRINT_SETUP.md). Cloud H6 RC2 and Android Beta 4.10 source unchanged; use this guide before historical setup material.
+> **Current Android Beta 4.11.1 / code 53:** [start and field-test guide](START_LensDrop_Beta4111.md). Cloud RC2 and Windows RC3 components unchanged.
+
+> **Windows Print Station H6 RC3 companion:** [commissioning and booth integration guide](clients/print-station/tools/H6_RC3_PRINT_SETUP.md). Cloud H6 RC2 unchanged; use this guide before historical setup material.
 
 > **Current stable candidate: H6 RC2.** Start with [START_CURRENT_RELEASE.md](START_CURRENT_RELEASE.md). Historical release instructions below are retained as history only.
 

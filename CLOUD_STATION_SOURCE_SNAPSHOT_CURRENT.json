@@ -1,15 +1,13 @@
 {
-  "schema": "lensdrop.h5121.early-qr.cloud-station-source/1",
   "basis": "H6 RC2 cloud / H6 RC3 Print Station",
-  "purpose": "Exact current cloud/station/Admin Lite source gate plus RC3 commissioning assets; no native or field acceptance",
   "files": {
     ".github/workflows/admin-lite-android.yml": "35b362792af2c48f49d9b2e80048f8a71ed1ebb319c682013f3981a591b0b913",
     ".github/workflows/admin-lite-source-rescue.yml": "a5898b8d148f9d8e07552487841c014fee39bad2a1c53aa2a7203724d5d0486a",
     ".github/workflows/h5122-full-source-sync.yml": "d751e8d5c47360fa3a6cdeff702644cbd6ab7d788d33d7597a9e4b7ca079f062",
     ".github/workflows/windows-print-station.yml": "f98bd6e3f04bcaa0e8e681b341645825db9c332d6794281034f23895c3ecd04d",
     "CURRENT_RELEASE.json": "1e0a374f3dfd6b5730b7375a8267cc8364fb996e3411558761bd0c4dc3f6efcf",
-    "README.md": "f578b3e435bc02158925d22a9c37ddef393e6dc9e672d4b8ac91d055e5090449",
-    "START_CURRENT_RELEASE.md": "db06dd4f06b258c93012d11de10b5baa27408eaa4f6e721435ffab9ec8606d27",
+    "README.md": "7760aae3e7cf8680d3097f57aefb0cc16218f9dfbe23f71877701ceaa0c11ad1",
+    "START_CURRENT_RELEASE.md": "469c3dbf1c973aa11b0a87afd664bf65ec551b4e9ff9eed499b0bec916e78f88",
     "clients/admin-lite/README.md": "4d182f42a71e071a19a434890550c1b6e41b76d1c5abb5efd23941554fb97b56",
     "clients/admin-lite/app/build.gradle": "410b14e203557200e2b000029054faf3bae5d0fbd115f74a644f324ff7111cbb",
     "clients/admin-lite/app/src/main/AndroidManifest.xml": "ee969c5f5a9c2790118a159eef1d19d3e80eadb1e058de099bb5d39925ebce02",
@@ -341,5 +339,7 @@
     "tools/github/test_windows_packaging.py": "3676475e20dac7858d51d0df3ffebe08864a3fc13f1bf837298e0c9433ca6a38",
     "tools/github/verify_h57_cloud_station_snapshot.py": "7f2936a92603d4fb68c84400c974aed3c2674804714d4fa634361bc09c38f004",
     "tools/github/windows_ci.py": "7b1282eb50c84298f94dac1442f3ea77b7b90bfd86f3c8f91e7d5654c109e774"
-  }
+  },
+  "purpose": "Exact current cloud/station/Admin Lite source gate plus RC3 commissioning assets; no native or field acceptance",
+  "schema": "lensdrop.h5121.early-qr.cloud-station-source/1"
 }

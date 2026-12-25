@@ -22,6 +22,7 @@ final class DirectPtpSession implements AutoCloseable {
             for(int c=0;c<Math.min(d.getConfigurationCount(),4);c++){UsbConfiguration cfg=d.getConfiguration(c);for(int i=0;i<Math.min(cfg.getInterfaceCount(),8);i++){UsbInterface f=cfg.getInterface(i);b.append(String.format(Locale.ROOT,"\n config=%d if=%d alt=%d class/sub/proto=%02x/%02x/%02x",cfg.getId(),f.getId(),f.getAlternateSetting(),f.getInterfaceClass(),f.getInterfaceSubclass(),f.getInterfaceProtocol()));for(int j=0;j<Math.min(f.getEndpointCount(),8);j++){UsbEndpoint e=f.getEndpoint(j);b.append(String.format(Locale.ROOT," ep=%02x(type=%d,max=%d)",e.getAddress(),e.getType(),e.getMaxPacketSize()));}}}}
         return b.append("\nPanasonic devices: ").append(count).append("; PTP candidates: ").append(eligible).toString();}catch(RuntimeException e){return b.append("\nUSB enumeration changed or failed; reconnect and retry").toString();}}
     boolean verifiedS9(){return profile==UsbCameraCompatibility.Profile.S9;}
+    boolean verifiedPanasonicOverlap411(){return profile==UsbCameraCompatibility.Profile.S5IIX||profile==UsbCameraCompatibility.Profile.S1IIE;}
     static DirectPtpSession connect(UsbManager manager,UsbDevice d,Guard guard,java.util.function.BooleanSupplier physicallyAttached)throws IOException{
         if(!isCandidate(d))throw new IOException("No Panasonic still-image USB interface; use PC(Tether)");
         guard.check();UsbInterface face=null;UsbEndpoint in=null,out=null,event=null;
@@ -36,16 +37,17 @@ final class DirectPtpSession implements AutoCloseable {
         log.append(String.format(Locale.ROOT,"\nSelected interface=%d alt=%d bulk IN=%02x OUT=%02x interrupt=%s",face.getId(),face.getAlternateSetting(),in.getAddress(),out.getAddress(),event==null?"none":String.format(Locale.ROOT,"%02x",event.getAddress())));log.append("\nStage: GetDeviceInfo");PtpWire.Result dev=wire.query(0x1001,0);trace(log,0x1001,0,dev);dev.require();info=PtpWire.deviceInfo(dev.data);
         log.append("\nModel: ").append(UsbCameraCompatibility.descriptorText(info.model)).append("; firmware: ").append(UsbCameraCompatibility.descriptorText(info.version)).append("; vendor extension: ").append(PtpWire.hex(info.vendor));
         profile=UsbCameraCompatibility.profile(vendorId,productId,info.vendor,info.model);log.append("\nProfile: ").append(profile);
+        if(profile==UsbCameraCompatibility.Profile.S1II)log.append("\nExperimental S1II: conservative readiness only; physical JPEG acceptance pending.");
         log.append("\nOperations:");for(int n:info.operations)log.append(String.format(Locale.ROOT," %04x",n));log.append("\nEvents:");for(int n:info.events)log.append(String.format(Locale.ROOT," %04x",n));
-        if(profile==UsbCameraCompatibility.Profile.UNRECOGNIZED){log.append("\nUnrecognized camera profile; identification only");throw new IOException("Unrecognized camera profile; identification only");}
-        if(!verifiedS9()&&(!info.supports(0x1002)||!info.supports(0x1003)||!info.supports(0x1004))){log.append("\nRequired standard session/storage operations not advertised");throw new IOException("Required standard session/storage operations not advertised");}
+        if(profile==UsbCameraCompatibility.Profile.UNRECOGNIZED){log.append("\nUnrecognized camera profile; identification only");throw new UsbCameraCompatibility.CapabilityRejection("Unrecognized camera profile; identification only");}
+        if(!verifiedS9()&&(!info.supports(0x1002)||!info.supports(0x1003)||!info.supports(0x1004))){log.append("\nRequired standard session/storage operations not advertised");throw new UsbCameraCompatibility.CapabilityRejection("Required standard session/storage operations not advertised");}
         log.append("\nStage: OpenSession");PtpWire.Result opened=wire.query(0x1002,0,1);trace(log,0x1002,0,opened);if(opened.code==0x201e)throw new IOException("Session already open (201E): close Files/other apps, unplug and power-cycle camera; no foreign session closed");opened.require();standard=true;
         log.append("\nStandard session open. Interrupt IN: ").append(event!=null);log.append("\nStage: GetStorageIDs");readStores(log);
         String issue=UsbCameraCompatibility.acquisitionIssue(profile,event!=null,info.operations,info.events,stores);
         if(probeOnly&&(stores==null||stores.length==0))issue="No readable storage IDs";
         if(verifiedS9()&&(event==null||!info.supports(0x1008)||!info.supports(0x1009)))issue="Existing runtime event/object-read requirements not met";
         log.append("\nAutomatic acquisition prerequisite: ").append(issue.isEmpty()?"PASS (physical shutter / JPEG not tested)":issue);
-        if(!probeOnly&&!issue.isEmpty())throw new IOException(issue);
+        if(!probeOnly&&!issue.isEmpty())throw new UsbCameraCompatibility.CapabilityRejection(issue);
     }
     private static String redact(String s){return s==null?"unknown":s.replaceAll("[\\p{Cntrl}]","?").substring(0,Math.min(s.length(),80));}
     private static void trace(StringBuilder log,int op,int transaction,PtpWire.Result r){log.append(String.format(Locale.ROOT,"\nPTP %04x tx=%08x -> %04x (%d data bytes)",op,transaction,r.code,r.size));}
@@ -53,7 +55,7 @@ final class DirectPtpSession implements AutoCloseable {
     private void readStores(StringBuilder log)throws IOException{
         PtpWire.Result r=q(log,0x1004);stores=r.ok()?PtpWire.ids(r.data):null;
         if(stores==null){log.append("\nStorage IDs FAILED (not empty)");return;}
-        log.append("\nStorage count: ").append(stores.length);for(int i=0;i<Math.min(4,stores.length);i++){int id=stores[i];log.append("\nStorage ").append(PtpWire.hex(id));if(info.supports(0x1005)){PtpWire.Result sr=q(log,0x1005,id);if(sr.ok()&&sr.data!=null&&sr.data.length>=26){ByteBuffer b=PtpWire.le(sr.data);log.append(String.format(Locale.ROOT," type=%04x filesystem=%04x access=%04x capacity=%s free=%s",Short.toUnsignedInt(b.getShort()),Short.toUnsignedInt(b.getShort()),Short.toUnsignedInt(b.getShort()),Long.toUnsignedString(b.getLong()),Long.toUnsignedString(b.getLong())));}}}
+        log.append("\nStorage count: ").append(stores.length);for(int i=0;i<Math.min(4,stores.length);i++){int id=stores[i];log.append("\nStorage ").append(PtpWire.hex(id));if(info.supports(0x1005)){PtpWire.Result sr=q(log,0x1005,id);String storageIssue=UsbCameraCompatibility.storageInfoIssue(sr.code,sr.data==null?0:sr.data.length);if(!storageIssue.isEmpty())log.append("\n ").append(storageIssue);else{ByteBuffer b=PtpWire.le(sr.data);log.append(String.format(Locale.ROOT," type=%04x filesystem=%04x access=%04x capacity=%s free=%s",Short.toUnsignedInt(b.getShort()),Short.toUnsignedInt(b.getShort()),Short.toUnsignedInt(b.getShort()),Long.toUnsignedString(b.getLong()),Long.toUnsignedString(b.getLong())));}}else log.append("\n GetStorageInfo not advertised; capacity/inventory unverified");}
     }
     ProbeEnumeration.Item object(int handle,StringBuilder log)throws IOException{PtpWire.Result r=q(log,0x1008,handle);if(!r.ok())return null;ProbeEnumeration.Item item=PtpWire.objectInfo(handle,r.data);log.append("\nObjectInfo ").append(item.evidence());return item;}
     List<ProbeEnumeration.Item> enumerate(StringBuilder log)throws IOException{return enumerate(log,false);}
@@ -102,7 +104,7 @@ final class DirectPtpSession implements AutoCloseable {
         }
         if(log.length()>60000)log.delete(0,log.length()-59000);
     }
-    void watchAutomatic(StringBuilder log,java.util.function.BooleanSupplier stop,AutoIntake intake,Tick tick,long quietMs)throws IOException{
+    void watchAutomatic(StringBuilder log,java.util.function.BooleanSupplier stop,AutoIntake intake,Tick tick,long quietMs,java.util.function.BooleanSupplier switchDue,Tick switchGroup)throws IOException{
         if(!hasEvents()||!standard)throw new IOException("Open PTP with interrupt endpoint first");
         if(info==null||!info.supports(0x1008)||!info.supports(0x1009))throw new IOException("Object read operations unavailable");
         long start=android.os.SystemClock.elapsedRealtime(),last=start;int count=0;boolean ready=false;seen.drain();BurstSchedule schedule=new BurstSchedule(quietMs);
@@ -127,13 +129,21 @@ final class DirectPtpSession implements AutoCloseable {
                     intake.journal.record("CONFIG","-","stopDrain=quiet pending=0 quietMs="+schedule.quietMs()+" peakPending="+intake.maxPending);break;
                 }
                 if(schedule.service(now,intake.hasPending())){
-                    PtpWire.Event raced=reader.quiesce();if(raced!=null){count++;observeAutomatic(raced,ready,intake,log,start);}
+                    PtpWire.Event raced=reader.quiesce();if(raced!=null){count++;last=android.os.SystemClock.elapsedRealtime();observeAutomatic(raced,ready,intake,log,start);}
                     // Never issue bulk commands with an outstanding interrupt request.
                     if(!reader.quiescent())throw new IOException("Interrupt not quiescent; no bulk commands allowed");
                     if(intake.pending>1)intake.prepareWindow(BurstSchedule.PREFLIGHT);intake.processNext();schedule.afterService();continue;
                 }
                 PtpWire.Event e=reader.poll(schedule.pollMs(intake.hasPending()));
-                if(e!=null){count++;last=android.os.SystemClock.elapsedRealtime();schedule.observed(last,e.objectAdded());observeAutomatic(e,ready,intake,log,start);}else schedule.pollTimeout();
+                if(e!=null){count++;last=android.os.SystemClock.elapsedRealtime();schedule.observed(last,e.objectAdded());observeAutomatic(e,ready,intake,log,start);}else {schedule.pollTimeout();
+                    long boundaryNow=android.os.SystemClock.elapsedRealtime();
+                    if(ready&&!schedule.stopping()&&!stop.getAsBoolean()&&!intake.hasPending()&&GroupSwitch411.quiet(last,boundaryNow)&&switchDue.getAsBoolean()){
+                        PtpWire.Event raced=reader.quiesce();
+                        if(raced!=null){count++;last=android.os.SystemClock.elapsedRealtime();schedule.observed(last,raced.objectAdded());observeAutomatic(raced,ready,intake,log,start);continue;}
+                        if(!reader.quiescent())throw new IOException("Group boundary interrupt not quiescent; reconcile SD");
+                        guard.check();if(!stop.getAsBoolean()&&!intake.hasPending()&&switchDue.getAsBoolean())switchGroup.sample();
+                    }
+                }
             }
         }finally{if(reader.uncertain())interruptUncertain=true;}
         if(intake.hasPending())throw new IOException("Run ended with unresolved queued handles; reconcile SD");
@@ -153,7 +163,7 @@ final class DirectPtpSession implements AutoCloseable {
     }
     CopyResult copy(ProbeEnumeration.Item item,File dir,Quarantine quarantine,boolean retain,StringBuilder log,int delayMs,long firstReadAt,boolean overlapConservative)throws IOException{
         if(!item.jpeg()||!info.supports(0x1009))throw new IOException("Not an eligible JPEG / GetObject unavailable");long checkStart=android.os.SystemClock.elapsedRealtime();
-        if(overlapConservative&&(!verifiedS9()||delayMs!=AcquisitionOptions.CONSERVATIVE_MS||firstReadAt<0||checkStart<firstReadAt||checkStart-firstReadAt>30000))overlapConservative=false;
+        if(overlapConservative&&(!(verifiedS9()||verifiedPanasonicOverlap411())||delayMs!=AcquisitionOptions.CONSERVATIVE_MS||firstReadAt<0||checkStart<firstReadAt||checkStart-firstReadAt>30000))overlapConservative=false;
         int waitedMs=delayMs;ProbeEnumeration.Item before;if(delayMs==AcquisitionOptions.FAST_MS||overlapConservative){waitedMs=BurstSchedule.remainingDelay(delayMs,firstReadAt,android.os.SystemClock.elapsedRealtime());settle(waitedMs);before=object(item.handle,log);}else{before=stableObject(item,log);}if(!item.same(before)){log.append("\nCopy refused: metadata changed; re-read before retry");return new CopyResult(null,null,false,true);}CopyVerifier.checkSize(item.size,dir.getUsableSpace());File part=File.createTempFile("raw-",".part",dir);long start=android.os.SystemClock.elapsedRealtime();long metadataMs=start-checkStart;String sha=null;File diagnostic=null;boolean transferComplete=false;UsbDiagnosticTrace.CopyStage stage=UsbDiagnosticTrace.CopyStage.TRANSFER_OR_SYNC;
         try{
             try(FileOutputStream out=new FileOutputStream(part)){PtpWire.Result r=wire.download(tx++,item.size,out,item.handle);trace(log,0x1009,tx-1,r);r.require();out.getFD().sync();transferComplete=true;}

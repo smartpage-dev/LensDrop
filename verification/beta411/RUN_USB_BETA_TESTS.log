@@ -1,0 +1,28 @@
+PASS BetaCaptureStore: 33 assertions (host ImageIO only)
+PASS BetaUploadStore: 72 assertions (host, no network or Android)
+PASS USB live scheduling policy and host store/outbox simulation: 34 assertions
+PASS completion-driven media planner: 26 assertions
+PASS: extension, size limit, reserve, exact length, JPEG structure, SHA-256 naming, duplicate reuse, corrupt rejection
+PASS PTP framing, strict command allowlist, errors, parsing, events, streamed transfer: 56 assertions
+PASS enumeration fallback, folder recursion/cycle, dedupe, cap, empty/failure: 6 assertions
+PASS metadata, drain/arm dedupe, guard throttle, quarantine: 74 assertions
+PASS MPF regression: 433 assertions
+PASS automatic controller, retry, journal recovery, export: 22 assertions
+PASS acquisition settings, reconnect identity, logical recovery and journal compatibility: 26 assertions
+PASS burst scheduling, durable FIFO, readiness wait credit, gap and no-replay: 100 assertions
+PASS simulated interrupt completion, timeout, cancellation race and fail-closed ownership: 58 assertions
+PASS output profile, geometry, original passthrough, separate atomic derivative store, idempotence, failure, export and cleanup: 49 assertions (host encoder only)
+PASS 32 camera compatibility policy assertions
+PASS Panasonic discovery not fixed PID
+PASS diagnostic is separate from acquisition
+PASS test owns USB and media exclusion
+PASS diagnostic never creates a capture or guest QR
+PASS S1IIE uses same gate as S5IIX
+PASS no force claim
+PASS no automatic unknown profile
+PASS C108 semantics unchanged
+PASS non-S9 auto reconnect disabled
+PASS non-S9 conservative readiness
+PASS report present in normal diagnostics
+PASS no serial or device name in discovery report
+PASS 12 source contracts (not Android hardware verification)

@@ -1,4 +1,4 @@
-> **Beta 4.10 / code 51**: [start and field-test guide](../../START_LensDrop_Beta410.md). Native APK and hardware acceptance remain required.
+> **Beta 4.11 / code 52**: [start and field-test guide](../../START_LensDrop_Beta411.md). Native APK and hardware acceptance remain required.
 
 # Current experimental source: H6.1 Beta 4.4.2
 

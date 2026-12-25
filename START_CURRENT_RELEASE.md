@@ -1,3 +1,5 @@
+> Current photographer branch: [Beta 4.11.1 / code 53](START_LensDrop_Beta4111.md), `experimental/lensdrop-beta4`. This does not replace the stable-cloud instructions below.
+
 > Station companion H6 RC3: see [multi-format setup](clients/print-station/tools/H6_RC3_PRINT_SETUP.md). The RC2 cloud remains unchanged.
 
 # LensDrop H6 Engineering RC2 — start here

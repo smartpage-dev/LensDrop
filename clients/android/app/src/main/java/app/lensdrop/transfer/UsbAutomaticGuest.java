@@ -26,6 +26,7 @@ public final class UsbAutomaticGuest {
     private void check()throws IOException{if(!current())throw new MediaWorkGuard.Deferred();}
     public String group(){try(QueueDb q=new QueueDb(host)){return new WatchLedger(q).usbActive(scope);}}
     public String newGroup()throws IOException{check();try(QueueDb q=new QueueDb(host)){return new WatchLedger(q).usbNext(scope);}}
+    public String resumeGroup(String id)throws IOException{check();TicketProtocol.uuid(id);try(QueueDb q=new QueueDb(host)){return new WatchLedger(q).usbResume(scope,id);}}
     public String draft(){return null;}
     public void admitCapture(String id,String target,String name,long bytes,long time,boolean prepare,String hash)throws IOException{check();try(QueueDb q=new QueueDb(host)){UsbAutoLedger.admit(q,scope,id,target,bytes,time,prepare,hash);}}
     public void ready(String id,long bytes,String hash)throws IOException{check();try(QueueDb q=new QueueDb(host)){UsbAutoLedger.ready(q,scope,id,bytes,hash);}}

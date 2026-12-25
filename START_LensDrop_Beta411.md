@@ -1,0 +1,22 @@
+# LensDrop H6.1 Beta 4.11 — Express Group QR and RC3 companion
+Android 0.3.0-beta.4.11-h6.1, code 52, application app.lensdrop.transfer. Branch experimental/lensdrop-beta4. Engineering field-test candidate, not production approved. Parent exact Beta 4.10 + RC3 full source SHA-256 5bedc5a4bf741ad8f5f55ab7ffcde05a8a942fc2112b9728ddf9c7e891846a16. Cloud RC2/schema 18 and Windows RC3 unchanged. No new DB schema migration. Preserve installed signing identity, pairing, queue and data. No native binaries built here.
+
+## Deployment
+Use full source at repository root, retain .git; do not overlay unrelated historical releases. Commit and push, start a NEW LensDrop Android APK workflow on experimental/lensdrop-beta4. Existing mandatory snapshot, host tests, Gradle compilation, lint and signing gates retained. No Hostinger redeployment or Windows rebuild if already on RC2/RC3. For first RC3 deployment run Windows Print Station workflow and use RC3 commissioning guide. Companion cloud and station packages are exact unchanged sources.
+
+## Express Group QR
+1. Stop shooting, tap Next group during retrieval. STOP shooting until active group changes and Ready appears. Cancel switch if needed.
+2. USB worker waits for observed backlog zero, 2.5 seconds of observed quiet, then reconciles outstanding interrupt completion. A raced notification is processed under old receiver. Only then commit new receiver. No cloud upload, group sync or print gate. Allocate new QR at activation, not while queued.
+3. Compare expected shots. Observed quiet is not proof the camera buffer is empty. If any shot is missing, stop and reconcile SD. No Rapid/pre-drain switch or automatic attribution/quarantine of unseen delayed notifications. Never shoot through a switch.
+4. History is review only. View photos, then Resume shooting viewed group to change the receiver at the same boundary; same existing QR, no reassignment of existing jobs. Additional photos append through existing cloud membership synchronization.
+5. One pending intent, two-minute timeout, cancelled on Finish, background, event change, failure or destruction. Pending request intentionally not replayed on restart; committed active pointer and saved capture ownership persist. Rejected capture blocks live switches for remainder of run: finish and compare SD before continuing.
+
+## Other changes
+S9 policies preserved; separate experimental S5IIX/S1IIE conservative overlap OFF by default, full 2s stability, matching metadata, first attempt only. No 500ms mode for these models. Restart acquisition to apply. Non-JPEG PTP format and reported storage ID diagnostics, observed committed JPEG count in compatibility report, normal watch-return counts and group-switch timing. No inferred RAW type, proof of SD completeness, or new remote controls. Historical gaps retained. No chunk-size/protocol change. Android supports all ten RC3 preset IDs, duplicate 1:3 strip vs one precomposed 2:3 sheet, normal 4x6/6x8/6x8.5/6x9, correct intended strip quantities. Full original JPEG shape checked before preview. Actual driver media/cutter unverified. Thermal ticket path unchanged.
+
+## Field acceptance
+- A: 8 shots, Next during backlog, wait Ready B; B: 3 shots; History -> A -> Resume while B uploads; A: 2 more. Verify A=10, B=3, same links, actual cloud membership and SD counts. Repeat for C.
+- Cancel pending request; Finish or leave while pending; disconnect and restart. Check no unintended activation or changed existing ownership. Delayed/unannounced events still need SD reconciliation. Compare original and optimized modes. Never delete SD originals based on diagnostics.
+- Test S9, S5IIX fw2.4, S1IIE fw1.5, JPEG-only and RAW+JPEG, single/dual card where applicable. Conservative first then experimental overlap, compare file hashes and expected shot counts. 100+ images, network outage/recovery and thermal endurance.
+- Test RC3 4R -> duplicate Type1 -> precomposed Type2 -> 4R, same printer without manual driver changes, qualified media, simulation first then physical. Verify print count/cut. Test thermal QR printer retry separately.
+- Export Beta411 diagnostics; record actual expected vs observed photos, guest memberships, switching latency, camera settings and printer result. Pending: verified Rapid boundary, pre-reserved next link, live album refresh enhancements, improved upload scheduling, complete current/historical metrics, Cloud Staff Desk RC3 guidance, FTP and further Camera Probe R&D. Native and hardware acceptance remain outstanding.

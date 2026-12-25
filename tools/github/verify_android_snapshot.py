@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json'
-RELEASE = 'lensdrop-android-h6.1-beta410-code51'
-VERSION = '0.3.0-beta.4.10-h6.1'
-CODE = 51
+RELEASE = 'lensdrop-android-h6.1-beta4111-code53'
+VERSION = '0.3.0-beta.4.11.1-h6.1'
+CODE = 53
 APP_ID = 'app.lensdrop.transfer'
 REQUIRED = {
     '.github/workflows/android-debug.yml', 'tools/github/android_ci.py',
@@ -61,6 +61,8 @@ REQUIRED.update(['START_LensDrop_Beta482.md', 'clients/android/RUN_BETA482_TESTS
 REQUIRED.update(['START_LensDrop_Beta49.md','clients/android/RUN_BETA49_TESTS.sh','clients/android/beta49-tests/Beta49Test.java','clients/android/beta49-tests/check_beta49.py','clients/android/app/src/main/java/app/lensdrop/transfer/SavedMediaWake49.java'])
 REQUIRED.update(['START_LensDrop_Beta491.md','clients/android/RUN_BETA491_TESTS.sh','clients/android/beta491-tests/Beta491Test.java','clients/android/beta491-tests/check_beta491.py','clients/android/app/src/main/java/app/lensdrop/transfer/TicketConnection491.java','clients/android/app/src/main/java/app/lensdrop/transfer/TicketRasterCache491.java','clients/android/app/src/main/java/app/lensdrop/transfer/usb/PreviewIdentity491.java'])
 REQUIRED.update(['START_LensDrop_Beta410.md','clients/android/RUN_BETA410_TESTS.sh','clients/android/beta410-tests/Beta410Test.java','clients/android/beta410-tests/check_beta410.py'])
+REQUIRED.update(['START_LensDrop_Beta411.md','clients/android/RUN_BETA411_TESTS.sh','clients/android/beta411-tests/Beta411Test.java','clients/android/beta411-tests/check_beta411.py','clients/android/app/src/main/java/app/lensdrop/transfer/usb/GroupSwitch411.java'])
+REQUIRED.add("START_LensDrop_Beta4111.md")
 MAX_BYTES = 32 * 1024 * 1024
 HEX = re.compile(r'^[0-9a-f]{64}$')
 

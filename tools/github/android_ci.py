@@ -140,7 +140,7 @@ def collect() -> None:
         'application_id': 'app.lensdrop.transfer', 'minimum_android_api': 29,
         'jdk_major': 17, 'gradle': '8.11.1', 'agp': '8.9.1', 'compile_sdk': 35,
         'sdk_build_tools': '35.0.0', 'signing_mode': selected,
-        'source_snapshot': 'lensdrop-android-h6.1-beta410-code51',
+        'source_snapshot': 'lensdrop-android-h6.1-beta4111-code53',
         'source_snapshot_manifest_sha256': hashlib.sha256((ROOT / 'ANDROID_SOURCE_SNAPSHOT_CURRENT.json').read_bytes()).hexdigest(),
         'source_snapshot_verified': True,
         'git_commit': os.environ.get('GITHUB_SHA', 'local'),

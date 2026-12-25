@@ -9,7 +9,7 @@ checks={
  'guest profile selected before pinned confirmation and checked again':all('TicketProfileGate481.selected' in x and 'prepared.profile' in x for x in [i,a]),
  'profile immutable in ledger and explicit reprint': 'immutable_ticket_wire_profile' in l and 'profile.equals(old.optString("wire_profile"))' in l,
  'per-write context guard and attempt before write':'!authorized.getAsBoolean()' in t and 'mark.attempted();' in pacing and 'stats.bytes=at' in pacing,
- 'no guest send cancellation on temporary pause; thermal and destroy cancellation retained':'!confirmedSend' in a and 'onPause(){foreground=false;trace' in u and 'inlineGuest.close()' in u and 'thermalDecision().media!=UsbThermalPolicy.Reason.NONE)inlineGuest.pause()' in u,
+ 'no guest send cancellation on temporary pause; thermal and destroy cancellation retained':'!confirmedSend' in a and 'onPause(){foreground=false;cancelGroupSwitch(null);trace' in u and 'inlineGuest.pause()' not in u[u.index('void onPause()'):u.index('void onTrimMemory(')] and 'inlineGuest.close()' in u and 'thermalDecision().media!=UsbThermalPolicy.Reason.NONE)inlineGuest.pause()' in u,
  'paper not inferred from bytes':'Paper unconfirmed' in t and 'sent_unconfirmed' in i and 'outcome_unknown' in i,
  'report has no guest URL or raw photo':'raster_sha256' in report and 'bytes_handed_to_link' in report and 's.url' not in report and 's.id' not in report,
  'uncertain session cannot automatically rearm':'failed&&!uncertainCompletion&&detached' in u and 'CAMERA_NULL_RECHECK' in u,

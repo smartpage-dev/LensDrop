@@ -101,6 +101,7 @@ jobs:
           bash clients/android/RUN_BETA49_TESTS.sh 2>&1 | tee ci-output/beta49-tests.log
           bash clients/android/RUN_BETA491_TESTS.sh 2>&1 | tee ci-output/beta491-tests.log
           bash clients/android/RUN_BETA410_TESTS.sh 2>&1 | tee ci-output/beta410-tests.log
+          bash clients/android/RUN_BETA411_TESTS.sh 2>&1 | tee ci-output/beta411-tests.log
           bash clients/android/RUN_CLAUDE_P1_TESTS.sh 2>&1 | tee ci-output/claude-p1-regression.log
           bash clients/android/RUN_RELIABILITY_TESTS.sh 2>&1 | tee ci-output/reliability-tests.log
           bash clients/android/RUN_WORKFLOW_TESTS.sh 2>&1 | tee ci-output/archive-workflow-tests.log

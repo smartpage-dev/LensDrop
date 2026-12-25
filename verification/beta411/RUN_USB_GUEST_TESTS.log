@@ -1,0 +1,14 @@
+PASS USB guest journal: 37 assertions (actual atomic files, host Context/JSON doubles)
+PASS Group grid has fixed three columns
+PASS Group photo preview has pinned QR and print actions
+PASS Single screen uses large individual photo and navigation
+PASS Existing group screen hides full QR until requested
+PASS New activity does not mutate WatchLedger receiver
+PASS Assignment checks receipt and pins before dispatch
+PASS Cloud identity is checked
+PASS No USB delivery from local-only rows
+PASS Selected ticket is pinned to event and delivery
+PASS USB print retains independent explicit asset choice
+PASS Print source has no derivative fallback
+PASS Guest activity does not request gallery/slideshow release
+PASS 12 USB guest source contracts (not Android UI instrumentation)

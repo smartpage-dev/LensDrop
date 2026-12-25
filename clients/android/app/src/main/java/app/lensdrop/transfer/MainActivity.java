@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
         primary=LuceUi.action(this,event,"Join your event",true,this::primaryAction);
         LuceUi.action(this,event,"Stop ALL background transfers",false,this::confirmStopAll);
         LuceUi.action(this,event,"Stop transfers and close LensDrop",false,()->confirmStopAll(true));
-        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 / S5IIX / S1IIE · choose Single or Group to shoot and deliver on one screen. No Watch Folder required.");
+        LinearLayout usbDesk=LuceUi.card(this,panes[0],"USB Direct / USB 直連","LUMIX S9 / S5IIX / S1IIE / S1II (experimental) · choose Single or Group to shoot and deliver on one screen. No Watch Folder required.");
         LuceUi.action(this,usbDesk,"USB Direct · Photos & uploads (advanced)",false,()->open(app.lensdrop.transfer.usb.UsbDeskActivity.class));
         LuceUi.action(this,usbDesk,"USB Group QR · 3-column gallery",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class).putExtra("delivery_mode","group")));
         LuceUi.action(this,usbDesk,"USB Single Photo QR",false,()->startActivity(new Intent(this,app.lensdrop.transfer.usb.UsbDeskActivity.class).putExtra("delivery_mode","single")));
