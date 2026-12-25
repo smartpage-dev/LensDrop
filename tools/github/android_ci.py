@@ -127,7 +127,7 @@ def collect() -> None:
     (OUT / 'apk-verification.txt').write_text(result.stdout + result.stderr, encoding='utf-8')
     if result.returncode:
         raise ValueError('APK signature verification failed. See the build log.')
-    destination = OUT / 'LensDrop-Beta410-debug.apk'
+    destination = OUT / 'LensDrop-Beta4111-debug.apk'
     shutil.copy2(source, destination)
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     gradle = (ANDROID / 'app' / 'build.gradle').read_text(encoding='utf-8')
@@ -151,7 +151,7 @@ def collect() -> None:
         'production_approved': False,
     }
     (OUT / 'BUILD_INFO.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
-    (OUT / 'SHA256SUMS.txt').write_text(digest + '  LensDrop-Beta410-debug.apk\n', encoding='utf-8')
+    (OUT / 'SHA256SUMS.txt').write_text(digest + '  LensDrop-Beta4111-debug.apk\n', encoding='utf-8')
     (OUT / 'README_INSTALL.txt').write_text(
         'LensDrop H6.1 Beta 4 DEBUG APK - controlled testing only.\n'
         'This file was compiled and signature-verified, not field validated.\n'
@@ -163,7 +163,7 @@ def collect() -> None:
         'repeat tests from the FIRST installation and keep that key backed up privately.\n'
         'Do not distribute a debuggable APK as a production photographer app.\n'
         'GitHub compilation does not deploy or change your Hostinger server.\n', encoding='utf-8')
-    summary('APK assembled and signature-verified. Download the **LensDrop-Beta410-APK** artifact below.\n\n'
+    summary('APK assembled and signature-verified. Download the **LensDrop-Beta4111-APK** artifact below.\n\n'
             'Physical camera, MediaStore, QR, lifecycle, heat and recovery tests are still required.')
     print('APK collected with SHA-256:', digest)
 

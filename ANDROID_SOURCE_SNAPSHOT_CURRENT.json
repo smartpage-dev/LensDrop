@@ -3,7 +3,7 @@
   "files": {
     ".github/workflows/android-debug.yml": {
       "encoding": "utf8-lf",
-      "sha256": "7bdf279e6736d97a2d3f226c7e4c89637b64d42e824f6da1e63fa283044b3435"
+      "sha256": "e38bd5499255bdefc16f4189cbc81c5169ce492a39bce576a7da93cdcc14225b"
     },
     "BETA_RELEASE.json": {
       "encoding": "utf8-lf",
@@ -787,7 +787,7 @@
     },
     "clients/android/beta-tests/check_beta44.py": {
       "encoding": "utf8-lf",
-      "sha256": "5df16eb1a83049cf58f60ee9da3c84f3dc74871f5cb6096e8771024b1a523d88"
+      "sha256": "d75dbbff2c92f07efbea19970491b3ad9642bc8abe0c4575a8abe2a967a2a050"
     },
     "clients/android/beta-tests/check_camera_compatibility.py": {
       "encoding": "utf8-lf",
@@ -1143,7 +1143,7 @@
     },
     "tools/github/android_ci.py": {
       "encoding": "utf8-lf",
-      "sha256": "35bcd921e24ba5bacaa72b33970e5bf5a2ed75efa138a250dc5d8bb31ca313d7"
+      "sha256": "7d364354cd656a4994e2062a331d8eb2d5281936b332b19c38c8212c53171d9d"
     },
     "tools/github/test_android_snapshot.py": {
       "encoding": "utf8-lf",
