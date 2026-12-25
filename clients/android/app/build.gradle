@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.lensdrop.transfer'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.lensdrop.transfer'
+        minSdk 29
+        targetSdk 35
+        versionCode 53
+        versionName '0.3.0-beta.4.11.1-h6.1'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+
+dependencies {
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    // Match the locked Camera Probe's ContextCompat receiver dependency.
+    implementation 'androidx.core:core:1.15.0'
+}

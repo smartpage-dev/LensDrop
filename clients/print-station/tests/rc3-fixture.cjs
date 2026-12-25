@@ -1,0 +1,4 @@
+'use strict';
+const P=require('../src/print-protocol.cjs'),R=require('../src/printer-profiles.cjs');
+function fixture(id){const t=R.PRESETS.find(p=>p.id===id);const b=Buffer.alloc(240);b.writeUInt16LE(220,68);b.writeUInt16LE(20,70);const nominal={'6x8':800,'6x85':850,'6x9':900}[t.form],w=nominal?600:400,h=nominal||600;return {id,revision:1,label:t.label,fit:'contain',width_hundredths:w,height_hundredths:h,printer:'MITSUBISHI CP9550D/DW(USB)',model:'Mitsubishi CP9550DW',layout:t.layout,cut:t.cut,driver_mode_confirmed:true,driver_snapshot:{schema:1,printer:'MITSUBISHI CP9550D/DW(USB)',driver_name:'MITSUBISHI CP9550D/DW(USB)',driver_fingerprint:'a'.repeat(64),paper_name:t.form?.startsWith('type')?'5x15x2 Type'+t.form.slice(-1)+'(2x6"x2)':nominal?'Large normal photo':'10x15 (4x6")',raw_kind:256,width_hundredths:w,height_hundredths:h,landscape:false,devmode_base64:b.toString('base64'),sha256:P.hash(b)}};}
+module.exports={fixture};

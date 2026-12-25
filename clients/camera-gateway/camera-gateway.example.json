@@ -1,0 +1,13 @@
+{
+ "schema":1,
+ "transport":"ftps",
+ "bind":"0.0.0.0",
+ "port":2990,
+ "pasv_address":"192.168.1.100",
+ "pasv_min":31000,
+ "pasv_max":31015,
+ "tls_key":"C:/LensDropCameraGateway/secrets/server.key",
+ "tls_cert":"C:/LensDropCameraGateway/secrets/server.crt",
+ "data_dir":"C:/LensDropCameraGateway/data",
+ "accounts":[]
+}
